@@ -1,12 +1,10 @@
 # rattlecage
 
-Use your coding agent to trace a hot DSP loop to the builds that run it. Prove an optimized Rattle kernel on x86-64 Linux, then test the patch in your library’s own language on the hardware your users run.
+DSP toolkit and optimizer utilizing rattle and jev.
 
 [Install the skills](#install-the-skills) · [Build Rattle](#building-the-toolchain)
 
 ## Try it offline
-
-You need Git to get the files and Bash to run the example. If you already have the repo, just run `./start` from its root.
 
 ```sh
 git clone --depth 1 https://github.com/offlineartisan/rattlecage.git
@@ -14,30 +12,19 @@ cd rattlecage
 ./start
 ```
 
-On Windows, run the commands in Git Bash or WSL. The demo uses Bash built-ins to check 60 pairs of recorded C++ samples. It installs nothing and needs no API key.
-
-```text
-  BEFORE   Overflow at sample 47
-  AFTER    60/60 samples in range
-```
-
-An envelope follower tracks a signal’s level. With a steady input of 0.5, the original formula jumps to 3.77 on the first sample. Changing how it calculates one coefficient keeps every sample between 0 and 0.5.
-
-The recording comes from [cycfi/q #110](https://github.com/cycfi/q/pull/110). To compile the actual C++ code before and after the patch, run **`./demo/run.sh --quick`** with Bash, Git, a C++20 compiler and GitHub access. [See all four upstream reproductions](demo/README.md#cases-included).
-
 ## Install the skills
-
-Use an agent that reads Agent Skills. From this checkout, run
 
 ```sh
 ./start install
 ```
 
+Optional but recommended [Jev scoring](docs/dsp/JEV_PROOF_MATCH.md) 
+
 This creates five symlinks in `~/.agents/skills/`. Keep the checkout in place. You can run the command again safely. It leaves unrelated files, directories and links alone.
 
 **Open a fresh session in your project and ask in plain language.** Agents that support automatic skill selection can choose the workflow from your request.
 
-| Try saying | Skill | What happens |
+| Command | Skill | What happens |
 |---|---|---|
 | “Use rattlecage to scout for improvements.” | [`rattlecage-scout`](skills/rattlecage-scout/SKILL.md) | Read-only local review. Get a candidate loop, which builds run it, a possible proof match and a regression test. |
 | “Put this repo in a rattlecage and speed up the resampler.” | [`rattlecage`](skills/rattlecage/SKILL.md) | Prove an optimized kernel with [Rattle](#building-the-toolchain) and test a patch in the library’s own language in a direct fork. |
@@ -67,7 +54,7 @@ Use the scout when a filter becomes unstable, a conversion produces surprising v
 2. **Prove** the Rattle kernel on x86-64 Linux with AVX2. Reuse the [shared proofs](proofs/README.md) and call the kernel from the project through a C interface.
 3. **Test** the native patch on the targets that ship it. The proof covers the Rattle kernel only. Check the native implementation separately against the original outputs, edge cases and benchmarks.
 
-The skills keep library-specific proofs on a local `rattle-opt` branch in a direct fork and stage reusable proof additions for review. The [optional T3 workflow](skills/rattlecage/FLEET.md) describes parallel workers and linked test machines. Local scouting uses your current agent. Optional [Jev scoring](docs/dsp/JEV_PROOF_MATCH.md) sends source snippets to a provider and requires a separate setup.
+
 
 > [!WARNING]
 > [Anthropic’s Rattle](https://github.com/anthropics/rattle), which these skills use, is research software with [known holes](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md). Do not rely on it for production or use it to check untrusted code. Rattlecage is a separate project that Anthropic does not maintain.
@@ -117,25 +104,9 @@ Then check the shared proofs.
 (cd proofs && bazel test --disk_cache="$HOME/.cache/rattle-bazel-disk-cache" //dsp_core/...)
 ```
 
-## Roadmap: headless environments
-
-Rattle builds and runs only on x86-64 Linux. We want people on macOS, Windows and ARM machines to be able to use the flow by pointing it at an x86-64 Linux environment they have set up. The local environment check is available today. Remote proof execution is planned.
-
-1. **Portable checkout.** Remove the machine-specific paths, so that every `check` script runs from a fresh clone.
-2. **Container image.** Publish a headless x86-64 Linux image with the toolchain already built, so nobody has to start with a six-hour bootstrap.
-3. **Remote target.** Add one setting that tells the skills where to build and prove: this machine, a container, a VM or an SSH host. Editing and scouting stay local.
-4. **Environment check.** Extend `./start doctor` to check remote resources and run a compiler smoke test.
-5. **Honest benchmarks.** Label timings with the machine they ran on, and refuse to report speedups measured under emulation.
-
-This is remote use of an x86-64 Linux machine, not a port. The kernels still compile to x86-64 Linux code. Apple Silicon and other ARM machines would need a remote x86-64 host or emulation, and we haven't tested emulation. Native ARM support would need a formal ARM model and new backend proofs, and it isn't planned here.
-
-## Contributing upstream
-
-We send fixes to the projects we study, and agents write most of those patches. Maintainers have told us to keep changes small, open an issue before a large pull request, and measure on the hardware the project targets. If you use these skills on someone else's project, please do the same, review the patch yourself, and say that an agent wrote it.
-
 ## Relationship to Rattle
 
-The language, compiler, proof assistant and processor model are Anthropic's work. We pin their sources and download them when needed. See [their README](https://github.com/anthropics/rattle#readme) for how Rattle works, its open questions and its security notes. Report problems with the DSP work here, not to the Rattle project.
+The language, compiler, proof assistant and processor model are Anthropic's work. We pin their sources and download them when needed. See [their README](https://github.com/anthropics/rattle#readme) for how Rattle works, its open questions and its security notes.
 
 ## License
 
