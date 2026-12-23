@@ -1,0 +1,44 @@
+-- 0-axiom Algebraic Jury Stability & Steady-State Biquad Theorems over ℚ.
+
+from Rattle.dsp_core.specs.Biquad use
+    biquad_df1_q, biquad_jury_p1, biquad_jury_pm1, biquad_lyapunov_det
+from RattleFloats.Solve.Rat use alike, atom, ring
+from reals.Rational.Rat use ℚ, 𝟙, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌*◌ as ◌*ℚ◌
+from std.Path use ◌≡◌
+
+-- 1. Jury polynomial product identity: P(1) * P(-1) = (1 + a2)^2 - a1^2.
+pub biquad_jury_product_q : (a1 a2 : ℚ)
+    → biquad_jury_p1 a1 a2 *ℚ biquad_jury_pm1 a1 a2
+      ≡ (𝟙 +ℚ a2) *ℚ (𝟙 +ℚ a2) -ℚ a1 *ℚ a1
+biquad_jury_product_q a1 a2 = ring (reify atom) unfold alike in tt
+
+-- 2. Jury polynomial sum identity: P(1) + P(-1) = 2 * (1 + a2).
+pub biquad_jury_sum_q : (a1 a2 : ℚ)
+    → biquad_jury_p1 a1 a2 +ℚ biquad_jury_pm1 a1 a2 ≡ (𝟙 +ℚ 𝟙) *ℚ (𝟙 +ℚ a2)
+biquad_jury_sum_q a1 a2 = ring (reify atom) unfold alike in tt
+
+-- 3. Jury polynomial difference identity: P(1) - P(-1) = 2 * a1.
+pub biquad_jury_diff_q : (a1 a2 : ℚ)
+    → biquad_jury_p1 a1 a2 -ℚ biquad_jury_pm1 a1 a2 ≡ (𝟙 +ℚ 𝟙) *ℚ a1
+biquad_jury_diff_q a1 a2 = ring (reify atom) unfold alike in tt
+
+-- 4. Schur-Cohn / discrete Lyapunov determinant factorization:
+--    (1 - a2^2) * P(1) * P(-1) = (1 - a2) * (1 + a2) * ((1 + a2)^2 - a1^2).
+pub biquad_lyapunov_det_factor_q : (a1 a2 : ℚ)
+    → biquad_lyapunov_det a1 a2
+      ≡ ((𝟙 -ℚ a2) *ℚ (𝟙 +ℚ a2)) *ℚ ((𝟙 +ℚ a2) *ℚ (𝟙 +ℚ a2) -ℚ a1 *ℚ a1)
+biquad_lyapunov_det_factor_q a1 a2 = ring (reify atom) unfold alike in tt
+
+-- 5. Exact DF1 DC steady-state identity: y + a1*y + a2*y = (1 + a1 + a2)*y,
+--    so y_df1(x, x, x, y, y) - y = (b0 + b1 + b2)*x - P(1)*y.
+pub biquad_df1_dc_residual_q : (b0 b1 b2 a1 a2 x y : ℚ)
+    → biquad_df1_q b0 b1 b2 a1 a2 x x x y y -ℚ y
+      ≡ (b0 +ℚ b1 +ℚ b2) *ℚ x -ℚ biquad_jury_p1 a1 a2 *ℚ y
+biquad_df1_dc_residual_q b0 b1 b2 a1 a2 x y = ring (reify atom) unfold alike in tt
+
+-- 6. Exact DF1 Nyquist steady-state identity (alternating +/-x, +/-y):
+--    y_df1(x, -x, x, -y, y) - y = (b0 - b1 + b2)*x - P(-1)*y.
+pub biquad_df1_nyq_residual_q : (b0 b1 b2 a1 a2 x y : ℚ)
+    → biquad_df1_q b0 b1 b2 a1 a2 x (x -ℚ x -ℚ x) x (y -ℚ y -ℚ y) y -ℚ y
+      ≡ (b0 -ℚ b1 +ℚ b2) *ℚ x -ℚ biquad_jury_pm1 a1 a2 *ℚ y
+biquad_df1_nyq_residual_q b0 b1 b2 a1 a2 x y = ring (reify atom) unfold alike in tt

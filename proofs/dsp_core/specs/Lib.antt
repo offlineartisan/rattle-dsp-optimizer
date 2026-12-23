@@ -1,0 +1,17 @@
+-- dsp_core: specs shared by DSP crates. Import the definitions from here, and the lemmas from
+-- `Rattle.dsp_core.specs.Lemmas.*`, so that a crate's contracts and the core's contracts name
+-- the same functions.
+
+pub mod Lanes
+pub mod Complex
+pub mod Biquad
+pub mod Lemmas
+
+pub from Rattle.dsp_core.specs.Lanes use clane_f32, clane_f64, lane_f32, lane_f64, lane_z
+pub from Rattle.dsp_core.specs.Complex use
+    cmul32, cmul64, cmul_dot_fma32, cmul_fma32, cmul_fma64, cmul_fnmadd32, cmul_fnmadd64,
+    cmul_q_im, cmul_q_re, conj_cmul32, conj_cmul64, conj_cmul_fma32, conj_cmul_fma64,
+    conj_mul_q_im, conj_mul_q_re, mag_fma32, magsq_fma32, magsq_q
+pub from Rattle.dsp_core.specs.Biquad use
+    biquad_df1_32, biquad_df1_64, biquad_df1_q, biquad_df2t_32, biquad_df2t_64, biquad_df2t_ma32,
+    biquad_df2t_ma64, biquad_jury_p1, biquad_jury_pm1, biquad_lyapunov_det

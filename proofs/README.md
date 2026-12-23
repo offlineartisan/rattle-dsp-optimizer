@@ -1,0 +1,53 @@
+# Portable Rattle DSP Proof Collection (`rattle_dsp_proofs`)
+
+This directory is a standalone Bazel module (`module(name = "rattle_dsp_proofs")`) holding reusable, general-purpose Rattle DSP kernels, AnTT specs, and 0-axiom proofs under the [MIT License](../LICENSE). Library-specific proofs stay in each library's fork (`~/code/rattle-scratchpad/<FORK>/rattle_opt/`); general primitives shared across libraries live here.
+
+> **Copyleft boundary:** Never copy code, specs, constants, comments, or test vectors from a GPL, LGPL, AGPL, or MPL repository into `proofs/dsp_core/`. Additions must be cleanroom math / IEEE-754 / permissive work with provenance recorded per [docs/dsp/LICENSING.md](../docs/dsp/LICENSING.md) and [`rattlecage-copyleft`](../skills/rattlecage-copyleft/SKILL.md).
+
+## Packages
+
+| Package | Contents |
+|---|---|
+| `//dsp_core` | Proved scalar/SIMD binary32 & binary64 arithmetic, complex multiply/FMA/conjugate/magnitude, DF1/DF2T biquads, canonicalization rules (`Canon`), SIMD lane extraction (`SimdLanes`, `SimdLanes64`, `ComplexLanes`, `BiquadLanes`), ℚ algebra (`ComplexAlgebra`, `BiquadAlgebra`), and ℤ → ℚ ring embedding (`ZRing`). See [docs/dsp/DSP_CORE.md](../docs/dsp/DSP_CORE.md). |
+
+## Test standalone
+
+From `proofs/` (requires x86-64 Linux with AVX2 and a built `../rattle/build/rattle`, see [building the toolchain](../README.md#building-the-toolchain)):
+
+```sh
+cd proofs
+bazel test --disk_cache="${RATTLE_BAZEL_DISK_CACHE:-$HOME/.cache/rattle-bazel-disk-cache}" //dsp_core/...
+```
+
+## Consume from an external fork
+
+In `<FORK>/rattle_opt/MODULE.bazel`:
+
+```starlark
+bazel_dep(name = "rattle")
+bazel_dep(name = "rattle_dsp_proofs")
+```
+
+Point Bazel at your local `rattlecage` checkout via `local_path_override` or CLI flags:
+
+```sh
+bazel test \
+  --disk_cache="$HOME/.cache/rattle-bazel-disk-cache" \
+  --override_module=rattle="$RATTLE_DSP/rattle" \
+  --override_module=rattle_dsp_proofs="$RATTLE_DSP/proofs" \
+  @rattle_dsp_proofs//dsp_core:dsp_core_test //...
+```
+
+In `<FORK>/rattle_opt/<crate>/BUILD.bazel`:
+
+```starlark
+rattle_library(
+    name = "my_opt",
+    deps = [
+        "@rattle_dsp_proofs//dsp_core",
+        "@rattle//library/std",
+    ],
+)
+```
+
+Rattle source (`use dsp_core::{...};`) and AnTT imports (`from Rattle.dsp_core.specs...`) stay identical across repos.

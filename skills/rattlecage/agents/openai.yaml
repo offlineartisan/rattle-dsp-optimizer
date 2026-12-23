@@ -1,0 +1,5 @@
+interface:
+  display_name: "rattlecage"
+  short_description: "Optimize and test DSP code in its native language"
+policy:
+  allow_implicit_invocation: true

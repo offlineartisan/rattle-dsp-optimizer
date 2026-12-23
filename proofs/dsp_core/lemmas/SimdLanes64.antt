@@ -1,0 +1,117 @@
+-- One lane of a binary64 SIMD operation (`f64x4`, `f64x8`), as SimdLanes does for binary32.
+
+from Prim.Native.Nat use ℕ, ◌<◌
+from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-zip_with, get_or-zip_with3
+from Rattle.core.specs.Numbers.Simd use zip_with3
+from Rattle.dsp_core.specs.Lemmas.Canon use add-canon-l, add-canon-r, mul-canon-l, mul-canon-r, sub-canon-l, sub-canon-r
+from Rattle.dsp_core.specs.Lanes use clane_f64, lane_f64
+from Rattle.dsp_core.specs.Lemmas.SimdLanes use get_or-map-lt
+from RattleIeee.Arithmetic use add, mul, mul_add, sqrt, sub
+from RattleIeee.Float use Float, binary64, canonical_nan, canonicalize, neg
+from native.List use get_or, get_or-map, length
+from std.List use List, map, zip_with
+from std.Path use ap, sym, ◌∙◌, ◌≡◌
+
+-- Any binary lane-wise float operation.
+pub simd_op64 :
+    (op : Float → Float → Float) (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with op a b
+    → l < length a → l < length b
+    → clane_f64 r l ≡ op (lane_f64 a l) (lane_f64 b l)
+simd_op64 op a b r l eq ia ib =
+    sym (get_or-map r canonical_nan l canonicalize)
+    ∙ ap (λ xs. get_or xs l canonical_nan) eq
+    ∙ get_or-zip_with op a b l canonical_nan canonical_nan canonical_nan ia ib
+
+pub simd_sqrt64 :
+    (a r : List Float) (l : ℕ)
+    → map canonicalize r ≡ map (sqrt binary64) a
+    → l < length a
+    → clane_f64 r l ≡ sqrt binary64 (lane_f64 a l)
+simd_sqrt64 a r l eq ia =
+    sym (get_or-map r canonical_nan l canonicalize)
+    ∙ ap (λ xs. get_or xs l canonical_nan) eq
+    ∙ get_or-map-lt (sqrt binary64) a l canonical_nan canonical_nan ia
+
+pub simd_mul64 :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (mul binary64) a b → l < length a → l < length b
+    → clane_f64 r l ≡ mul binary64 (lane_f64 a l) (lane_f64 b l)
+simd_mul64 a b r l eq ia ib = simd_op64 (mul binary64) a b r l eq ia ib
+
+-- Operands that are themselves SIMD results: canonical on both sides (cc), or raw then canonical (rc).
+pub simd_add64_cc :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (add binary64) a b → l < length a → l < length b
+    → clane_f64 r l ≡ add binary64 (clane_f64 a l) (clane_f64 b l)
+simd_add64_cc a b r l eq ia ib =
+    simd_op64 (add binary64) a b r l eq ia ib
+    ∙ sym (add-canon-l binary64 (lane_f64 a l) (lane_f64 b l))
+    ∙ sym (add-canon-r binary64 (clane_f64 a l) (lane_f64 b l))
+
+pub simd_add64_rc :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (add binary64) a b → l < length a → l < length b
+    → clane_f64 r l ≡ add binary64 (lane_f64 a l) (clane_f64 b l)
+simd_add64_rc a b r l eq ia ib =
+    simd_op64 (add binary64) a b r l eq ia ib
+    ∙ sym (add-canon-r binary64 (lane_f64 a l) (lane_f64 b l))
+
+pub simd_sub64_cc :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (sub binary64) a b → l < length a → l < length b
+    → clane_f64 r l ≡ sub binary64 (clane_f64 a l) (clane_f64 b l)
+simd_sub64_cc a b r l eq ia ib =
+    simd_op64 (sub binary64) a b r l eq ia ib
+    ∙ sym (sub-canon-l binary64 (lane_f64 a l) (lane_f64 b l))
+    ∙ sym (sub-canon-r binary64 (clane_f64 a l) (lane_f64 b l))
+
+pub simd_sub64_rc :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (sub binary64) a b → l < length a → l < length b
+    → clane_f64 r l ≡ sub binary64 (lane_f64 a l) (clane_f64 b l)
+simd_sub64_rc a b r l eq ia ib =
+    simd_op64 (sub binary64) a b r l eq ia ib
+    ∙ sym (sub-canon-r binary64 (lane_f64 a l) (lane_f64 b l))
+
+pub simd_fma64 :
+    (a b c r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with3 (mul_add binary64) a b c
+    → l < length a → l < length b → l < length c
+    → clane_f64 r l ≡ mul_add binary64 (lane_f64 a l) (lane_f64 b l) (lane_f64 c l)
+simd_fma64 a b c r l eq ia ib ic =
+    sym (get_or-map r canonical_nan l canonicalize)
+    ∙ ap (λ xs. get_or xs l canonical_nan) eq
+    ∙ get_or-zip_with3 (mul_add binary64) a b c l canonical_nan ia ib ic
+
+pub simd_neg64 :
+    (a r : List Float) (l : ℕ)
+    → r ≡ map neg a → l < length a
+    → lane_f64 r l ≡ neg (lane_f64 a l)
+simd_neg64 a r l eq ia =
+    ap (λ xs. get_or xs l canonical_nan) eq
+    ∙ get_or-map-lt neg a l canonical_nan canonical_nan ia
+
+pub simd_add64_cr :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (add binary64) a b → l < length a → l < length b
+    → clane_f64 r l ≡ add binary64 (clane_f64 a l) (lane_f64 b l)
+simd_add64_cr a b r l eq ia ib =
+    simd_op64 (add binary64) a b r l eq ia ib
+    ∙ sym (add-canon-l binary64 (lane_f64 a l) (lane_f64 b l))
+
+pub simd_mul64_cr :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (mul binary64) a b → l < length a → l < length b
+    → clane_f64 r l ≡ mul binary64 (clane_f64 a l) (lane_f64 b l)
+simd_mul64_cr a b r l eq ia ib =
+    simd_op64 (mul binary64) a b r l eq ia ib
+    ∙ sym (mul-canon-l binary64 (lane_f64 a l) (lane_f64 b l))
+
+pub simd_mul64_rc :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (mul binary64) a b → l < length a → l < length b
+    → clane_f64 r l ≡ mul binary64 (lane_f64 a l) (clane_f64 b l)
+simd_mul64_rc a b r l eq ia ib =
+    simd_op64 (mul binary64) a b r l eq ia ib
+    ∙ sym (mul-canon-r binary64 (lane_f64 a l) (lane_f64 b l))

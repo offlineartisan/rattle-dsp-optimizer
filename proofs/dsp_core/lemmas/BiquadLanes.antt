@@ -1,0 +1,219 @@
+-- One lane of a SIMD biquad step equals the scalar IEEE-754 spec, for any vector width `w`.
+
+from Prim.Native.Nat use ℕ, ◌<◌
+from Rattle.dsp_core.specs.Biquad use
+    biquad_df1_32, biquad_df1_64, biquad_df2t_32, biquad_df2t_64, biquad_df2t_ma32, biquad_df2t_ma64
+from Rattle.dsp_core.specs.Lanes use clane_f32, clane_f64, lane_f32, lane_f64
+from Rattle.dsp_core.specs.Lemmas.SimdLanes use
+    simd_add_cc, simd_add_cr, simd_add_rc, simd_mul, simd_mul_rc, simd_sub_cc
+from Rattle.dsp_core.specs.Lemmas.SimdLanes64 use
+    simd_add64_cc, simd_add64_cr, simd_add64_rc, simd_mul64, simd_mul64_rc, simd_sub64_cc
+from RattleIeee.Arithmetic use add, mul, sub
+from RattleIeee.Float use Float, binary32, binary64, canonicalize
+from native.List use length
+from std.List use List, map, zip_with
+from std.Path use ◌≡◌
+
+pub biquad_df1_f32_lane :
+    (w : ℕ) (b0 b1 b2 a1 a2 x x1 x2 y1 y2 p0 p1 s01 p2 s012 q1 d1 q2 out : List Float) (l : ℕ)
+    → l < w
+    → length b0 ≡ w → length b1 ≡ w → length b2 ≡ w → length a1 ≡ w → length a2 ≡ w
+    → length x ≡ w → length x1 ≡ w → length x2 ≡ w → length y1 ≡ w → length y2 ≡ w
+    → length p0 ≡ w → length p1 ≡ w → length s01 ≡ w → length p2 ≡ w → length s012 ≡ w
+    → length q1 ≡ w → length d1 ≡ w → length q2 ≡ w
+    → map canonicalize p0 ≡ zip_with (mul binary32) b0 x
+    → map canonicalize p1 ≡ zip_with (mul binary32) b1 x1
+    → map canonicalize s01 ≡ zip_with (add binary32) p0 p1
+    → map canonicalize p2 ≡ zip_with (mul binary32) b2 x2
+    → map canonicalize s012 ≡ zip_with (add binary32) s01 p2
+    → map canonicalize q1 ≡ zip_with (mul binary32) a1 y1
+    → map canonicalize d1 ≡ zip_with (sub binary32) s012 q1
+    → map canonicalize q2 ≡ zip_with (mul binary32) a2 y2
+    → map canonicalize out ≡ zip_with (sub binary32) d1 q2
+    → clane_f32 out l
+      ≡ biquad_df1_32
+          (lane_f32 b0 l) (lane_f32 b1 l) (lane_f32 b2 l) (lane_f32 a1 l) (lane_f32 a2 l)
+          (lane_f32 x l) (lane_f32 x1 l) (lane_f32 x2 l) (lane_f32 y1 l) (lane_f32 y2 l)
+biquad_df1_f32_lane w b0 b1 b2 a1 a2 x x1 x2 y1 y2 p0 p1 s01 p2 s012 q1 d1 q2 out l lt
+    lb0 lb1 lb2 la1 la2 lx lx1 lx2 ly1 ly2 lp0 lp1 ls01 lp2 ls012 lq1 ld1 lq2
+    ep0 ep1 es01 ep2 es012 eq1 ed1 eq2 eout =
+    let hp0 = simd_mul b0 x p0 l ep0 omega omega in
+    let hp1 = simd_mul b1 x1 p1 l ep1 omega omega in
+    let hs01 = simd_add_cc p0 p1 s01 l es01 omega omega in
+    let hp2 = simd_mul b2 x2 p2 l ep2 omega omega in
+    let hs012 = simd_add_cc s01 p2 s012 l es012 omega omega in
+    let hq1 = simd_mul a1 y1 q1 l eq1 omega omega in
+    let hd1 = simd_sub_cc s012 q1 d1 l ed1 omega omega in
+    let hq2 = simd_mul a2 y2 q2 l eq2 omega omega in
+    let hout = simd_sub_cc d1 q2 out l eout omega omega in
+    grind_qf only (hp0, hp1, hs01, hp2, hs012, hq1, hd1, hq2, hout)
+
+pub biquad_df1_f64_lane :
+    (w : ℕ) (b0 b1 b2 a1 a2 x x1 x2 y1 y2 p0 p1 s01 p2 s012 q1 d1 q2 out : List Float) (l : ℕ)
+    → l < w
+    → length b0 ≡ w → length b1 ≡ w → length b2 ≡ w → length a1 ≡ w → length a2 ≡ w
+    → length x ≡ w → length x1 ≡ w → length x2 ≡ w → length y1 ≡ w → length y2 ≡ w
+    → length p0 ≡ w → length p1 ≡ w → length s01 ≡ w → length p2 ≡ w → length s012 ≡ w
+    → length q1 ≡ w → length d1 ≡ w → length q2 ≡ w
+    → map canonicalize p0 ≡ zip_with (mul binary64) b0 x
+    → map canonicalize p1 ≡ zip_with (mul binary64) b1 x1
+    → map canonicalize s01 ≡ zip_with (add binary64) p0 p1
+    → map canonicalize p2 ≡ zip_with (mul binary64) b2 x2
+    → map canonicalize s012 ≡ zip_with (add binary64) s01 p2
+    → map canonicalize q1 ≡ zip_with (mul binary64) a1 y1
+    → map canonicalize d1 ≡ zip_with (sub binary64) s012 q1
+    → map canonicalize q2 ≡ zip_with (mul binary64) a2 y2
+    → map canonicalize out ≡ zip_with (sub binary64) d1 q2
+    → clane_f64 out l
+      ≡ biquad_df1_64
+          (lane_f64 b0 l) (lane_f64 b1 l) (lane_f64 b2 l) (lane_f64 a1 l) (lane_f64 a2 l)
+          (lane_f64 x l) (lane_f64 x1 l) (lane_f64 x2 l) (lane_f64 y1 l) (lane_f64 y2 l)
+biquad_df1_f64_lane w b0 b1 b2 a1 a2 x x1 x2 y1 y2 p0 p1 s01 p2 s012 q1 d1 q2 out l lt
+    lb0 lb1 lb2 la1 la2 lx lx1 lx2 ly1 ly2 lp0 lp1 ls01 lp2 ls012 lq1 ld1 lq2
+    ep0 ep1 es01 ep2 es012 eq1 ed1 eq2 eout =
+    let hp0 = simd_mul64 b0 x p0 l ep0 omega omega in
+    let hp1 = simd_mul64 b1 x1 p1 l ep1 omega omega in
+    let hs01 = simd_add64_cc p0 p1 s01 l es01 omega omega in
+    let hp2 = simd_mul64 b2 x2 p2 l ep2 omega omega in
+    let hs012 = simd_add64_cc s01 p2 s012 l es012 omega omega in
+    let hq1 = simd_mul64 a1 y1 q1 l eq1 omega omega in
+    let hd1 = simd_sub64_cc s012 q1 d1 l ed1 omega omega in
+    let hq2 = simd_mul64 a2 y2 q2 l eq2 omega omega in
+    let hout = simd_sub64_cc d1 q2 out l eout omega omega in
+    grind_qf only (hp0, hp1, hs01, hp2, hs012, hq1, hd1, hq2, hout)
+
+pub biquad_df2t_f32_lane :
+    (w : ℕ) (b0 b1 b2 a1 a2 x s1 s2 p0 y p1 t1 q1 ns1 p2 q2 ns2 : List Float) (l : ℕ)
+    → l < w
+    → length b0 ≡ w → length b1 ≡ w → length b2 ≡ w → length a1 ≡ w → length a2 ≡ w
+    → length x ≡ w → length s1 ≡ w → length s2 ≡ w
+    → length p0 ≡ w → length y ≡ w → length p1 ≡ w → length t1 ≡ w → length q1 ≡ w
+    → length p2 ≡ w → length q2 ≡ w
+    → map canonicalize p0 ≡ zip_with (mul binary32) b0 x
+    → map canonicalize y ≡ zip_with (add binary32) s1 p0
+    → map canonicalize p1 ≡ zip_with (mul binary32) b1 x
+    → map canonicalize t1 ≡ zip_with (add binary32) s2 p1
+    → map canonicalize q1 ≡ zip_with (mul binary32) a1 y
+    → map canonicalize ns1 ≡ zip_with (sub binary32) t1 q1
+    → map canonicalize p2 ≡ zip_with (mul binary32) b2 x
+    → map canonicalize q2 ≡ zip_with (mul binary32) a2 y
+    → map canonicalize ns2 ≡ zip_with (sub binary32) p2 q2
+    → (clane_f32 y l, clane_f32 ns1 l, clane_f32 ns2 l)
+      ≡ biquad_df2t_32
+          (lane_f32 b0 l) (lane_f32 b1 l) (lane_f32 b2 l) (lane_f32 a1 l) (lane_f32 a2 l)
+          (lane_f32 x l) (lane_f32 s1 l) (lane_f32 s2 l)
+biquad_df2t_f32_lane w b0 b1 b2 a1 a2 x s1 s2 p0 y p1 t1 q1 ns1 p2 q2 ns2 l lt
+    lb0 lb1 lb2 la1 la2 lx ls1 ls2 lp0 ly lp1 lt1 lq1 lp2 lq2
+    ep0 ey ep1 et1 eq1 ens1 ep2 eq2 ens2 =
+    let hp0 = simd_mul b0 x p0 l ep0 omega omega in
+    let hy = simd_add_rc s1 p0 y l ey omega omega in
+    let hp1 = simd_mul b1 x p1 l ep1 omega omega in
+    let ht1 = simd_add_rc s2 p1 t1 l et1 omega omega in
+    let hq1 = simd_mul_rc a1 y q1 l eq1 omega omega in
+    let hns1 = simd_sub_cc t1 q1 ns1 l ens1 omega omega in
+    let hp2 = simd_mul b2 x p2 l ep2 omega omega in
+    let hq2 = simd_mul_rc a2 y q2 l eq2 omega omega in
+    let hns2 = simd_sub_cc p2 q2 ns2 l ens2 omega omega in
+    grind_qf only (hp0, hy, hp1, ht1, hq1, hns1, hp2, hq2, hns2)
+
+pub biquad_df2t_f64_lane :
+    (w : ℕ) (b0 b1 b2 a1 a2 x s1 s2 p0 y p1 t1 q1 ns1 p2 q2 ns2 : List Float) (l : ℕ)
+    → l < w
+    → length b0 ≡ w → length b1 ≡ w → length b2 ≡ w → length a1 ≡ w → length a2 ≡ w
+    → length x ≡ w → length s1 ≡ w → length s2 ≡ w
+    → length p0 ≡ w → length y ≡ w → length p1 ≡ w → length t1 ≡ w → length q1 ≡ w
+    → length p2 ≡ w → length q2 ≡ w
+    → map canonicalize p0 ≡ zip_with (mul binary64) b0 x
+    → map canonicalize y ≡ zip_with (add binary64) s1 p0
+    → map canonicalize p1 ≡ zip_with (mul binary64) b1 x
+    → map canonicalize t1 ≡ zip_with (add binary64) s2 p1
+    → map canonicalize q1 ≡ zip_with (mul binary64) a1 y
+    → map canonicalize ns1 ≡ zip_with (sub binary64) t1 q1
+    → map canonicalize p2 ≡ zip_with (mul binary64) b2 x
+    → map canonicalize q2 ≡ zip_with (mul binary64) a2 y
+    → map canonicalize ns2 ≡ zip_with (sub binary64) p2 q2
+    → (clane_f64 y l, clane_f64 ns1 l, clane_f64 ns2 l)
+      ≡ biquad_df2t_64
+          (lane_f64 b0 l) (lane_f64 b1 l) (lane_f64 b2 l) (lane_f64 a1 l) (lane_f64 a2 l)
+          (lane_f64 x l) (lane_f64 s1 l) (lane_f64 s2 l)
+biquad_df2t_f64_lane w b0 b1 b2 a1 a2 x s1 s2 p0 y p1 t1 q1 ns1 p2 q2 ns2 l lt
+    lb0 lb1 lb2 la1 la2 lx ls1 ls2 lp0 ly lp1 lt1 lq1 lp2 lq2
+    ep0 ey ep1 et1 eq1 ens1 ep2 eq2 ens2 =
+    let hp0 = simd_mul64 b0 x p0 l ep0 omega omega in
+    let hy = simd_add64_rc s1 p0 y l ey omega omega in
+    let hp1 = simd_mul64 b1 x p1 l ep1 omega omega in
+    let ht1 = simd_add64_rc s2 p1 t1 l et1 omega omega in
+    let hq1 = simd_mul64_rc a1 y q1 l eq1 omega omega in
+    let hns1 = simd_sub64_cc t1 q1 ns1 l ens1 omega omega in
+    let hp2 = simd_mul64 b2 x p2 l ep2 omega omega in
+    let hq2 = simd_mul64_rc a2 y q2 l eq2 omega omega in
+    let hns2 = simd_sub64_cc p2 q2 ns2 l ens2 omega omega in
+    grind_qf only (hp0, hy, hp1, ht1, hq1, hns1, hp2, hq2, hns2)
+
+pub biquad_df2t_ma_f32_lane :
+    (w : ℕ) (b0 b1 b2 a1 a2 x r1 r2 p0 y p1 q1 d1 nr1 p2 q2 nr2 : List Float) (l : ℕ)
+    → l < w
+    → length b0 ≡ w → length b1 ≡ w → length b2 ≡ w → length a1 ≡ w → length a2 ≡ w
+    → length x ≡ w → length r1 ≡ w → length r2 ≡ w
+    → length p0 ≡ w → length y ≡ w → length p1 ≡ w → length q1 ≡ w → length d1 ≡ w
+    → length p2 ≡ w → length q2 ≡ w
+    → map canonicalize p0 ≡ zip_with (mul binary32) b0 x
+    → map canonicalize y ≡ zip_with (add binary32) p0 r1
+    → map canonicalize p1 ≡ zip_with (mul binary32) b1 x
+    → map canonicalize q1 ≡ zip_with (mul binary32) a1 y
+    → map canonicalize d1 ≡ zip_with (sub binary32) p1 q1
+    → map canonicalize nr1 ≡ zip_with (add binary32) d1 r2
+    → map canonicalize p2 ≡ zip_with (mul binary32) b2 x
+    → map canonicalize q2 ≡ zip_with (mul binary32) a2 y
+    → map canonicalize nr2 ≡ zip_with (sub binary32) p2 q2
+    → (clane_f32 y l, clane_f32 nr1 l, clane_f32 nr2 l)
+      ≡ biquad_df2t_ma32
+          (lane_f32 b0 l) (lane_f32 b1 l) (lane_f32 b2 l) (lane_f32 a1 l) (lane_f32 a2 l)
+          (lane_f32 x l) (lane_f32 r1 l) (lane_f32 r2 l)
+biquad_df2t_ma_f32_lane w b0 b1 b2 a1 a2 x r1 r2 p0 y p1 q1 d1 nr1 p2 q2 nr2 l lt
+    lb0 lb1 lb2 la1 la2 lx lr1 lr2 lp0 ly lp1 lq1 ld1 lp2 lq2
+    ep0 ey ep1 eq1 ed1 enr1 ep2 eq2 enr2 =
+    let hp0 = simd_mul b0 x p0 l ep0 omega omega in
+    let hy = simd_add_cr p0 r1 y l ey omega omega in
+    let hp1 = simd_mul b1 x p1 l ep1 omega omega in
+    let hq1 = simd_mul_rc a1 y q1 l eq1 omega omega in
+    let hd1 = simd_sub_cc p1 q1 d1 l ed1 omega omega in
+    let hnr1 = simd_add_cr d1 r2 nr1 l enr1 omega omega in
+    let hp2 = simd_mul b2 x p2 l ep2 omega omega in
+    let hq2 = simd_mul_rc a2 y q2 l eq2 omega omega in
+    let hnr2 = simd_sub_cc p2 q2 nr2 l enr2 omega omega in
+    grind_qf only (hp0, hy, hp1, hq1, hd1, hnr1, hp2, hq2, hnr2)
+
+pub biquad_df2t_ma_f64_lane :
+    (w : ℕ) (b0 b1 b2 a1 a2 x r1 r2 p0 y p1 q1 d1 nr1 p2 q2 nr2 : List Float) (l : ℕ)
+    → l < w
+    → length b0 ≡ w → length b1 ≡ w → length b2 ≡ w → length a1 ≡ w → length a2 ≡ w
+    → length x ≡ w → length r1 ≡ w → length r2 ≡ w
+    → length p0 ≡ w → length y ≡ w → length p1 ≡ w → length q1 ≡ w → length d1 ≡ w
+    → length p2 ≡ w → length q2 ≡ w
+    → map canonicalize p0 ≡ zip_with (mul binary64) b0 x
+    → map canonicalize y ≡ zip_with (add binary64) p0 r1
+    → map canonicalize p1 ≡ zip_with (mul binary64) b1 x
+    → map canonicalize q1 ≡ zip_with (mul binary64) a1 y
+    → map canonicalize d1 ≡ zip_with (sub binary64) p1 q1
+    → map canonicalize nr1 ≡ zip_with (add binary64) d1 r2
+    → map canonicalize p2 ≡ zip_with (mul binary64) b2 x
+    → map canonicalize q2 ≡ zip_with (mul binary64) a2 y
+    → map canonicalize nr2 ≡ zip_with (sub binary64) p2 q2
+    → (clane_f64 y l, clane_f64 nr1 l, clane_f64 nr2 l)
+      ≡ biquad_df2t_ma64
+          (lane_f64 b0 l) (lane_f64 b1 l) (lane_f64 b2 l) (lane_f64 a1 l) (lane_f64 a2 l)
+          (lane_f64 x l) (lane_f64 r1 l) (lane_f64 r2 l)
+biquad_df2t_ma_f64_lane w b0 b1 b2 a1 a2 x r1 r2 p0 y p1 q1 d1 nr1 p2 q2 nr2 l lt
+    lb0 lb1 lb2 la1 la2 lx lr1 lr2 lp0 ly lp1 lq1 ld1 lp2 lq2
+    ep0 ey ep1 eq1 ed1 enr1 ep2 eq2 enr2 =
+    let hp0 = simd_mul64 b0 x p0 l ep0 omega omega in
+    let hy = simd_add64_cr p0 r1 y l ey omega omega in
+    let hp1 = simd_mul64 b1 x p1 l ep1 omega omega in
+    let hq1 = simd_mul64_rc a1 y q1 l eq1 omega omega in
+    let hd1 = simd_sub64_cc p1 q1 d1 l ed1 omega omega in
+    let hnr1 = simd_add64_cr d1 r2 nr1 l enr1 omega omega in
+    let hp2 = simd_mul64 b2 x p2 l ep2 omega omega in
+    let hq2 = simd_mul64_rc a2 y q2 l eq2 omega omega in
+    let hnr2 = simd_sub64_cc p2 q2 nr2 l enr2 omega omega in
+    grind_qf only (hp0, hy, hp1, hq1, hd1, hnr1, hp2, hq2, hnr2)

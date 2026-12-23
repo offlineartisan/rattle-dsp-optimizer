@@ -1,0 +1,221 @@
+#!/usr/bin/env bash
+# First run and user-level Agent Skills installation. Compatible with Bash 3.2.
+set -euo pipefail
+export LC_ALL=C
+unset CDPATH
+
+die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
+
+usage() {
+    printf '%s\n' \
+        'Usage: ./start [demo|install|doctor|toolchain|uninstall] [--skills-dir PATH]' \
+        '  demo        Check recorded C++ samples offline (default)' \
+        '  install     Link the rattlecage skills into ~/.agents/skills/' \
+        '  doctor      Inspect links and optional build tools' \
+        '  toolchain   Download the Rattle sources that proofs need (1 GB)' \
+        '  uninstall   Remove direct links to this checkout' \
+        'Use --skills-dir PATH with install, doctor or uninstall for another agent.'
+}
+
+script=${BASH_SOURCE[0]}
+[[ $script == /* ]] || script=$PWD/$script
+while [[ -L $script ]]; do
+    target=$(readlink "$script")
+    [[ $target == /* ]] || target=${script%/*}/$target
+    script=$target
+done
+root=$(cd -P "${script%/*}" && pwd -P)
+skills=(rattlecage-scout rattlecage rattlecage-synth rattlecage-pr rattlecage-copyleft)
+
+demo() {
+    local data="$root/demo/envelope.csv" before after first_bad first_good
+    local count=0 overflow=-1 bounded=0 ratio
+    [[ -r $data ]] || die 'Missing demo/envelope.csv.'
+    # The C++ driver prints nine decimal places. Use integer billionths
+    # to check the patched response without a floating-point calculator.
+    while IFS=, read -r before after; do
+        if (( count == 0 )); then
+            first_bad=$before
+            first_good=$after
+        fi
+        case $before in
+            inf|-inf) if (( overflow < 0 )); then overflow=$count; fi ;;
+            *) [[ $before =~ ^-?[0-9]+[.][0-9]{9}$ ]] || die "Invalid sample $count" ;;
+        esac
+        if [[ $after =~ ^0[.][0-9]{9}$ ]] && (( 10#${after#0.} <= 500000000 )); then
+            bounded=$((bounded + 1))
+        fi
+        count=$((count + 1))
+    done < "$data"
+    if (( count != 60 || overflow != 47 || bounded != count )) || [[ ! $first_bad =~ ^3[.][0-9]{9}$ ]]; then
+        die 'Unexpected sample data. Run ./demo/run.sh --quick to check the upstream patch.'
+    fi
+    # Divide the first output by the 0.5 input and round to hundredths.
+    ratio=$(( (2 * 10#${first_bad/./} + 5000000) / 10000000 ))
+    printf '%s\n' 'rattlecage  /  Offline replay of cycfi/q #110' '' \
+        'Track a steady 0.5 input at 48 kHz with 10 us attack and release.' \
+        'Every output should stay between 0 and 0.5.' ''
+    printf '  Cubic approximation    %.6f at sample 0  (%d.%02dx input)\n' \
+        "$first_bad" "$((ratio / 100))" "$((ratio % 100))"
+    printf '  Exponential            %.6f at sample 0\n\n' "$first_good"
+    printf '  BEFORE   Overflow at sample %d\n' "$overflow"
+    printf '  AFTER    %d/%d samples in range\n\n' "$bounded" "$count"
+    printf '%s\n' 'The cubic gives a coefficient below -1. Each step amplifies the error.' \
+        'The exponential keeps it between 0 and 1, so the error shrinks.' '' \
+        'Next steps' \
+        '  ./start install         Link the rattlecage skills for your agent' \
+        '  ./demo/run.sh --quick   Build and test the C++ patch with GitHub access' \
+        '  ./start doctor          Check this machine for optional tools'
+}
+
+link_state() {
+    local link="$folder/$1" source="$root/skills/$1"
+    if [[ -L $link ]]; then
+        if [[ $(readlink "$link") == "$source" ]]; then
+            printf linked
+        elif [[ $link -ef $source ]]; then
+            printf equivalent
+        else
+            printf conflict
+        fi
+    elif [[ -e $link ]]; then
+        printf conflict
+    else
+        printf missing
+    fi
+}
+
+# Older installs may now be dangling after the skill directories moved.
+# Never remove another checkout's links, indirect links, or user files.
+retire_old_links() {
+    local name
+    for name in rattle-dsp-scout rattle-dsp-flow rattle-gedk; do
+        if [[ $(link_state "$name") == linked ]]; then
+            rm "$folder/$name"
+            printf 'Removed  %s\n' "$folder/$name"
+        fi
+    done
+}
+
+install_skills() {
+    local name previous
+    local created=()
+    # Check the entire set before touching any entry.
+    for name in "${skills[@]}"; do
+        [[ -f $root/skills/$name/SKILL.md ]] || die "Missing skills/$name/SKILL.md"
+        [[ $(link_state "$name") != conflict ]] ||
+            die "Already in use: $folder/$name. Choose another folder with --skills-dir PATH."
+    done
+    mkdir -p "$folder"
+    for name in "${skills[@]}"; do
+        if [[ $(link_state "$name") == missing ]]; then
+            if ! ln -s "$root/skills/$name" "$folder/"; then
+                for previous in "${created[@]:-}"; do
+                    [[ -n $previous ]] || continue
+                    if [[ $(link_state "$previous") == linked ]]; then rm "$folder/$previous"; fi
+                done
+                die 'Cannot create symlinks. See README.md for manual setup.'
+            fi
+            created+=("$name")
+            printf 'Linked   %s\n' "$folder/$name"
+        else
+            printf 'Ready    %s\n' "$folder/$name"
+        fi
+    done
+    retire_old_links
+    printf '%s\n' '' 'Keep this checkout in place. Start a new agent session in your project.' \
+        'Try one of these requests' '' \
+        '  Use rattlecage to scout for improvements.' \
+        '  Put this repo in a rattlecage and speed up the resampler.' \
+        '  Create a rattlecage synth with a warm bass and a filter sweep.'
+}
+
+uninstall_skills() {
+    local name
+    retire_old_links
+    for name in "${skills[@]}"; do
+        case $(link_state "$name") in
+            linked) rm "$folder/$name"; printf 'Removed  %s\n' "$folder/$name" ;;
+            missing) ;;
+            *) printf 'Kept     %s\n' "$folder/$name" ;;
+        esac
+    done
+}
+
+tools_report() {
+    local tool
+    for tool in "$@"; do
+        printf '  %-20s %s\n' "$tool" "$(command -v "$tool" || printf missing)"
+    done
+}
+
+doctor() {
+    local name state states='' host arch key value unit
+    printf 'Offline demo    Bash %s  (./start)\nAgent skills    %s\n' "$BASH_VERSION" "$folder"
+    for name in "${skills[@]}"; do
+        state=$(link_state "$name")
+        states="$states $state"
+        printf '  %-20s %s' "$name" "$state"
+        if [[ -L $folder/$name ]]; then printf ' -> %s' "$(readlink "$folder/$name")"; fi
+        printf '\n'
+    done
+    case $states in
+        *conflict*) echo '  Keep existing entries or choose another folder with --skills-dir PATH.' ;;
+        *missing*) echo '  Run ./start install to add missing links.' ;;
+        *) echo '  Ready. Try asking “Use rattlecage to scout for improvements.”' ;;
+    esac
+    printf '\nC++ replay      ./demo/run.sh --quick\n'
+    tools_report bash git "${CXX:-c++}"
+    printf '  Requires GitHub access and C++20. Only command locations checked.\n\nOptional proofs\n'
+    host=$(uname -s)
+    arch=$(uname -m)
+    printf '  Host                 %s %s\n' "$host" "$arch"
+    if [[ $host != Linux || $arch != x86_64 ]]; then
+        echo '  Use an x86-64 Linux host with AVX2 for proofs.'
+        return
+    fi
+    if [[ -r /proc/cpuinfo && -r /proc/meminfo ]]; then
+        if [[ " $(</proc/cpuinfo) " == *' avx2 '* ]]; then
+            echo '  AVX2                 detected'
+        else
+            echo '  AVX2                 missing (required)'
+        fi
+        read -r key value unit < /proc/meminfo
+        if [[ $key == MemTotal: && $unit == kB ]]; then
+            printf '  Host memory          %d MiB (32 GiB for bootstrap)\n' "$((value / 1024))"
+        fi
+    fi
+    tools_report gcc rustup bazel
+    if [[ -x $root/rattle/build/rattle ]]; then
+        echo '  Compiler             found. See proofs/README.md to test it.'
+    else
+        if [[ ! -f $root/rattle/bootstrap.sh ]]; then
+            echo '  Sources              absent. Run ./start toolchain to download them.'
+        fi
+        echo '  Compiler             absent. See README.md to build (4-6 hours).'
+    fi
+}
+
+action=${1:-demo}
+if (( $# )); then shift; fi
+case $action in
+    -h|--help) usage; exit 0 ;;
+    demo) (( $# == 0 )) || die 'Usage: ./start demo'; demo; exit 0 ;;
+    toolchain) (( $# == 0 )) || die 'Usage: ./start toolchain'; exec "$root/toolchain/fetch.sh" ;;
+    install|uninstall|doctor) ;;
+    *) usage >&2; exit 2 ;;
+esac
+if [[ ${1:-} == --help || ${1:-} == -h ]]; then usage; exit 0; fi
+if (( $# == 0 )); then
+    folder="${HOME:?Set HOME or use --skills-dir PATH}/.agents/skills"
+elif [[ $# == 2 && $1 == --skills-dir && -n $2 ]]; then
+    folder=$2
+    [[ $folder == /* ]] || folder=$PWD/$folder
+else
+    die "Usage: ./start $action [--skills-dir PATH]"
+fi
+case $action in
+    install) install_skills ;;
+    uninstall) uninstall_skills ;;
+    doctor) doctor ;;
+esac

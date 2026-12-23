@@ -1,0 +1,5 @@
+interface:
+  display_name: "rattlecage scout"
+  short_description: "Find DSP improvements without editing the repo"
+policy:
+  allow_implicit_invocation: true

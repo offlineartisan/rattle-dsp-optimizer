@@ -1,0 +1,62 @@
+diff --git a/dasp_ring_buffer/src/lib.rs b/dasp_ring_buffer/src/lib.rs
+--- a/dasp_ring_buffer/src/lib.rs
++++ b/dasp_ring_buffer/src/lib.rs
+@@ -641,8 +641,10 @@ where
+         if index >= self.len {
+             return None;
+         }
+-        let wrapped_index = index % self.max_len();
+-        unsafe { Some(self.data.slice().get_unchecked(wrapped_index) as &_) }
++        let cap = self.max_len();
++        let sum = self.start + index;
++        let wrapped_index = if sum >= cap { sum - cap } else { sum };
++        self.data.slice().get(wrapped_index)
+     }
+ 
+     /// Mutably borrows the item at the given index.
+@@ -656,8 +658,10 @@ where
+         if index >= self.len {
+             return None;
+         }
+-        let wrapped_index = index % self.max_len();
+-        unsafe { Some(self.data.slice_mut().get_unchecked_mut(wrapped_index) as &mut _) }
++        let cap = self.max_len();
++        let sum = self.start + index;
++        let wrapped_index = if sum >= cap { sum - cap } else { sum };
++        self.data.slice_mut().get_mut(wrapped_index)
+     }
+ 
+     /// Pushes the given element to the back of the buffer.
+diff --git a/dasp_sample/src/ops.rs b/dasp_sample/src/ops.rs
+--- a/dasp_sample/src/ops.rs
++++ b/dasp_sample/src/ops.rs
+@@ -4,11 +4,11 @@ pub mod f32 {
+     /// Accuracy: ~6-7 decimal places
+     #[cfg(not(feature = "std"))]
+     pub fn sqrt(x: f32) -> f32 {
+-        if x < 0.0 {
++        if x < 0.0 || x.is_nan() {
+             return f32::NAN;
+         }
+-        if x == 0.0 {
+-            return x; // preserves +0.0 and -0.0
++        if x == 0.0 || x.is_infinite() {
++            return x; // preserves +0.0, -0.0, and +inf
+         }
+ 
+         // Initial guess from bit manipulation: halve exponent, shift mantissa
+@@ -39,11 +39,11 @@ pub mod f64 {
+     /// Accuracy: ~14-15 decimal places
+     #[cfg(not(feature = "std"))]
+     pub fn sqrt(x: f64) -> f64 {
+-        if x < 0.0 {
++        if x < 0.0 || x.is_nan() {
+             return f64::NAN;
+         }
+-        if x == 0.0 {
+-            return x; // preserves +0.0 and -0.0
++        if x == 0.0 || x.is_infinite() {
++            return x; // preserves +0.0, -0.0, and +inf
+         }
+ 
+         // Initial guess from bit manipulation: halve exponent, shift mantissa

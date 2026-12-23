@@ -1,0 +1,82 @@
+-- Exact IEEE-754 biquad step specs (Regime B, 0 ULP) and exact ℚ transfer/stability polynomials.
+
+from RattleIeee.Arithmetic use add, mul, sub
+from RattleIeee.Float use Float, binary32, binary64
+from reals.Rational.Rat use ℚ, 𝟙, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌*◌ as ◌*ℚ◌
+
+-- Direct Form I: y = (((b0*x + b1*x1) + b2*x2) - a1*y1) - a2*y2.
+abbrev pub biquad_df1_32 :
+    Float → Float → Float → Float → Float → Float → Float → Float → Float → Float → Float
+biquad_df1_32 b0 b1 b2 a1 a2 x x1 x2 y1 y2 =
+    sub binary32
+        (sub binary32
+            (add binary32
+                (add binary32 (mul binary32 b0 x) (mul binary32 b1 x1))
+                (mul binary32 b2 x2))
+            (mul binary32 a1 y1))
+        (mul binary32 a2 y2)
+
+abbrev pub biquad_df1_64 :
+    Float → Float → Float → Float → Float → Float → Float → Float → Float → Float → Float
+biquad_df1_64 b0 b1 b2 a1 a2 x x1 x2 y1 y2 =
+    sub binary64
+        (sub binary64
+            (add binary64
+                (add binary64 (mul binary64 b0 x) (mul binary64 b1 x1))
+                (mul binary64 b2 x2))
+            (mul binary64 a1 y1))
+        (mul binary64 a2 y2)
+
+-- Transposed Direct Form II (biquad-rs / iir1 order):
+--   y   = s1 + b0*x
+--   ns1 = (s2 + b1*x) - a1*y
+--   ns2 = b2*x - a2*y
+abbrev pub biquad_df2t_32 :
+    Float → Float → Float → Float → Float → Float → Float → Float → Float × Float × Float
+biquad_df2t_32 b0 b1 b2 a1 a2 x s1 s2 =
+    let y = add binary32 s1 (mul binary32 b0 x) in
+    let ns1 = sub binary32 (add binary32 s2 (mul binary32 b1 x)) (mul binary32 a1 y) in
+    let ns2 = sub binary32 (mul binary32 b2 x) (mul binary32 a2 y) in
+    (y, ns1, ns2)
+
+abbrev pub biquad_df2t_64 :
+    Float → Float → Float → Float → Float → Float → Float → Float → Float × Float × Float
+biquad_df2t_64 b0 b1 b2 a1 a2 x s1 s2 =
+    let y = add binary64 s1 (mul binary64 b0 x) in
+    let ns1 = sub binary64 (add binary64 s2 (mul binary64 b1 x)) (mul binary64 a1 y) in
+    let ns2 = sub binary64 (mul binary64 b2 x) (mul binary64 a2 y) in
+    (y, ns1, ns2)
+
+-- Transposed Direct Form II (miniaudio / SciPy _sosfilt order):
+--   y   = b0*x + r1
+--   nr1 = (b1*x - a1*y) + r2
+--   nr2 = b2*x - a2*y
+abbrev pub biquad_df2t_ma32 :
+    Float → Float → Float → Float → Float → Float → Float → Float → Float × Float × Float
+biquad_df2t_ma32 b0 b1 b2 a1 a2 x r1 r2 =
+    let y = add binary32 (mul binary32 b0 x) r1 in
+    let nr1 = add binary32 (sub binary32 (mul binary32 b1 x) (mul binary32 a1 y)) r2 in
+    let nr2 = sub binary32 (mul binary32 b2 x) (mul binary32 a2 y) in
+    (y, nr1, nr2)
+
+abbrev pub biquad_df2t_ma64 :
+    Float → Float → Float → Float → Float → Float → Float → Float → Float × Float × Float
+biquad_df2t_ma64 b0 b1 b2 a1 a2 x r1 r2 =
+    let y = add binary64 (mul binary64 b0 x) r1 in
+    let nr1 = add binary64 (sub binary64 (mul binary64 b1 x) (mul binary64 a1 y)) r2 in
+    let nr2 = sub binary64 (mul binary64 b2 x) (mul binary64 a2 y) in
+    (y, nr1, nr2)
+
+-- Exact ℚ Jury stability & steady-state specifications for second-order denominator 1 + a1 z^-1 + a2 z^-2.
+abbrev pub biquad_jury_p1 : ℚ → ℚ → ℚ
+biquad_jury_p1 a1 a2 = 𝟙 +ℚ a1 +ℚ a2
+
+abbrev pub biquad_jury_pm1 : ℚ → ℚ → ℚ
+biquad_jury_pm1 a1 a2 = 𝟙 -ℚ a1 +ℚ a2
+
+abbrev pub biquad_lyapunov_det : ℚ → ℚ → ℚ
+biquad_lyapunov_det a1 a2 = (𝟙 -ℚ a2 *ℚ a2) *ℚ biquad_jury_p1 a1 a2 *ℚ biquad_jury_pm1 a1 a2
+
+abbrev pub biquad_df1_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+biquad_df1_q b0 b1 b2 a1 a2 x x1 x2 y1 y2 =
+    b0 *ℚ x +ℚ b1 *ℚ x1 +ℚ b2 *ℚ x2 -ℚ a1 *ℚ y1 -ℚ a2 *ℚ y2

@@ -1,0 +1,102 @@
+-- Complex arithmetic on split (re, im) parts.
+-- Over ℚ: the exact algebra. Over binary32 / binary64: the exact IEEE-754 operation order of
+-- each variant, so a kernel's contract names the rounding it performs (Regime B, 0 ULP).
+
+from RattleIeee.Arithmetic use add, mul, mul_add, sqrt, sub
+from RattleIeee.Float use Float, binary32, binary64, neg
+from reals.Rational.Rat use ℚ, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌*◌ as ◌*ℚ◌
+
+-- a * b without FMA: (ar*br - ai*bi, ar*bi + ai*br), each product rounded.
+abbrev pub cmul32 : Float → Float → Float → Float → Float × Float
+cmul32 ar ai br bi =
+    ( sub binary32 (mul binary32 ar br) (mul binary32 ai bi)
+    , add binary32 (mul binary32 ar bi) (mul binary32 ai br)
+    )
+
+abbrev pub cmul64 : Float → Float → Float → Float → Float × Float
+cmul64 ar ai br bi =
+    ( sub binary64 (mul binary64 ar br) (mul binary64 ai bi)
+    , add binary64 (mul binary64 ar bi) (mul binary64 ai br)
+    )
+
+-- a * conj(b) without FMA: (ar*br + ai*bi, ai*br - ar*bi), each product rounded.
+abbrev pub conj_cmul32 : Float → Float → Float → Float → Float × Float
+conj_cmul32 ar ai br bi =
+    ( add binary32 (mul binary32 ar br) (mul binary32 ai bi)
+    , sub binary32 (mul binary32 ai br) (mul binary32 ar bi)
+    )
+
+abbrev pub conj_cmul64 : Float → Float → Float → Float → Float × Float
+conj_cmul64 ar ai br bi =
+    ( add binary64 (mul binary64 ar br) (mul binary64 ai bi)
+    , sub binary64 (mul binary64 ai br) (mul binary64 ar bi)
+    )
+
+-- a * b with FMA: re = fma(ar, br, -(ai*bi)), im = fma(ar, bi, ai*br).
+abbrev pub cmul_fma32 : Float → Float → Float → Float → Float × Float
+cmul_fma32 ar ai br bi =
+    ( mul_add binary32 ar br (neg (mul binary32 ai bi))
+    , mul_add binary32 ar bi (mul binary32 ai br)
+    )
+
+abbrev pub cmul_fma64 : Float → Float → Float → Float → Float × Float
+cmul_fma64 ar ai br bi =
+    ( mul_add binary64 ar br (neg (mul binary64 ai bi))
+    , mul_add binary64 ar bi (mul binary64 ai br)
+    )
+
+-- a * b with FMA, imaginary part fused the other way: im = fma(ai, br, ar*bi).
+abbrev pub cmul_dot_fma32 : Float → Float → Float → Float → Float × Float
+cmul_dot_fma32 ar ai br bi =
+    ( mul_add binary32 ar br (neg (mul binary32 ai bi))
+    , mul_add binary32 ai br (mul binary32 ar bi)
+    )
+
+-- a * b with pffft fnmadd FMA order: re = fma(-ai, bi, ar*br), im = fma(ai, br, ar*bi).
+abbrev pub cmul_fnmadd32 : Float → Float → Float → Float → Float × Float
+cmul_fnmadd32 ar ai br bi =
+    ( mul_add binary32 (neg ai) bi (mul binary32 ar br)
+    , mul_add binary32 ai br (mul binary32 ar bi)
+    )
+
+abbrev pub cmul_fnmadd64 : Float → Float → Float → Float → Float × Float
+cmul_fnmadd64 ar ai br bi =
+    ( mul_add binary64 (neg ai) bi (mul binary64 ar br)
+    , mul_add binary64 ai br (mul binary64 ar bi)
+    )
+
+-- a * conj(b) with pffft FMA order: re = fma(ar, br, ai*bi), im = fma(-ar, bi, ai*br).
+abbrev pub conj_cmul_fma32 : Float → Float → Float → Float → Float × Float
+conj_cmul_fma32 ar ai br bi =
+    ( mul_add binary32 ar br (mul binary32 ai bi)
+    , mul_add binary32 (neg ar) bi (mul binary32 ai br)
+    )
+
+abbrev pub conj_cmul_fma64 : Float → Float → Float → Float → Float × Float
+conj_cmul_fma64 ar ai br bi =
+    ( mul_add binary64 ar br (mul binary64 ai bi)
+    , mul_add binary64 (neg ar) bi (mul binary64 ai br)
+    )
+
+-- |z|^2 = fma(re, re, im*im), and |z| its square root.
+abbrev pub magsq_fma32 : Float → Float → Float
+magsq_fma32 re im = mul_add binary32 re re (mul binary32 im im)
+
+abbrev pub mag_fma32 : Float → Float → Float
+mag_fma32 re im = sqrt binary32 (magsq_fma32 re im)
+
+abbrev pub cmul_q_re : ℚ → ℚ → ℚ → ℚ → ℚ
+cmul_q_re ar ai br bi = ar *ℚ br -ℚ ai *ℚ bi
+
+abbrev pub cmul_q_im : ℚ → ℚ → ℚ → ℚ → ℚ
+cmul_q_im ar ai br bi = ar *ℚ bi +ℚ ai *ℚ br
+
+-- a * conj(b)
+abbrev pub conj_mul_q_re : ℚ → ℚ → ℚ → ℚ → ℚ
+conj_mul_q_re ar ai br bi = ar *ℚ br +ℚ ai *ℚ bi
+
+abbrev pub conj_mul_q_im : ℚ → ℚ → ℚ → ℚ → ℚ
+conj_mul_q_im ar ai br bi = ai *ℚ br -ℚ ar *ℚ bi
+
+abbrev pub magsq_q : ℚ → ℚ → ℚ
+magsq_q re im = re *ℚ re +ℚ im *ℚ im

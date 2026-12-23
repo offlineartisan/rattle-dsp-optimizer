@@ -1,0 +1,5 @@
+interface:
+  display_name: "rattlecage copyleft"
+  short_description: "Enforce license boundaries when using rattlecage on copyleft repos"
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,84 @@
+-- Exact commutative ring automation for RattleIntegers.Integer.ℤ via faithful embedding into ℚ.
+-- Pattern 2 from `docs/dsp/PROOF_PATTERNS.md`, ZERO axioms. Import it from
+-- `Rattle.dsp_core.specs.Lemmas.ZRing` instead of copying it into a crate.
+
+from Prim.Native.Nat use suc, ℕ, ◌*◌, ◌+◌, ◌≤◌
+from RattleFloats.Solve.Rat use alike, atom, follows, lin, ring, ◌&◌
+from RattleIntegers.Integer use
+    negative_part, neg_ℤ, negsuc, pos, positive_part, ℤ, ◌*ℤ◌, ◌+ℤ◌, ◌-ℤ◌
+from RattleIntegers.Proofs.Integer use
+    eq_of_parts, integers, negative_part-mul, negative_part-neg, positive_part-mul,
+    positive_part-neg
+from reals.Rational.Rat use nat, neg, ℚ, ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌
+from reals.Rational.RatLaws use nat-add, nat-mul, nat_reflects, ℚ_algebra
+from reals.Solver.Linear use ≤_of_≡
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+abbrev pub to_rat : ℤ → ℚ
+to_rat z = nat (positive_part z) -ℚ nat (negative_part z)
+
++ℤ_parts_eq : (a b : ℤ)
+    → positive_part (a +ℤ b) + negative_part a + negative_part b
+      ≡ negative_part (a +ℤ b) + positive_part a + positive_part b
++ℤ_parts_eq _ _ = omega integers
+
+nat_inj : (m n : ℕ) → nat m ≡ nat n → m ≡ n
+nat_inj m n h =
+    let le1 = nat_reflects m n (≤_of_≡ ℚ_algebra _ _ h) in
+    let le2 = nat_reflects n m (≤_of_≡ ℚ_algebra _ _ (sym h)) in
+    omega only (le1, le2)
+
+pub to_rat_inj : (a b : ℤ) → to_rat a ≡ to_rat b → a ≡ b
+to_rat_inj a b h =
+    let mid : nat (positive_part a) +ℚ nat (negative_part b) ≡ nat (positive_part b) +ℚ nat (negative_part a) =
+        lin h (reify atom) unfold follows in tt in
+    let qeq : nat (positive_part a + negative_part b) ≡ nat (positive_part b + negative_part a) =
+        nat-add (positive_part a) (negative_part b)
+        ∙ mid
+        ∙ sym (nat-add (positive_part b) (negative_part a)) in
+    eq_of_parts a b (nat_inj _ _ qeq)
+
+pub to_rat_pos : (n : ℕ) → to_rat (pos n) ≡ nat n
+to_rat_pos n = ring (reify atom) unfold alike in tt
+
+pub to_rat_negsuc : (n : ℕ) → to_rat (negsuc n) ≡ neg (nat (suc n))
+to_rat_negsuc n = ring (reify atom) unfold alike in tt
+
+pub to_rat_neg : (a : ℤ) → to_rat (neg_ℤ a) ≡ neg (to_rat a)
+to_rat_neg a =
+    let p = positive_part-neg a in
+    let n = negative_part-neg a in
+    rw (p, n) (ring (reify atom) unfold alike in tt)
+
+pub to_rat_add : (a b : ℤ) → to_rat (a +ℤ b) ≡ to_rat a +ℚ to_rat b
+to_rat_add a b =
+    let parts = ap nat (+ℤ_parts_eq a b) in
+    let lhs = nat-add (positive_part (a +ℤ b) + negative_part a) (negative_part b)
+        ∙ ap (λ x. x +ℚ nat (negative_part b)) (nat-add (positive_part (a +ℤ b)) (negative_part a)) in
+    let rhs = nat-add (negative_part (a +ℤ b) + positive_part a) (positive_part b)
+        ∙ ap (λ x. x +ℚ nat (positive_part b)) (nat-add (negative_part (a +ℤ b)) (positive_part a)) in
+    lin (parts & lhs & rhs) (reify atom) unfold follows in tt
+
+pub to_rat_sub : (a b : ℤ) → to_rat (a -ℤ b) ≡ to_rat a -ℚ to_rat b
+to_rat_sub a b =
+    to_rat_add a (neg_ℤ b) ∙ ap (λ x. to_rat a +ℚ x) (to_rat_neg b)
+
+pub to_rat_mul : (a b : ℤ) → to_rat (a *ℤ b) ≡ to_rat a *ℚ to_rat b
+to_rat_mul a b =
+    let pm = positive_part-mul a b in
+    let nm = negative_part-mul a b in
+    let pa = positive_part a in
+    let na = negative_part a in
+    let pb = positive_part b in
+    let nb = negative_part b in
+    let p_rat : nat (positive_part (a *ℤ b)) ≡ nat pa *ℚ nat pb +ℚ nat na *ℚ nat nb =
+        ap nat pm
+        ∙ nat-add (pa * pb) (na * nb)
+        ∙ (λ i. nat-mul pa pb i +ℚ nat-mul na nb i) in
+    let n_rat : nat (negative_part (a *ℤ b)) ≡ nat pa *ℚ nat nb +ℚ nat na *ℚ nat pb =
+        ap nat nm
+        ∙ nat-add (pa * nb) (na * pb)
+        ∙ (λ i. nat-mul pa nb i +ℚ nat-mul na pb i) in
+    lin (p_rat & n_rat) (reify atom) unfold follows in tt
+
+pub ruleset z_to_rat = (to_rat_pos, to_rat_negsuc, to_rat_neg, to_rat_add, to_rat_sub, to_rat_mul)

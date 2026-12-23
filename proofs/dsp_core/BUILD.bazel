@@ -1,0 +1,15 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Shared proved DSP primitives. Other crates depend on this to reuse its contracts
+# (`dsp_core::f`) and its lemmas (`Rattle.dsp_core.specs.Lemmas.*`) instead of reproving them.
+rattle_library(
+    name = "dsp_core",
+    deps = ["@rattle//library/std"],
+    visibility = ["//visibility:public"],
+)
+
+rattle_test(
+    name = "dsp_core_test",
+    size = "small",
+    crate = ":dsp_core",
+)

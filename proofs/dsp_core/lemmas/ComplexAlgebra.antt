@@ -1,0 +1,47 @@
+-- Exact complex-number identities over ℚ, each closed by the ring solver.
+
+from Rattle.dsp_core.specs.Complex use cmul_q_im, cmul_q_re, conj_mul_q_im, conj_mul_q_re, magsq_q
+from RattleFloats.Solve.Rat use alike, atom, ring
+from reals.Rational.Rat use ℚ, 𝟘, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌*◌ as ◌*ℚ◌
+from std.Path use ◌≡◌
+
+-- Brahmagupta-Fibonacci: |a b|^2 = |a|^2 |b|^2.
+pub cmul_norm_multiplicative_q : (ar ai br bi : ℚ)
+    → magsq_q (cmul_q_re ar ai br bi) (cmul_q_im ar ai br bi) ≡ magsq_q ar ai *ℚ magsq_q br bi
+cmul_norm_multiplicative_q ar ai br bi = ring (reify atom) unfold alike in tt
+
+pub cmul_comm_re_q : (ar ai br bi : ℚ) → cmul_q_re ar ai br bi ≡ cmul_q_re br bi ar ai
+cmul_comm_re_q ar ai br bi = ring (reify atom) unfold alike in tt
+
+pub cmul_comm_im_q : (ar ai br bi : ℚ) → cmul_q_im ar ai br bi ≡ cmul_q_im br bi ar ai
+cmul_comm_im_q ar ai br bi = ring (reify atom) unfold alike in tt
+
+-- (a b) c = a (b c), both parts.
+pub cmul_assoc_re_q : (ar ai br bi cr ci : ℚ)
+    → cmul_q_re (cmul_q_re ar ai br bi) (cmul_q_im ar ai br bi) cr ci
+      ≡ cmul_q_re ar ai (cmul_q_re br bi cr ci) (cmul_q_im br bi cr ci)
+cmul_assoc_re_q ar ai br bi cr ci = ring (reify atom) unfold alike in tt
+
+pub cmul_assoc_im_q : (ar ai br bi cr ci : ℚ)
+    → cmul_q_im (cmul_q_re ar ai br bi) (cmul_q_im ar ai br bi) cr ci
+      ≡ cmul_q_im ar ai (cmul_q_re br bi cr ci) (cmul_q_im br bi cr ci)
+cmul_assoc_im_q ar ai br bi cr ci = ring (reify atom) unfold alike in tt
+
+-- Re(a conj b) = Re(b conj a), Im(a conj b) = -Im(b conj a).
+pub hermitian_dot_sym_re_q : (ar ai br bi : ℚ) → conj_mul_q_re ar ai br bi ≡ conj_mul_q_re br bi ar ai
+hermitian_dot_sym_re_q ar ai br bi = ring (reify atom) unfold alike in tt
+
+pub hermitian_dot_antisym_im_q : (ar ai br bi : ℚ)
+    → conj_mul_q_im ar ai br bi ≡ 𝟘 -ℚ conj_mul_q_im br bi ar ai
+hermitian_dot_antisym_im_q ar ai br bi = ring (reify atom) unfold alike in tt
+
+-- a conj a = |a|^2 + 0 i.
+pub hermitian_self_re_q : (ar ai : ℚ) → conj_mul_q_re ar ai ar ai ≡ magsq_q ar ai
+hermitian_self_re_q ar ai = ring (reify atom) unfold alike in tt
+
+pub hermitian_self_im_q : (ar ai : ℚ) → conj_mul_q_im ar ai ar ai ≡ 𝟘
+hermitian_self_im_q ar ai = ring (reify atom) unfold alike in tt
+
+-- |t a|^2 = t^2 |a|^2 for a real tap t.
+pub scale_norm_sq_q : (t ar ai : ℚ) → magsq_q (t *ℚ ar) (t *ℚ ai) ≡ (t *ℚ t) *ℚ magsq_q ar ai
+scale_norm_sq_q t ar ai = ring (reify atom) unfold alike in tt

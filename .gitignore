@@ -1,0 +1,22 @@
+# Python bytecode and caches
+**/__pycache__/
+*.pyc
+.pytest_cache/
+
+# Bazel output symlinks & local overrides
+bazel-*
+**/bazel-*
+.bazelrc.local
+
+# Downloaded by ./start toolchain. See toolchain/README.md.
+/rattle/
+/antt/
+/x86-model/
+/toolchain/.git-src/
+
+# Test frames from demo/film/render.py
+/demo/film/stills/
+
+# Rendered from demo/film. Keep the video out of Git.
+/demo/*.mp4
+/demo/poster.png

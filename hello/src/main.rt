@@ -1,0 +1,14 @@
+#![targets("x86_64-linux")]
+
+#[total]
+pub fn max(x: u8, y: u8) -> u8
+    ensures { result ≡ specs.larger x y }
+{
+    if x < y { y } else { x }
+}
+
+#[unconfined]
+fn main() {
+    let best = max(3, 7);
+    println!("Hello, Rattle! max(3, 7) = {best}");
+}

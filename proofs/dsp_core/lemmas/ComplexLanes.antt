@@ -1,0 +1,268 @@
+-- One lane of a SIMD complex multiply equals the scalar spec, for any vector width `w`.
+-- The arguments are the intermediate vectors and the `ensures` of each SIMD operation.
+
+from Prim.Native.Nat use ℕ, ◌<◌
+from Rattle.core.specs.Numbers.Simd use zip_with3
+from Rattle.dsp_core.specs.Complex use
+    cmul32, cmul64, cmul_dot_fma32, cmul_fma32, cmul_fma64, cmul_fnmadd32, cmul_fnmadd64,
+    conj_cmul32, conj_cmul64, conj_cmul_fma32, conj_cmul_fma64
+from Rattle.dsp_core.specs.Lanes use clane_f32, clane_f64, lane_f32, lane_f64
+from Rattle.dsp_core.specs.Lemmas.Canon use fma-canon-c, fma-neg-canon-c
+from Rattle.dsp_core.specs.Lemmas.SimdLanes use simd_add_cc, simd_f32_op, simd_fma, simd_mul, simd_neg, simd_sub_cc
+from Rattle.dsp_core.specs.Lemmas.SimdLanes64 use
+    simd_add64_cc, simd_fma64, simd_mul64, simd_neg64, simd_op64, simd_sub64_cc
+from RattleIeee.Arithmetic use add, mul, mul_add, sub
+from RattleIeee.Float use Float, binary32, binary64, canonicalize, neg
+from native.List use length
+from std.List use List, map, zip_with
+from std.Path use ◌≡◌
+
+pub cmul_simd_lane :
+    (w : ℕ) (ar ai br bi m1 m2 sr m3 m4 si : List Float) (l : ℕ)
+    → l < w
+    → length ar ≡ w → length ai ≡ w → length br ≡ w → length bi ≡ w
+    → length m1 ≡ w → length m2 ≡ w → length m3 ≡ w → length m4 ≡ w
+    → map canonicalize m1 ≡ zip_with (mul binary32) ar br
+    → map canonicalize m2 ≡ zip_with (mul binary32) ai bi
+    → map canonicalize sr ≡ zip_with (sub binary32) m1 m2
+    → map canonicalize m3 ≡ zip_with (mul binary32) ar bi
+    → map canonicalize m4 ≡ zip_with (mul binary32) ai br
+    → map canonicalize si ≡ zip_with (add binary32) m3 m4
+    → (clane_f32 sr l, clane_f32 si l)
+      ≡ cmul32 (lane_f32 ar l) (lane_f32 ai l) (lane_f32 br l) (lane_f32 bi l)
+cmul_simd_lane w ar ai br bi m1 m2 sr m3 m4 si l lt
+    lar lai lbr lbi lm1 lm2 lm3 lm4 em1 em2 esr em3 em4 esi =
+    let hm1 = simd_f32_op (mul binary32) ar br m1 l em1 omega omega in
+    let hm2 = simd_f32_op (mul binary32) ai bi m2 l em2 omega omega in
+    let hsr = simd_sub_cc m1 m2 sr l esr omega omega in
+    let hm3 = simd_f32_op (mul binary32) ar bi m3 l em3 omega omega in
+    let hm4 = simd_f32_op (mul binary32) ai br m4 l em4 omega omega in
+    let hsi = simd_add_cc m3 m4 si l esi omega omega in
+    grind_qf only (hm1, hm2, hsr, hm3, hm4, hsi)
+
+pub cmul64_simd_lane :
+    (w : ℕ) (ar ai br bi m1 m2 sr m3 m4 si : List Float) (l : ℕ)
+    → l < w
+    → length ar ≡ w → length ai ≡ w → length br ≡ w → length bi ≡ w
+    → length m1 ≡ w → length m2 ≡ w → length m3 ≡ w → length m4 ≡ w
+    → map canonicalize m1 ≡ zip_with (mul binary64) ar br
+    → map canonicalize m2 ≡ zip_with (mul binary64) ai bi
+    → map canonicalize sr ≡ zip_with (sub binary64) m1 m2
+    → map canonicalize m3 ≡ zip_with (mul binary64) ar bi
+    → map canonicalize m4 ≡ zip_with (mul binary64) ai br
+    → map canonicalize si ≡ zip_with (add binary64) m3 m4
+    → (clane_f64 sr l, clane_f64 si l)
+      ≡ cmul64 (lane_f64 ar l) (lane_f64 ai l) (lane_f64 br l) (lane_f64 bi l)
+cmul64_simd_lane w ar ai br bi m1 m2 sr m3 m4 si l lt
+    lar lai lbr lbi lm1 lm2 lm3 lm4 em1 em2 esr em3 em4 esi =
+    let hm1 = simd_op64 (mul binary64) ar br m1 l em1 omega omega in
+    let hm2 = simd_op64 (mul binary64) ai bi m2 l em2 omega omega in
+    let hsr = simd_sub64_cc m1 m2 sr l esr omega omega in
+    let hm3 = simd_op64 (mul binary64) ar bi m3 l em3 omega omega in
+    let hm4 = simd_op64 (mul binary64) ai br m4 l em4 omega omega in
+    let hsi = simd_add64_cc m3 m4 si l esi omega omega in
+    grind_qf only (hm1, hm2, hsr, hm3, hm4, hsi)
+
+pub conj_cmul_simd_lane :
+    (w : ℕ) (ar ai br bi m1 m2 sr m3 m4 si : List Float) (l : ℕ)
+    → l < w
+    → length ar ≡ w → length ai ≡ w → length br ≡ w → length bi ≡ w
+    → length m1 ≡ w → length m2 ≡ w → length m3 ≡ w → length m4 ≡ w
+    → map canonicalize m1 ≡ zip_with (mul binary32) ar br
+    → map canonicalize m2 ≡ zip_with (mul binary32) ai bi
+    → map canonicalize sr ≡ zip_with (add binary32) m1 m2
+    → map canonicalize m3 ≡ zip_with (mul binary32) ai br
+    → map canonicalize m4 ≡ zip_with (mul binary32) ar bi
+    → map canonicalize si ≡ zip_with (sub binary32) m3 m4
+    → (clane_f32 sr l, clane_f32 si l)
+      ≡ conj_cmul32 (lane_f32 ar l) (lane_f32 ai l) (lane_f32 br l) (lane_f32 bi l)
+conj_cmul_simd_lane w ar ai br bi m1 m2 sr m3 m4 si l lt
+    lar lai lbr lbi lm1 lm2 lm3 lm4 em1 em2 esr em3 em4 esi =
+    let hm1 = simd_f32_op (mul binary32) ar br m1 l em1 omega omega in
+    let hm2 = simd_f32_op (mul binary32) ai bi m2 l em2 omega omega in
+    let hsr = simd_add_cc m1 m2 sr l esr omega omega in
+    let hm3 = simd_f32_op (mul binary32) ai br m3 l em3 omega omega in
+    let hm4 = simd_f32_op (mul binary32) ar bi m4 l em4 omega omega in
+    let hsi = simd_sub_cc m3 m4 si l esi omega omega in
+    grind_qf only (hm1, hm2, hsr, hm3, hm4, hsi)
+
+pub conj_cmul64_simd_lane :
+    (w : ℕ) (ar ai br bi m1 m2 sr m3 m4 si : List Float) (l : ℕ)
+    → l < w
+    → length ar ≡ w → length ai ≡ w → length br ≡ w → length bi ≡ w
+    → length m1 ≡ w → length m2 ≡ w → length m3 ≡ w → length m4 ≡ w
+    → map canonicalize m1 ≡ zip_with (mul binary64) ar br
+    → map canonicalize m2 ≡ zip_with (mul binary64) ai bi
+    → map canonicalize sr ≡ zip_with (add binary64) m1 m2
+    → map canonicalize m3 ≡ zip_with (mul binary64) ai br
+    → map canonicalize m4 ≡ zip_with (mul binary64) ar bi
+    → map canonicalize si ≡ zip_with (sub binary64) m3 m4
+    → (clane_f64 sr l, clane_f64 si l)
+      ≡ conj_cmul64 (lane_f64 ar l) (lane_f64 ai l) (lane_f64 br l) (lane_f64 bi l)
+conj_cmul64_simd_lane w ar ai br bi m1 m2 sr m3 m4 si l lt
+    lar lai lbr lbi lm1 lm2 lm3 lm4 em1 em2 esr em3 em4 esi =
+    let hm1 = simd_op64 (mul binary64) ar br m1 l em1 omega omega in
+    let hm2 = simd_op64 (mul binary64) ai bi m2 l em2 omega omega in
+    let hsr = simd_add64_cc m1 m2 sr l esr omega omega in
+    let hm3 = simd_op64 (mul binary64) ai br m3 l em3 omega omega in
+    let hm4 = simd_op64 (mul binary64) ar bi m4 l em4 omega omega in
+    let hsi = simd_sub64_cc m3 m4 si l esi omega omega in
+    grind_qf only (hm1, hm2, hsr, hm3, hm4, hsi)
+
+pub cmul_fma_lane :
+    (w : ℕ) (ar ai br bi m1 n1 re m2 im : List Float) (l : ℕ)
+    → l < w
+    → length ar ≡ w → length ai ≡ w → length br ≡ w → length bi ≡ w
+    → length m1 ≡ w → length n1 ≡ w → length m2 ≡ w
+    → map canonicalize m1 ≡ zip_with (mul binary32) ai bi
+    → n1 ≡ map neg m1
+    → map canonicalize re ≡ zip_with3 (mul_add binary32) ar br n1
+    → map canonicalize m2 ≡ zip_with (mul binary32) ai br
+    → map canonicalize im ≡ zip_with3 (mul_add binary32) ar bi m2
+    → (clane_f32 re l, clane_f32 im l)
+      ≡ cmul_fma32 (lane_f32 ar l) (lane_f32 ai l) (lane_f32 br l) (lane_f32 bi l)
+cmul_fma_lane w ar ai br bi m1 n1 re m2 im l lt lar lai lbr lbi lm1 ln1 lm2 em1 en1 ere em2 eim =
+    let hm1 = simd_mul ai bi m1 l em1 omega omega in
+    let hn1 = simd_neg m1 n1 l en1 omega in
+    let hre = simd_fma ar br n1 re l ere omega omega omega in
+    let hre_c = fma-neg-canon-c binary32 (lane_f32 ar l) (lane_f32 br l) (lane_f32 m1 l) in
+    let hm2 = simd_mul ai br m2 l em2 omega omega in
+    let him = simd_fma ar bi m2 im l eim omega omega omega in
+    let him_c = fma-canon-c binary32 (lane_f32 ar l) (lane_f32 bi l) (lane_f32 m2 l) in
+    grind_qf only (hm1, hn1, hre, hre_c, hm2, him, him_c)
+
+pub cmul_fma64_lane :
+    (w : ℕ) (ar ai br bi m1 n1 re m2 im : List Float) (l : ℕ)
+    → l < w
+    → length ar ≡ w → length ai ≡ w → length br ≡ w → length bi ≡ w
+    → length m1 ≡ w → length n1 ≡ w → length m2 ≡ w
+    → map canonicalize m1 ≡ zip_with (mul binary64) ai bi
+    → n1 ≡ map neg m1
+    → map canonicalize re ≡ zip_with3 (mul_add binary64) ar br n1
+    → map canonicalize m2 ≡ zip_with (mul binary64) ai br
+    → map canonicalize im ≡ zip_with3 (mul_add binary64) ar bi m2
+    → (clane_f64 re l, clane_f64 im l)
+      ≡ cmul_fma64 (lane_f64 ar l) (lane_f64 ai l) (lane_f64 br l) (lane_f64 bi l)
+cmul_fma64_lane w ar ai br bi m1 n1 re m2 im l lt lar lai lbr lbi lm1 ln1 lm2 em1 en1 ere em2 eim =
+    let hm1 = simd_mul64 ai bi m1 l em1 omega omega in
+    let hn1 = simd_neg64 m1 n1 l en1 omega in
+    let hre = simd_fma64 ar br n1 re l ere omega omega omega in
+    let hre_c = fma-neg-canon-c binary64 (lane_f64 ar l) (lane_f64 br l) (lane_f64 m1 l) in
+    let hm2 = simd_mul64 ai br m2 l em2 omega omega in
+    let him = simd_fma64 ar bi m2 im l eim omega omega omega in
+    let him_c = fma-canon-c binary64 (lane_f64 ar l) (lane_f64 bi l) (lane_f64 m2 l) in
+    grind_qf only (hm1, hn1, hre, hre_c, hm2, him, him_c)
+
+pub cmul_dot_fma_lane :
+    (w : ℕ) (ar ai br bi m1 n1 re m2 im : List Float) (l : ℕ)
+    → l < w
+    → length ar ≡ w → length ai ≡ w → length br ≡ w → length bi ≡ w
+    → length m1 ≡ w → length n1 ≡ w → length m2 ≡ w
+    → map canonicalize m1 ≡ zip_with (mul binary32) ai bi
+    → n1 ≡ map neg m1
+    → map canonicalize re ≡ zip_with3 (mul_add binary32) ar br n1
+    → map canonicalize m2 ≡ zip_with (mul binary32) ar bi
+    → map canonicalize im ≡ zip_with3 (mul_add binary32) ai br m2
+    → (clane_f32 re l, clane_f32 im l)
+      ≡ cmul_dot_fma32 (lane_f32 ar l) (lane_f32 ai l) (lane_f32 br l) (lane_f32 bi l)
+cmul_dot_fma_lane w ar ai br bi m1 n1 re m2 im l lt lar lai lbr lbi lm1 ln1 lm2 em1 en1 ere em2 eim =
+    let hm1 = simd_mul ai bi m1 l em1 omega omega in
+    let hn1 = simd_neg m1 n1 l en1 omega in
+    let hre = simd_fma ar br n1 re l ere omega omega omega in
+    let hre_c = fma-neg-canon-c binary32 (lane_f32 ar l) (lane_f32 br l) (lane_f32 m1 l) in
+    let hm2 = simd_mul ar bi m2 l em2 omega omega in
+    let him = simd_fma ai br m2 im l eim omega omega omega in
+    let him_c = fma-canon-c binary32 (lane_f32 ai l) (lane_f32 br l) (lane_f32 m2 l) in
+    grind_qf only (hm1, hn1, hre, hre_c, hm2, him, him_c)
+
+pub cmul_fnmadd_lane :
+    (w : ℕ) (ar ai br bi neg_ai arbr re arbi im : List Float) (l : ℕ)
+    → l < w
+    → length ar ≡ w → length ai ≡ w → length br ≡ w → length bi ≡ w
+    → length neg_ai ≡ w → length arbr ≡ w → length arbi ≡ w
+    → neg_ai ≡ map neg ai
+    → map canonicalize arbr ≡ zip_with (mul binary32) ar br
+    → map canonicalize re ≡ zip_with3 (mul_add binary32) neg_ai bi arbr
+    → map canonicalize arbi ≡ zip_with (mul binary32) ar bi
+    → map canonicalize im ≡ zip_with3 (mul_add binary32) ai br arbi
+    → (clane_f32 re l, clane_f32 im l)
+      ≡ cmul_fnmadd32 (lane_f32 ar l) (lane_f32 ai l) (lane_f32 br l) (lane_f32 bi l)
+cmul_fnmadd_lane w ar ai br bi neg_ai arbr re arbi im l lt
+    lar lai lbr lbi lnai larbr larbi enai earbr ere earbi eim =
+    let hnai = simd_neg ai neg_ai l enai omega in
+    let harbr = simd_mul ar br arbr l earbr omega omega in
+    let hre = simd_fma neg_ai bi arbr re l ere omega omega omega in
+    let hre_c = fma-canon-c binary32 (neg (lane_f32 ai l)) (lane_f32 bi l) (lane_f32 arbr l) in
+    let harbi = simd_mul ar bi arbi l earbi omega omega in
+    let him = simd_fma ai br arbi im l eim omega omega omega in
+    let him_c = fma-canon-c binary32 (lane_f32 ai l) (lane_f32 br l) (lane_f32 arbi l) in
+    grind_qf only (hnai, harbr, hre, hre_c, harbi, him, him_c)
+
+pub cmul_fnmadd64_lane :
+    (w : ℕ) (ar ai br bi neg_ai arbr re arbi im : List Float) (l : ℕ)
+    → l < w
+    → length ar ≡ w → length ai ≡ w → length br ≡ w → length bi ≡ w
+    → length neg_ai ≡ w → length arbr ≡ w → length arbi ≡ w
+    → neg_ai ≡ map neg ai
+    → map canonicalize arbr ≡ zip_with (mul binary64) ar br
+    → map canonicalize re ≡ zip_with3 (mul_add binary64) neg_ai bi arbr
+    → map canonicalize arbi ≡ zip_with (mul binary64) ar bi
+    → map canonicalize im ≡ zip_with3 (mul_add binary64) ai br arbi
+    → (clane_f64 re l, clane_f64 im l)
+      ≡ cmul_fnmadd64 (lane_f64 ar l) (lane_f64 ai l) (lane_f64 br l) (lane_f64 bi l)
+cmul_fnmadd64_lane w ar ai br bi neg_ai arbr re arbi im l lt
+    lar lai lbr lbi lnai larbr larbi enai earbr ere earbi eim =
+    let hnai = simd_neg64 ai neg_ai l enai omega in
+    let harbr = simd_mul64 ar br arbr l earbr omega omega in
+    let hre = simd_fma64 neg_ai bi arbr re l ere omega omega omega in
+    let hre_c = fma-canon-c binary64 (neg (lane_f64 ai l)) (lane_f64 bi l) (lane_f64 arbr l) in
+    let harbi = simd_mul64 ar bi arbi l earbi omega omega in
+    let him = simd_fma64 ai br arbi im l eim omega omega omega in
+    let him_c = fma-canon-c binary64 (lane_f64 ai l) (lane_f64 br l) (lane_f64 arbi l) in
+    grind_qf only (hnai, harbr, hre, hre_c, harbi, him, him_c)
+
+pub conj_cmul_fma_lane :
+    (w : ℕ) (ar ai br bi aibi re neg_ar aibr im : List Float) (l : ℕ)
+    → l < w
+    → length ar ≡ w → length ai ≡ w → length br ≡ w → length bi ≡ w
+    → length aibi ≡ w → length neg_ar ≡ w → length aibr ≡ w
+    → map canonicalize aibi ≡ zip_with (mul binary32) ai bi
+    → map canonicalize re ≡ zip_with3 (mul_add binary32) ar br aibi
+    → neg_ar ≡ map neg ar
+    → map canonicalize aibr ≡ zip_with (mul binary32) ai br
+    → map canonicalize im ≡ zip_with3 (mul_add binary32) neg_ar bi aibr
+    → (clane_f32 re l, clane_f32 im l)
+      ≡ conj_cmul_fma32 (lane_f32 ar l) (lane_f32 ai l) (lane_f32 br l) (lane_f32 bi l)
+conj_cmul_fma_lane w ar ai br bi aibi re neg_ar aibr im l lt
+    lar lai lbr lbi laibi lnar laibr eaibi ere enar eaibr eim =
+    let haibi = simd_mul ai bi aibi l eaibi omega omega in
+    let hre = simd_fma ar br aibi re l ere omega omega omega in
+    let hre_c = fma-canon-c binary32 (lane_f32 ar l) (lane_f32 br l) (lane_f32 aibi l) in
+    let hnar = simd_neg ar neg_ar l enar omega in
+    let haibr = simd_mul ai br aibr l eaibr omega omega in
+    let him = simd_fma neg_ar bi aibr im l eim omega omega omega in
+    let him_c = fma-canon-c binary32 (neg (lane_f32 ar l)) (lane_f32 bi l) (lane_f32 aibr l) in
+    grind_qf only (haibi, hre, hre_c, hnar, haibr, him, him_c)
+
+pub conj_cmul_fma64_lane :
+    (w : ℕ) (ar ai br bi aibi re neg_ar aibr im : List Float) (l : ℕ)
+    → l < w
+    → length ar ≡ w → length ai ≡ w → length br ≡ w → length bi ≡ w
+    → length aibi ≡ w → length neg_ar ≡ w → length aibr ≡ w
+    → map canonicalize aibi ≡ zip_with (mul binary64) ai bi
+    → map canonicalize re ≡ zip_with3 (mul_add binary64) ar br aibi
+    → neg_ar ≡ map neg ar
+    → map canonicalize aibr ≡ zip_with (mul binary64) ai br
+    → map canonicalize im ≡ zip_with3 (mul_add binary64) neg_ar bi aibr
+    → (clane_f64 re l, clane_f64 im l)
+      ≡ conj_cmul_fma64 (lane_f64 ar l) (lane_f64 ai l) (lane_f64 br l) (lane_f64 bi l)
+conj_cmul_fma64_lane w ar ai br bi aibi re neg_ar aibr im l lt
+    lar lai lbr lbi laibi lnar laibr eaibi ere enar eaibr eim =
+    let haibi = simd_mul64 ai bi aibi l eaibi omega omega in
+    let hre = simd_fma64 ar br aibi re l ere omega omega omega in
+    let hre_c = fma-canon-c binary64 (lane_f64 ar l) (lane_f64 br l) (lane_f64 aibi l) in
+    let hnar = simd_neg64 ar neg_ar l enar omega in
+    let haibr = simd_mul64 ai br aibr l eaibr omega omega in
+    let him = simd_fma64 neg_ar bi aibr im l eim omega omega omega in
+    let him_c = fma-canon-c binary64 (neg (lane_f64 ar l)) (lane_f64 bi l) (lane_f64 aibr l) in
+    grind_qf only (haibi, hre, hre_c, hnar, haibr, him, him_c)

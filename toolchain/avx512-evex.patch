@@ -1,0 +1,2214 @@
+diff --git a/rattle/compiler/backend/refinement/assembly/lemmas/Direct/All.antt b/rattle/compiler/backend/refinement/assembly/lemmas/Direct/All.antt
+index 399c54ca4accda3e5e55550ad9582b07272ead92..cfca087a3117969995fc3b19aa0b537324baedfc 100644
+--- a/rattle/compiler/backend/refinement/assembly/lemmas/Direct/All.antt
++++ b/rattle/compiler/backend/refinement/assembly/lemmas/Direct/All.antt
+@@ -71,6 +71,12 @@ wide_performs (W.overlap size mask a b) = Selecting.overlap size mask a b
+ wide_performs (W.compress size to mask from) = Selecting.compress size to mask from
+ wide_performs (W.test_masks a b) = Selecting.test_masks a b
+ wide_performs (W.floats o w to a b) = λ _given. Floats.floats o w V.bits512 to a b grind_qf grind_qf
++wide_performs (W.floats_masked o w to a mask zeroing from) =
++    Floats.floats_masked o w to a mask zeroing from
++wide_performs (W.floats_broadcast o w to a from) = Floats.floats_broadcast o w to a from
++wide_performs (W.floats_sae o w to a from) = Floats.floats_sae o w to a from
++wide_performs (W.blend_floats w to mask if_clear if_set) =
++    Masks.blend_floats w to mask if_clear if_set
+ wide_performs (W.of_floats o w to from) =
+     λ _given. Floats.of_floats w V.bits512 to from grind_qf o grind_qf
+ wide_performs (W.compare_floats t w mask a b) = Floats.compare_floats t w mask a b
+diff --git a/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Decodes.antt b/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Decodes.antt
+index 70a3d01127682276b3b66fc826fe5c14364d2a96..d37f5a6ec6d746c8616ce763c4057210dbc53b92 100644
+--- a/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Decodes.antt
++++ b/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Decodes.antt
+@@ -162,6 +162,57 @@ mod _ (c : CpuModel) (apx : Bool) where
+       let few : mask < 7 = grind_qf only is_valid in
+       all1 (λ z. at (f z (suc mask))) (below 7 (λ k. each λ z. at (f z (suc k))) all mask few) size
+ 
++  under_mask_width : (f : Width → ℕ → W.Wide) (w : Width) (mask : ℕ)
++      → ltb 0 mask && ltb mask 8 ≡ true
++      → Holds (over (range' 0 7) λ k. each λ z. at (f z (suc k)))
++      → Holds (at (f w mask))
++  under_mask_width _ _ zero never _ = absurd (cc only never)
++  under_mask_width f w (suc mask) is_valid all =
++      let few : mask < 7 = grind_qf only is_valid in
++      all1 (λ z. at (f z (suc mask))) (below 7 (λ k. each λ z. at (f z (suc k))) all mask few) w
++
++  under_mask_z : (f : Width → ℕ → Bool → W.Wide) (w : Width) (mask : ℕ) (zeroing : Bool)
++      → ltb 0 mask && ltb mask 8 ≡ true
++      → Holds (over (range' 0 7) λ k. each λ z. each λ zr. at (f z (suc k) zr))
++      → Holds (at (f w mask zeroing))
++  under_mask_z _ _ zero _ never _ = absurd (cc only never)
++  under_mask_z f w (suc mask) zeroing is_valid all =
++      let few : mask < 7 = grind_qf only is_valid in
++      all2 (λ z zr. at (f z (suc mask) zr))
++        (below 7 (λ k. each λ z. each λ zr. at (f z (suc k) zr)) all mask few) w zeroing
++
++  under_mask_fused :
++      (f : F.OnFloats → Width → ℕ → Bool → W.Wide) (p t : Bool) (order : F.Roles) (w : Width)
++      (mask : ℕ) (zeroing : Bool)
++      → ltb 0 mask && ltb mask 8 ≡ true
++      → Holds
++          (over (range' 0 7) λ k. each λ zr. each λ z. each λ i. each λ j. each λ o.
++            at (f (F.fused i j o) z (suc k) zr))
++      → Holds (at (f (F.fused p t order) w mask zeroing))
++  under_mask_fused _ _ _ _ _ zero _ never _ = absurd (cc only never)
++  under_mask_fused f p t order w (suc mask) zeroing is_valid all =
++      let few : mask < 7 = grind_qf only is_valid in
++      all1 (λ o. at (f (F.fused p t o) w (suc mask) zeroing))
++        (all2 (λ i j. each λ o. at (f (F.fused i j o) w (suc mask) zeroing))
++          (all2 (λ zr z. each λ i. each λ j. each λ o. at (f (F.fused i j o) z (suc mask) zr))
++            (below 7
++              (λ k. each λ zr. each λ z. each λ i. each λ j. each λ o.
++                at (f (F.fused i j o) z (suc k) zr))
++              all mask few)
++            zeroing w)
++          p t)
++        order
++
++  by_fused :
++      (f : F.OnFloats → Width → W.Wide) (p t : Bool) (order : F.Roles) (w : Width)
++      → Holds (each λ z. each λ i. each λ j. each λ o. at (f (F.fused i j o) z))
++      → Holds (at (f (F.fused p t order) w))
++  by_fused f p t order w all =
++      all1 (λ o. at (f (F.fused p t o) w))
++        (all2 (λ i j. each λ o. at (f (F.fused i j o) w))
++          (all1 (λ z. each λ i. each λ j. each λ o. at (f (F.fused i j o) z)) all w) p t)
++        order
++
+   by_width : (f : Width → V.Source → Claim) (w : Width) (b : V.Source)
+       → FromBoth (λ x. each λ z. f z x)
+       → Holds (f w b)
+@@ -230,6 +281,26 @@ mod _ (c : CpuModel) (apx : Bool) where
+       on_fused (λ o z x. at (W.floats o z to a x)) p t order w b (λ _. holds refl, λ _. holds refl)
+   is_read (W.floats o w to a b) _ =
+       from1 (λ z. W.floats o z to a) w b (λ _. holds refl, λ _. holds refl)
++  is_read (W.floats_masked (F.test _) _ _ _ _ _ _) never = absurd (cc only never)
++  is_read (W.floats_masked (F.fused p t order) w to a mask zeroing from) is_valid =
++      under_mask_fused (λ o z k zr. W.floats_masked o z to a k zr from) p t order w mask zeroing
++        (grind_qf only is_valid) (holds refl)
++  is_read (W.floats_masked o w to a mask zeroing from) is_valid =
++      under_mask_z (λ z k zr. W.floats_masked o z to a k zr from) w mask zeroing
++        (grind_qf only is_valid) (holds refl)
++  is_read (W.floats_broadcast (F.test _) _ _ _ _) never = absurd (cc only never)
++  is_read (W.floats_broadcast (F.fused p t order) w to a from) _ =
++      by_fused (λ o z. W.floats_broadcast o z to a from) p t order w (holds refl)
++  is_read (W.floats_broadcast o w to a from) _ =
++      all1 (λ z. at (W.floats_broadcast o z to a from)) (holds refl) w
++  is_read (W.floats_sae (F.test _) _ _ _ _) never = absurd (cc only never)
++  is_read (W.floats_sae (F.fused p t order) w to a from) _ =
++      by_fused (λ o z. W.floats_sae o z to a from) p t order w (holds refl)
++  is_read (W.floats_sae o w to a from) _ =
++      all1 (λ z. at (W.floats_sae o z to a from)) (holds refl) w
++  is_read (W.blend_floats w to mask a b) is_valid =
++      under_mask_width (λ z k. W.blend_floats z to k a b) w mask (grind_qf only is_valid)
++        (holds refl)
+   is_read (W.of_floats (F.whole ties_away) _ _ _) never = absurd (cc only never)
+   is_read (W.of_floats o w to b) _ =
+       from1 (λ z. W.of_floats o z to) w b (λ _. holds refl, λ _. holds refl)
+diff --git a/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Evex.antt b/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Evex.antt
+index ff4cc64ac482924ce4c063bedc4cd958b1aad17a..613be3713547d8e377df40c124cacebdff781e18 100644
+--- a/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Evex.antt
++++ b/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Evex.antt
+@@ -24,7 +24,7 @@ from Rattle.x64.specs.Needs use Has
+ from Rattle.x64.specs.Operand use addr, byte
+ from Rattle.x64.specs.Valid use RealRm
+ from RattleAssembly.Bytes use
+-    Form, Place, Prefix, bit, bytes_of, direct, evex, far_extensions, far_operand_bytes,
++    Form, Place, Prefix, bit, bytes_of, direct, evex, evex_b, far_extensions, far_operand_bytes,
+     index_number, indirect, prefix_code, three_fields, vex
+ from RattleAssembly.Forms use is_address
+ from RattleAssembly.State use Register, Size, number
+@@ -32,8 +32,8 @@ from RattleLemmas.Widths use of_bool
+ from RattleX86Decoding.Decoding use Decodes
+ from RattleX86Decoding.Encoded use Encoded, IsReadable, NamesOperand, NamesReg, with_limits
+ from RattleX86Decoding.Fields use Immediate, IsEncodedBy, Operand, after_opcode
+-from RattleX86Decoding.Heads use IsPlain, head_of_evex, parse_head
+-from RattleX86Decoding.Proofs.Evex use parse_evex
++from RattleX86Decoding.Heads use IsPlain, head_of_evex, head_of_evex_b, parse_head
++from RattleX86Decoding.Proofs.Evex use parse_evex, parse_evex_b
+ from RattleX86Decoding.Proofs.Simulation use
+     IsReadable-with_limits, decodes_as_encoded, simulate_encoded, simulation
+ from RattleX86Decoding.Readers use everywhere, unknown
+@@ -71,6 +71,10 @@ is_readable counts (evex _ _ opcode r second mask place last) =
+     (leb 0x100 opcode && ltb opcode 0x400 && ltb mask 16 && ltb (length last) 2)
+     && are_at_most 32 counts
+     && are_within counts r second place
++is_readable counts (evex_b _ _ opcode r second mask ll place last) =
++    (leb 0x100 opcode && ltb opcode 0x400 && ltb mask 16 && ltb ll 4 && ltb (length last) 2)
++    && are_at_most 32 counts
++    && are_within counts r second place
+ is_readable counts (vex _ _ _ opcode r second place last) =
+     (leb 0x100 opcode && ltb opcode 0x400 && ltb (length last) 2)
+     && are_at_most 16 counts
+@@ -216,6 +220,88 @@ mod _ (c : CpuModel) (apx : Bool) (features : List Feature) (counts : Counts) (p
+           (mask % 8) has (grind_qf only (is_valid, bits.0, bits.1)) (grind_qf only is_valid)
+           (grind_qf only) (grind_qf only is_valid))
+ 
++mod _ (c : CpuModel) (apx : Bool) (features : List Feature) (counts : Counts) (prefix : Prefix)
++    (is_wide : Bool) (opcode r second mask ll : ℕ) (last : List ℕ) where
++  abbrev pub head_b : Place → Head
++  head_b place =
++      head_of_evex_b (opcode / 256) is_wide (r % 16 / 8 * 8 + r / 16 * 16) (index_bit place * 8)
++        (base_bit place * 8) (second % 16) (second / 16 * 16) (prefix_code prefix) ll (mask % 8)
++        (eqb (mask / 8) 1) true (byte (opcode % 256))
++
++  abbrev pub view_b : Place → Encoded
++  view_b place = record {
++    fields = record {
++      cpu = c;
++      has_apx = apx;
++      features = features;
++      head = head_b place;
++      reg = r;
++      operand = operand (head_b place) r place;
++      is_reg_low = false;
++      is_operand_low = false;
++      immediate = trailing last;
++      modrm = first r place;
++      after_modrm = after r place last;
++      immediate_bytes = map byte last;
++    };
++    vvvv = second;
++    reg_limit = counts.first;
++    vvvv_limit = counts.second;
++    operand_limit = counts.last;
++    is_never_scaled = true;
++  }
++
++  abbrev CanRead_b : Place → Type 0
++  CanRead_b place =
++      is_readable counts (evex_b prefix is_wide opcode r second mask ll place last) ≡ true
++
++  is_plain_b : (place : Place) → IsPlain (head_b place)
++  unfolding empty
++  is_plain_b _ = grind_qf
++
++  names_b : (place : Place)
++      → CanRead_b place
++      → NamesReg (view_b place) × NamesOperand (view_b place) (operand (head_b place) r place)
++  unfolding first after empty
++  names_b (direct other) _given =
++      grind_qf (top_field 3 r other omega, middle_field 3 r other, low_field 3 r other)
++  names_b (indirect a) is_valid =
++      let fields = Addresses.has_fields r a in
++      (grind_qf, (omega only fields.0,
++        λ tuple unused _.
++          Addresses.reads_address r a _ c apx (is_plain_b (indirect a)) tuple unused last
++            (grind_qf only is_valid) refl refl refl))
++
++  valid_b : (place : Place) → CanRead_b place → Has c features → IsReadable (view_b place)
++  valid_b place is_valid has = record {
++    features = has;
++    head = is_plain_b place;
++    vvvv = (omega, grind_qf only is_valid);
++    reg = λ _. (names_b place is_valid).0;
++    operand = (names_b place is_valid).1;
++    immediate = (is_spelled last (grind_qf only is_valid)).0;
++  }
++
++  after_head_b :
++      (place : Place) → after_opcode (view_b place).fields ≡ first r place ∷ after r place last
++  after_head_b (direct _) = refl
++  after_head_b (indirect _) = refl
++
++  reads_head_b : (place : Place)
++      → CanRead_b place
++      → CpuModel-has c avx512f ≡ true
++      → parse_head c apx 15 empty
++          (map byte (bytes_of (evex_b prefix is_wide opcode r second mask ll place last)))
++        ≡ some (head_b place, after_opcode (view_b place).fields)
++  reads_head_b place is_valid has =
++      let bits = has_bits r place (grind_qf only is_valid) in
++      let same_bit : bit is_wide ≡ of_bool is_wide = grind_qf only in
++      rw (after_head_b place, bits.2, same_bit, ← (is_laid r place last).0)
++        (parse_evex_b c apx 14 _ _ (r % 16 / 8) (index_bit place) (base_bit place) (r / 16)
++          (opcode / 256) is_wide (second % 16) (prefix_code prefix) (mask / 8) ll 1 (second / 16)
++          (mask % 8) has (grind_qf only (is_valid, bits.0, bits.1)) (grind_qf only is_valid)
++          (grind_qf only) (grind_qf only is_valid))
++
+ -- ## Checking a form
+ 
+ abbrev pub known : Counts → List ℕ → Vex.Known
+@@ -249,6 +335,8 @@ reading opcode seen it = elim (eqb opcode 0) [
+ unfoldable pub claim : CpuModel → Bool → List Feature → Counts → Form → Instr → Claim
+ claim c apx features counts (evex prefix is_wide opcode r second mask place last) =
+     reading opcode (view c apx features counts prefix is_wide opcode r second mask last place)
++claim c apx features counts (evex_b prefix is_wide opcode r second mask ll place last) =
++    reading opcode (view_b c apx features counts prefix is_wide opcode r second mask ll last place)
+ claim c apx features counts (vex prefix is_long is_wide opcode r second place last) =
+     reading opcode (
+       with_limits counts.first counts.second counts.last (
+@@ -262,6 +350,7 @@ computes = tt
+ 
+ abbrev pub is_evex : Form → Bool
+ is_evex (evex _ _ _ _ _ _ _ _) = true
++is_evex (evex_b _ _ _ _ _ _ _ _ _) = true
+ is_evex _ = false
+ 
+ length-map : (all : List ℕ) → length (map byte all) ≡ length all
+@@ -299,6 +388,21 @@ checked c features counts (evex prefix is_wide opcode r second mask place last)
+               is_valid (has_evex refl))
+             (rw has_opcode at (holds apx)).out;
+     }
++checked c features counts (evex_b prefix is_wide opcode r second mask ll place last) it holds
++      is_valid has has_evex =
++    record {
++      out = λ apx.
++          let has_opcode : eqb opcode 0 ≡ false = grind_qf only is_valid in
++          let laid = is_laid r place last in
++          decodes_as_encoded _
++            (valid_b c apx features counts prefix is_wide opcode r second mask ll last place
++              is_valid has)
++            _ it
++            (omega only (ap length laid.0, laid.1, (is_spelled last (grind_qf only is_valid)).1))
++            (reads_head_b c apx features counts prefix is_wide opcode r second mask ll last place
++              is_valid (has_evex refl))
++            (rw has_opcode at (holds apx)).out;
++    }
+ checked c features counts (vex prefix is_long is_wide opcode r second place last) it holds is_valid
+       has _ =
+     let has_opcode : eqb opcode 0 ≡ false = grind_qf only is_valid in
+diff --git a/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Floats.antt b/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Floats.antt
+index 56e5715535fb961267e11ca43af39980f1b8e0ba..4c86153b500d89986aa2f8c87010a201d60705e2 100644
+--- a/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Floats.antt
++++ b/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Floats.antt
+@@ -3,63 +3,99 @@
+ 
+ -- Operations on vectors of floats, at every length.
+ 
+-from Prim.Native.Nat use max, ℕ, ◌%◌, ◌*◌, ◌/◌, ◌^◌, ◌≤◌
++from Prim.Native.Nat use max, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+ from Rattle.assembly_theory.specs.Direct use
+-    conversion, float_predicate, kreg, on_floats, one_float, round_mode, source, two_floats,
+-    vector_instr, wide_instr, zmm
++    conversion, float_predicate, kreg, masking_of, on_floats, on_floats_packed, one_float,
++    round_mode, sae_rounding, source, two_floats, vector_instr, wide_instr, zmm
+ from Rattle.assembly_theory.specs.Lemmas.Direct.FloatLanes use
+     IsUnary, Lane, converts-eq, is_conversion, lane_fn, lane_fn-eq, root-eq, test-eq, whole-eq,
+     width_of
+ from Rattle.assembly_theory.specs.Lemmas.Direct.Lengths use
+     bits_in, by_change, by_filling, can_take, encoding_of, has_lanes, held, holds_lanes, is_layout,
+     lanes-eq, length_of, takes_all, wraps
+-from Rattle.assembly_theory.specs.Lemmas.Direct.Masks use gathers, sets_mask
++from Rattle.assembly_theory.specs.Lemmas.Direct.Masks use
++    bit-eq, by_registers, gathers, names_writemask, sets_mask
+ from Rattle.assembly_theory.specs.Lemmas.Direct.Performs use
+-    IsRight, Performs, names_mask, names_vector
++    IsRight, Performs, all-eq, all-lt, by_row, names_address, names_mask, names_vector
++from Rattle.assembly_theory.specs.Lemmas.States use address-eq, load_le-lt, seen
++from Rattle.assembly_theory.specs.Lemmas.Vectors use fills-lt, sets_whole
++from Rattle.assembly_theory.specs.Translation use to_mem
+ from Rattle.x64.specs.Floats use to_whole
++from Rattle.x64.specs.Operand use addr
++from Rattle.x64.specs.State use isa
++from Rattle.x64_performs.specs.Lemmas.Performs use view
+ use RattleAssembly.Floats as F
+-from RattleAssembly.Forms use are_far, has_unary_form, is_short, is_test
+-from RattleAssembly.Operands use Width, size_of, width32, width64
++from RattleAssembly.Forms use are_far, has_unary_form, is_address, is_far, is_short, is_test
++from RattleAssembly.Operands use Address, Width, effective, size_of, width32, width64
+ from RattleAssembly.Proofs.Bits use with_bits-cong
+ from RattleAssembly.State use Registers, Step, bits, bytes, joined, lane, set_mask
+ use RattleAssembly.Vector as V
+ use RattleAssembly.Wide as W
++from RattleAssembly.Wide use has_bit
+ use RattleIeee.Arithmetic
+-from RattleLemmas.Instructions use Destination
++from RattleLemmas.Instructions use Destination, Source, gives, perform, reading3
++from RattleLemmas.Memory use load_bytes
+ use RattleLemmas.Processor as Core
+-from RattleX86Execution.Environment use Environment, Wp
+-from RattleX86Execution.Proofs.Rules use Wp-bind, Wp-pure
++from RattleLists.Cases use by_test, same_some
++from RattleX86Execution.Environment use Environment, Post, Wp
++from RattleX86Execution.Proofs.Representation use Represents_is_user
++from RattleX86Execution.Proofs.Rules use Wp-bind, Wp-pure, Wp-regs
++from RattleX86Execution.Representation use Represents, View
+ from RattleX86Floats.Formats use default_controls, precision_of
++from RattleX86Instructions.Proofs.Addresses use Represents-IsAddress
+ from RattleX86Instructions.Proofs.Vectors.AnyLength use
+     Wp-Operands-runLanes_any, Wp-Unary-convert_any, Wp-compareToMask
++from RattleX86Instructions.Proofs.Vectors.FloatFlags use
++    IsUserState-default_controls, Wp-computeLanes
+ from RattleX86Instructions.Proofs.Vectors.Floats use IsOrdinary, is_ordinary
+-from RattleX86Instructions.Vectors use unmasked_operands, writable_bits
++from RattleX86Instructions.Proofs.Vectors.Masks use Wp-readMask
++from RattleX86Instructions.Proofs.Vectors.Memory use Wp-loadBroadcast
++from RattleX86Instructions.Proofs.Vectors.Operations use ternary_ran
++from RattleX86Instructions.Proofs.Vectors.Registers use Wp-writeLanes_writable, Wp-writeVec
++from RattleX86Instructions.Proofs.Vectors.Wide use Wp-readVec_512
++from RattleX86Instructions.Vectors use set_results, unmasked_operands, writable_bits
++from RattleX86Words.Proofs.Lanes use
++    eq-ofLanes, lane-ofLanes, lane-splice, lane-zero, setLanes_all
++from RattleX86Words.Proofs.Lists use contains-range'
++from RattleX86Words.Proofs.Sizes use lanes_fill
++from RattleX86Words.Proofs.Words use toNat-ofNat_of_lt, toNat-zero, zext_self
+ from X86.Arith.Convert use Conversion-reporting
+-from X86.Arith.FloatArith use LaneFn, squareRoot
++from X86.Arith.FloatArith use LaneFn, Precision-rounding, Rounding-apply, squareRoot
++from X86.Arith.Ieee use FloatResult
+ from X86.Arith.Lanes use setLanes
+ from X86.Arith.Packed use gatherBits
++from X86.Arith.Shuffle use replicate
+ from X86.Base.Address use Contents
+ use X86.Base.Bits
+-from X86.Base.Bits use Bits, ofBool, ofFlags, ofNat, setBit, toNat
++from X86.Base.Bits use Bits, bit, ofBool, ofFlags, ofLanes, ofNat, setBit, toNat
+ use X86.Base.Size as Z
++from X86.Base.Size use bytes as Size-bytes
++from X86.Init use eqNat
+ use X86.Insn.Instr as Model
+-from X86.Insn.Simd.FloatEnv use Operands-runLanes, Packed-run, Unary-run
++from X86.Insn.Simd.FloatEnv use
++    Operands-runEachLane, Operands-runLanes, Packed-run, Unary-run, VecSource-mayReload,
++    computeFrom, computeLanes, computeLanesOn, raiseSimdExceptions
+ use X86.Insn.Simd.SimdConvert
+ use X86.Insn.Simd.SimdFloat
+ use X86.Insn.Simd.SimdMath
+-from X86.Insn.Simd.VecOperand use readSource
++from X86.Insn.Simd.VecMemory use activeAmong, activeLanes, activeWithin
++from X86.Insn.Simd.VecOperand use inactiveLanes, readSource, writeLanes
++use X86.Sem.Sem
+ from X86.Sem.Sem use Sem
+-from X86.State.Mxcsr use Mxcsr
++use X86.State.Mxcsr
++from X86.State.Mxcsr use FloatException, Mxcsr
+ from X86.State.Regs use Regs
+-from X86.Std.List use foldl, range
++from X86.Std.BitVec use ext, toNat_ofNat
++from X86.Std.List use contains, filter, foldl, range, zip
+ from X86.Syntax.Instr use Instr
+ from X86.Syntax.LaneSize use Conversion-source, Conversion-target, Precision-lane
+ use X86.Syntax.Operand as O
+ use X86.Syntax.Simd as S
+ use X86.Syntax.VecShape as Shape
+ from native.Bool use eqb
+-from std.Bool use Bool, false, not, true, ◌||◌
+-from std.List use List, [], map, ◌∷◌
++from native.Nat use mod-eq_of_lt, mod-mod
++from std.Bool use Bool, cond, false, not, true, ◌&&◌, ◌||◌
++from std.List use List, [], map, map-map, ◌∷◌
+ from std.Option use none
+ from std.Path use ap, refl, subst, sym, ◌∙◌, ◌≡◌
+ 
+@@ -379,3 +415,373 @@ compare_floats t w mask a from is_valid =
+             ∙ with_bits-cong count _ _ λ k is_in i.
+               passes (holds_lanes 512 width (size_of w) count laid x c a is_x k is_in i)
+                 (has_lanes 512 width (size_of w) count laid y b is_y k is_in i)))
++
++-- ## Masked, broadcast, and SAE 512-bit float operations
++
++zip-map :
++    {A : Type 0} (f : ℕ → A) (lanes : List ℕ) → zip lanes (map f lanes) ≡ map (λ i. (i, f i)) lanes
++zip-map _ [] = refl
++zip-map f (_ ∷ rest) = rw (zip-map f rest)
++
++contains-filter : (test : ℕ → Bool) (items : List ℕ) (i : ℕ)
++    → contains (filter test items) i ≡ (test i && contains items i)
++contains-filter _ [] _ = grind_qf
++contains-filter test (first ∷ others) i =
++    by_test (test first) (λ passes. rw passes (grind_qf (contains-filter test others i)))
++      λ fails. rw fails (grind_qf (contains-filter test others i))
++
++lane-setLanes : {n : ℕ} (w : ℕ) (f : ℕ → Bits w) (indices : List ℕ) (x : Bits n) (i : ℕ)
++    → w * i + w ≤ n
++    → Bits.lane (setLanes x (map (λ index. (index, f index)) indices)) w i
++      ≡ cond (contains indices i) (f i) (Bits.lane x w i)
++unfolding setLanes
++lane-setLanes _ _ [] _ _ _ = refl
++lane-setLanes w f (first ∷ rest) x i inside =
++    lane-setLanes w f rest _ i inside ∙ rw (lane-splice x first (f first) i inside) grind_qf
++
++runs_packed : (o : F.OnFloats) (w : Width) (packed : O.Packed O.FloatSource)
++    → not (is_test o) ≡ true
++    → Model.exec (Instr.simdFloat (on_floats_packed o w packed))
++      ≡ Packed-run packed (precision_of (F.format_of w)) (lane_fn o (precision_of (F.format_of w)))
++unfolding shapes
++runs_packed (F.test _) _ _ never = absurd (cc only never)
++runs_packed (F.fused _ _ _) _ _ _ = refl
++runs_packed _ _ _ _ = refl
++
++-- ### Masked 512-bit float arithmetic
++
++pub floats_masked :
++    (o : F.OnFloats) (w : Width) (to a mask : ℕ) (zeroing : Bool) (from : ℕ)
++    → IsRight (W.floats_masked o w to a mask zeroing from)
++unfolding shapes Operands-runEachLane activeLanes activeWithin activeAmong Shape.Shape-lanes
++    readSource computeFrom VecSource-mayReload writeLanes inactiveLanes
++floats_masked o w to a mask zeroing from is_valid =
++    let not_test : not (is_test o) ≡ true = grind_qf only is_valid in
++    let has_to : is_far to ≡ true = grind_qf only is_valid in
++    let has_a : is_far a ≡ true = grind_qf only is_valid in
++    let has_from : is_far from ≡ true = grind_qf only is_valid in
++    let p = precision_of (F.format_of w) in
++    let ord = ordinary w in
++    let width = width_of w in
++    let count = V.lane_count V.bits512 (size_of w) in
++    let laid = is_laid w V.bits512 in
++    let fills : width * (512 / width) ≡ 512 =
++      rw ord.fills_lane (lanes_fill O.Length.v512 (Precision-lane p)) in
++    let same_count : 512 / width ≡ count = grind_qf only laid in
++    let result = λ (zr : Bool) (c : Core.Core isa).
++      joined (size_of w) count λ k.
++        cond (has_bit (c.mask mask) k)
++          (F.on_floats o w (lane (size_of w) k (held c to)) (lane (size_of w) k (held c a))
++            (lane (size_of w) k (held c from)))
++          (cond zr 0 (lane (size_of w) k (held c to))) in
++    by_registers {theirs = λ c. Core.set_whole c to (result zeroing c)} _
++      (λ env c pc r m h on.
++        let mk = names_writemask mask (grind_qf only is_valid) (grind_qf only is_valid) in
++        let is_to = names_vector to has_to in
++        let is_a = names_vector a has_a in
++        let is_from = names_vector from has_from in
++        let old_w = ofNat 512 (held c to) in
++        let a_w = ofNat 512 (held c a) in
++        let b_w = ofNat 512 (held c from) in
++        let m_w = ofNat 64 (c.mask mask) in
++        let pred = bit m_w in
++        let active = filter pred (range (512 / Z.bits (Precision-lane p))) in
++        let res =
++          set_results a_w active
++            (λ i. lane_fn o p (default_controls r.mxcsr) (Bits.lane old_w width i)
++              (Bits.lane a_w width i) (Bits.lane b_w width i)) in
++        let merged_eq : (zr : Bool) (rest_val : Bits 512)
++            → rest_val ≡ cond zr (ofNat 512 0) old_w
++            → toNat (Bits.zext 512 (setLanes rest_val (map (λ i. (i, Bits.lane res (Z.bits (Precision-lane p)) i)) active)))
++              ≡ result zr c =
++          λ zr rest_val is_rest.
++            let merged = setLanes rest_val (map (λ i. (i, Bits.lane res width i)) active) in
++            let each_lane : (k : ℕ) → k < 512 / width
++                → Bits.lane merged width k
++                  ≡ cond (pred k)
++                      (lane_fn o p (default_controls r.mxcsr) (Bits.lane old_w width k)
++                        (Bits.lane a_w width k) (Bits.lane b_w width k)).value
++                      (Bits.lane (cond zr (ofNat 512 0) old_w) width k) =
++              λ k is_in.
++                let inside : width * k + width ≤ 512 =
++                  elim w as (λ z. k < 512 / width_of z → width_of z * k + width_of z ≤ 512) [
++                    | width32 ↦ λ h'. omega only h'
++                    | width64 ↦ λ h'. omega only h'
++                  ] is_in in
++                let in_active : contains active k ≡ pred k =
++                  contains-filter pred _ k
++                  ∙ rw (← ord.fills_lane, contains-range' 0 (512 / width) k)
++                      (grind_qf only is_in) in
++                lane-setLanes width (λ i. Bits.lane res width i) active rest_val k inside
++                ∙ rw (in_active, is_rest)
++                    (by_test (pred k)
++                      (λ is_on.
++                        rw is_on (
++                          lane-setLanes width
++                            (λ i. (lane_fn o p (default_controls r.mxcsr)
++                              (Bits.lane old_w width i) (Bits.lane a_w width i)
++                              (Bits.lane b_w width i)).value)
++                            active a_w k inside
++                          ∙ rw (in_active, is_on)))
++                      λ is_off. rw is_off) in
++            ap (λ u. toNat (Bits.zext 512 (setLanes rest_val (map (λ i. (i, Bits.lane res u i)) active))))
++              (sym ord.fills_lane)
++            ∙ ap toNat (zext_self merged ∙ eq-ofLanes width merged _ fills each_lane)
++            ∙ lanes-eq 512 width (size_of w) count laid _ _ λ k is_in.
++              let is_in' : k < 512 / width = rw same_count is_in in
++              let has_b : pred k ≡ has_bit (c.mask mask) k =
++                bit-eq (c.mask mask) k
++                  (elim w as (λ z. k < 512 / width_of z → k < 64) [
++                    | width32 ↦ λ h'. omega only h'
++                    | width64 ↦ λ h'. omega only h'
++                  ] is_in') in
++              rw has_b (
++                by_test (has_bit (c.mask mask) k)
++                  (λ is_on.
++                    rw is_on (
++                      wraps _ (
++                        lane_fn-eq w r.mxcsr o _ _ _
++                        ∙ λ j.
++                          F.on_floats o w
++                            (holds_lanes 512 width (size_of w) count laid old_w c to
++                              (toNat_ofNat 512 _ ∙ mod-mod _ _) k is_in j)
++                            (holds_lanes 512 width (size_of w) count laid a_w c a
++                              (toNat_ofNat 512 _ ∙ mod-mod _ _) k is_in j)
++                            (holds_lanes 512 width (size_of w) count laid b_w c from
++                              (toNat_ofNat 512 _ ∙ mod-mod _ _) k is_in j))))
++                  λ is_off.
++                    rw is_off (
++                      elim zr as (λ b.
++                        toNat (Bits.lane (cond b (ofNat 512 0) old_w) width k)
++                        ≡ cond b 0 (lane (size_of w) k (held c to)) % 2 ^ width) [
++                        | true ↦ rw (lane-zero 512 width k, toNat-zero width) omega
++                        | false ↦ wraps _ (
++                            holds_lanes 512 width (size_of w) count laid old_w c to
++                              (toNat_ofNat 512 _ ∙ mod-mod _ _) k is_in)
++                      ])) in
++        elim zeroing as (λ zr.
++          Wp env (Model.exec (wide_instr (W.floats_masked o w to a mask zr from))) r m
++            λ _ r' m'. Represents view env (Core.set_whole c to (result zr c)) pc r' m') [
++          | false ↦
++              rw (runs_packed o w _ not_test, ord.by_lane _ (lane_fn o p), ord.same_rounding) (
++                Wp-bind (Wp-readVec_512 h on is_to (
++                  Wp-bind (Wp-readVec_512 h on is_a (
++                    Wp-bind (Wp-bind (Wp-readMask h mk (Wp-pure active (
++                      Wp-bind (Wp-bind (Wp-readVec_512 h on is_from (
++                        Wp-bind (Wp-pure false (
++                          Wp-computeLanes active a_w _ h ord.not_half
++                            λ _ flagged.
++                              rw (ord.same_controls (default_controls r.mxcsr)) (
++                                Wp-bind (Wp-readVec_512 flagged on is_to (
++                                  Wp-bind (Wp-bind (Wp-readMask flagged mk (Wp-pure active (
++                                    Wp-writeVec flagged is_to O.Encoding.evex _ omega omega
++                                      λ _ written. rw (merged_eq false old_w refl) at written)))))))))))))))))))))
++          | true ↦
++              rw (runs_packed o w _ not_test, ord.by_lane _ (lane_fn o p), ord.same_rounding) (
++                Wp-bind (Wp-readVec_512 h on is_to (
++                  Wp-bind (Wp-readVec_512 h on is_a (
++                    Wp-bind (Wp-bind (Wp-readMask h mk (Wp-pure active (
++                      Wp-bind (Wp-bind (Wp-readVec_512 h on is_from (
++                        Wp-bind (Wp-pure false (
++                          Wp-computeLanes active a_w _ h ord.not_half
++                            λ _ flagged.
++                              rw (ord.same_controls (default_controls r.mxcsr)) (
++                                Wp-bind (Wp-pure (ofNat 512 0) (
++                                  Wp-bind (Wp-bind (Wp-readMask flagged mk (Wp-pure active (
++                                    Wp-writeVec flagged is_to O.Encoding.evex _ omega omega
++                                      λ _ written. rw (merged_eq true (ofNat 512 0) refl) at written)))))))))))))))))))))
++        ])
++      λ c v f next ok.
++        rw (all-eq c v f next ok to has_to, all-eq c v f next ok a has_a,
++            all-eq c v f next ok from has_from)
++          (sets_whole c v f next ok to refl (fills-lt (size_of w) V.bits512 _))
++
++-- ### Broadcast 512-bit float arithmetic
++
++has_bytes : (w : Width) → Size-bytes (Precision-lane (precision_of (F.format_of w))) ≡ bytes (size_of w)
++unfolding Size-bytes
++has_bytes width32 = refl
++has_bytes width64 = refl
++
++pub floats_broadcast :
++    (o : F.OnFloats) (w : Width) (to a : ℕ) (from : Address)
++    → IsRight (W.floats_broadcast o w to a from)
++unfolding shapes perform readSource activeWithin activeAmong
++floats_broadcast o w to a from is_valid =
++    let not_test : not (is_test o) ≡ true = grind_qf only is_valid in
++    let has_to : is_far to ≡ true = grind_qf only is_valid in
++    let has_a : is_far a ≡ true = grind_qf only is_valid in
++    let has_from : is_address from ≡ true = grind_qf only is_valid in
++    let p = precision_of (F.format_of w) in
++    let size = Precision-lane p in
++    let ord = ordinary w in
++    let width = width_of w in
++    let count = V.lane_count V.bits512 (size_of w) in
++    let laid = is_laid w V.bits512 in
++    let lanes = λ (x y b k : ℕ).
++      F.on_floats o w (lane (size_of w) k x) (lane (size_of w) k y) (b % 2 ^ width) in
++    let row =
++      reading3 (Source.whole to 64) (Source.whole a 64)
++        (Source.mem (to_mem from) (bytes (size_of w))) [ Destination.to_whole to ]
++        λ x y b flags. gives (joined (size_of w) count (lanes x y b)) flags in
++    by_row row
++      (record {
++        out = λ _ on c _ _ _ _ related can_fault ran.
++            ternary_ran (Source.whole to 64) (Source.whole a 64)
++              (Source.mem (to_mem from) (bytes (size_of w))) (Destination.to_whole to)
++              (λ x y b. joined (size_of w) count (lanes x y b)) c ran
++              λ x y b is_x is_y reads writes.
++                let rep = replicate 512 (ofNat (Z.bits size) b) in
++                let same_x : held c to ≡ x = same_some is_x in
++                let same_y : held c a ≡ y = same_some is_y in
++                let same_w : Core.set_whole c to (joined (size_of w) count (lanes x y b)) ≡ _ =
++                  same_some writes in
++                rw (runs_packed o w _ not_test, ← same_w, ← same_x, ← same_y) (
++                  Wp-Operands-runLanes_any O.Encoding.evex O.Length.v512 p (lane_fn o p)
++                    (O.VecSource.broadcast (addr (to_mem from))) (toNat rep)
++                    (joined (size_of w) count (lanes (held c to) (held c a) b)) ord on related
++                    can_fault (names_vector to has_to) (names_vector a has_a) omega
++                    (Wp-bind (
++                      Wp-pure _ (
++                        Wp-loadBroadcast O.Length.v512 size related can_fault
++                          (Represents-IsAddress related (names_address from has_from))
++                          (has_bytes w) reads (refl, refl, refl))))
++                    λ control old_v a_v z_v is_old is_a is_z.
++                      lanes-eq 512 width (size_of w) count laid _ _ λ k is_in.
++                        let z_eq : z_v ≡ rep = ext z_v rep is_z in
++                        let same_count : 512 / width ≡ count = grind_qf only laid in
++                        let z_lane : toNat (Bits.lane z_v width k) ≡ b % 2 ^ width =
++                          rw (z_eq, ord.fills_lane) (
++                            unfold replicate in
++                            ap toNat (lane-ofLanes 512 (Z.bits size) _ k
++                              (rw (← ord.fills_lane, same_count) is_in))
++                            ∙ toNat_ofNat (Z.bits size) b) in
++                        wraps _ (
++                          lane_fn-eq w control o _ _ _
++                          ∙ λ j.
++                            F.on_floats o w
++                              (holds_lanes 512 width (size_of w) count laid old_v c to is_old k
++                                is_in j)
++                              (holds_lanes 512 width (size_of w) count laid a_v c a is_a k
++                                is_in j)
++                              (z_lane j)));
++      })
++      λ c v f next ok may.
++        let b_lt : load_bytes c.mem (bytes (size_of w)) (effective from (seen c v f)) < 2 ^ width =
++          elim w as (λ z. load_bytes c.mem (bytes (size_of z)) (effective from (seen c v f)) < 2 ^ width_of z) [
++            | width32 ↦ load_le-lt c.mem ok.are_bytes 4 (effective from (seen c v f))
++            | width64 ↦ load_le-lt c.mem ok.are_bytes 8 (effective from (seen c v f))
++          ] in
++        rw (address-eq c v f from has_from, may.0, all-eq c v f next ok to has_to,
++            all-eq c v f next ok a has_a, mod-eq_of_lt b_lt)
++          (sets_whole c v f next ok to refl (fills-lt (size_of w) V.bits512 _))
++
++-- ### Static rounding / SAE 512-bit float arithmetic
++
++sae_rounding-apply : (o : F.OnFloats) (m : Mxcsr)
++    → Rounding-apply (default_controls m) (sae_rounding o) ≡ default_controls m
++unfolding sae_rounding Rounding-apply Mxcsr.allMasked default_controls Mxcsr.initial
++sae_rounding-apply F.least _ = refl
++sae_rounding-apply F.greatest _ = refl
++sae_rounding-apply _ _ = refl
++
++sae_no_exceptions : (o : F.OnFloats) (raised : List FloatException)
++    → raiseSimdExceptions raised (sae_rounding o) ≡ Sem.pure tt
++unfolding sae_rounding raiseSimdExceptions
++sae_no_exceptions F.least _ = refl
++sae_no_exceptions F.greatest _ = refl
++sae_no_exceptions _ _ = refl
++
++sae_precision_rounding : (o : F.OnFloats) (w : Width)
++    → Precision-rounding (sae_rounding o) (precision_of (F.format_of w)) ≡ sae_rounding o
++unfolding Precision-rounding
++sae_precision_rounding _ width32 = refl
++sae_precision_rounding _ width64 = refl
++
++sae_by_lane : (o : F.OnFloats) (w : Width) (operands : Shape.Operands)
++    (f : LaneFn (precision_of (F.format_of w)))
++    → Operands-runLanes operands (sae_rounding o) (precision_of (F.format_of w)) f
++      ≡ Operands-runEachLane operands (sae_rounding o) (precision_of (F.format_of w)) λ _. f
++unfolding Operands-runLanes
++sae_by_lane _ width32 _ _ = refl
++sae_by_lane _ width64 _ _ = refl
++
++Wp-computeLanes_sae :
++    {view : View} {env : Environment} {core : Core.Core view.isa} {pc bits width : ℕ}
++    {regs : Regs} {memory : Contents} {Then : Post (Bits bits)}
++    (o : F.OnFloats) (lanes : List ℕ) (old : Bits bits) (f : Mxcsr → ℕ → FloatResult width)
++    → Represents view env core pc regs memory
++    → eqb width 16 ≡ false
++    → Then (set_results old lanes (f (default_controls regs.mxcsr))) regs memory
++    → Wp env (computeLanes (sae_rounding o) lanes old f) regs memory Then
++unfolding computeLanes computeLanesOn Sem.mapM
++Wp-computeLanes_sae {regs} o _ _ _ represents not_half rest =
++    let is_user = Represents_is_user represents in
++    let ctrl : Rounding-apply regs.mxcsr (sae_rounding o) ≡ default_controls regs.mxcsr =
++      ap (λ m. Rounding-apply m (sae_rounding o)) (IsUserState-default_controls is_user)
++      ∙ sae_rounding-apply o regs.mxcsr in
++    Wp-bind (Wp-regs (
++      rw (ctrl, not_half) (
++        Wp-bind (
++          Wp-pure [] (
++            Wp-bind (
++              rw (sae_no_exceptions o _) (Wp-pure tt (
++                Wp-pure _ (simp (map-map, zip-map) rest)))))))))
++
++pub floats_sae :
++    (o : F.OnFloats) (w : Width) (to a from : ℕ) → IsRight (W.floats_sae o w to a from)
++unfolding shapes Operands-runEachLane activeLanes activeAmong Shape.Shape-lanes readSource
++    computeFrom VecSource-mayReload
++floats_sae o w to a from is_valid =
++    let not_test : not (is_test o) ≡ true = grind_qf only is_valid in
++    let has_to : is_far to ≡ true = grind_qf only is_valid in
++    let has_a : is_far a ≡ true = grind_qf only is_valid in
++    let has_from : is_far from ≡ true = grind_qf only is_valid in
++    let p = precision_of (F.format_of w) in
++    let size = Precision-lane p in
++    let ord = ordinary w in
++    let width = width_of w in
++    let count = V.lane_count V.bits512 (size_of w) in
++    let laid = is_laid w V.bits512 in
++    let result = λ (c : Core.Core isa).
++      joined (size_of w) count λ k.
++        F.on_floats o w (lane (size_of w) k (held c to)) (lane (size_of w) k (held c a))
++          (lane (size_of w) k (held c from)) in
++    by_registers {theirs = λ c. Core.set_whole c to (result c)} _
++      (λ _ c _ r _ h on.
++        let is_to = names_vector to has_to in
++        let is_a = names_vector a has_a in
++        let is_from = names_vector from has_from in
++        let old_w = ofNat 512 (held c to) in
++        let a_w = ofNat 512 (held c a) in
++        let b_w = ofNat 512 (held c from) in
++        let all_lanes =
++          setLanes_all {n = 512} width (rw ord.fills_lane (lanes_fill O.Length.v512 size)) in
++        rw (runs_packed o w _ not_test, sae_by_lane o w _ (lane_fn o p),
++            sae_precision_rounding o w) (
++          Wp-bind (Wp-readVec_512 h on is_to (
++            Wp-bind (Wp-readVec_512 h on is_a (
++              Wp-bind (Wp-pure _ (
++                Wp-bind (Wp-bind (Wp-readVec_512 h on is_from (
++                  Wp-bind (Wp-pure false (
++                    Wp-computeLanes_sae o _ a_w _ h ord.not_half (
++                      Wp-writeLanes_writable h is_to O.Encoding.evex O.Length.v512 size _
++                        (lanes_fill O.Length.v512 size) omega
++                        (rw (← ord.fills_lane, ord.same_controls (default_controls r.mxcsr)) (
++                          ap toNat (all_lanes _ a_w)
++                          ∙ lanes-eq 512 width (size_of w) count laid _ _ λ k is_in.
++                            wraps _ (
++                              lane_fn-eq w r.mxcsr o _ _ _
++                              ∙ λ j.
++                                F.on_floats o w
++                                  (holds_lanes 512 width (size_of w) count laid old_w c to
++                                    (toNat_ofNat 512 _ ∙ mod-mod _ _) k is_in j)
++                                  (holds_lanes 512 width (size_of w) count laid a_w c a
++                                    (toNat_ofNat 512 _ ∙ mod-mod _ _) k is_in j)
++                                  (holds_lanes 512 width (size_of w) count laid b_w c from
++                                    (toNat_ofNat 512 _ ∙ mod-mod _ _) k is_in j))))
++                        λ _ written. written))))))))))))))
++      λ c v f next ok.
++        rw (all-eq c v f next ok to has_to, all-eq c v f next ok a has_a,
++            all-eq c v f next ok from has_from)
++          (sets_whole c v f next ok to refl (fills-lt (size_of w) V.bits512 _))
+diff --git a/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Masks.antt b/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Masks.antt
+index 85b4f8456a55fc39aa05bc6f3e29ae9555a87c28..101cdccec9b026acb75da2e6e027eec29dec5c1e 100644
+--- a/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Masks.antt
++++ b/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Masks.antt
+@@ -21,7 +21,7 @@ use Rattle.x64.specs.State as Backend
+ from Rattle.x64.specs.State use isa
+ from Rattle.x64_performs.specs.Lemmas.Performs use view
+ from RattleAssembly.Forms use is_far, is_far_source, is_mask, mask_opcode
+-from RattleAssembly.Operands use is_negative, signed_less
++from RattleAssembly.Operands use Width, is_negative, signed_less, size_of, width32, width64
+ from RattleAssembly.State use
+     Flags, Register, Registers, Size, bits, done, joined, lane, set_mask, size64, size8
+ use RattleAssembly.Vector as V
+@@ -69,7 +69,7 @@ from X86.Std.List use range'
+ from X86.Syntax.Instr use Instr
+ from X86.Syntax.LaneSize use Lane-bits
+ from X86.Syntax.Operand use Encoding, Length
+-from X86.Syntax.Simd use IntPredicate
++from X86.Syntax.Simd use IntPredicate, Lane
+ from X86.Syntax.VecShape use MaskOperands-shape, Shape-lanes, Writemask-reg, merging
+ from native.Bits use test_bit_def
+ from native.Bool use eqb, ltb
+@@ -376,6 +376,33 @@ blend size to mask if_clear if_set is_valid =
+               (all-lt c v f next ok if_clear has_clear) (all-lt c v f next ok if_set has_set))
+             (fills-lt size V.bits512 _))
+ 
++float_lane-bits : (w : Width)
++    → Lane-bits (elim w [ width32 ↦ Lane.single | width64 ↦ Lane.double ])
++      ≡ Lane-bits (of_lanes (size_of w))
++float_lane-bits width32 = refl
++float_lane-bits width64 = refl
++
++pub blend_floats :
++    (w : Width) (to mask if_clear if_set : ℕ) → IsRight (W.blend_floats w to mask if_clear if_set)
++unfolding Model.exec
++blend_floats w to mask if_clear if_set is_valid =
++    let has_clear : is_far if_clear ≡ true = grind_qf only is_valid in
++    let has_set : is_far if_set ≡ true = grind_qf only is_valid in
++    by_registers _
++      (λ _ _ _ _ _ h on.
++        Wp-vblendm h (elim w [ width32 ↦ Lane.single | width64 ↦ Lane.double ]) _ on
++          (names_vector to (grind_qf only is_valid))
++          (names_writemask mask (grind_qf only is_valid) (grind_qf only is_valid))
++          (names_vector if_clear has_clear) (names_vector if_set has_set))
++      λ c v f next ok.
++        rw (all-eq c v f next ok if_clear has_clear, all-eq c v f next ok if_set has_set)
++          (sets_whole c v f next ok to
++            (ap (λ width. toNat (blended width (c.mask mask) (v if_clear) (v if_set)))
++                (float_lane-bits w)
++              ∙ blended-eq (size_of w) v (c.mask mask) if_clear if_set
++                  (all-lt c v f next ok if_clear has_clear) (all-lt c v f next ok if_set has_set))
++            (fills-lt (size_of w) V.bits512 _))
++
+ pub to_mask : (mask : ℕ) (r : Register) → IsRight (W.to_mask mask r)
+ unfolding Model.exec
+ to_mask mask r is_valid =
+diff --git a/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Rule.antt b/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Rule.antt
+index 3dca4c4b1c89a95c8bc3b05fa97cf9ffc4026a28..739aa76a0eb905908f757b10181ddd3158958ccd 100644
+--- a/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Rule.antt
++++ b/rattle/compiler/backend/refinement/assembly/lemmas/Direct/Rule.antt
+@@ -99,6 +99,23 @@ is_plain (W.overlap _ _ _ (V.vreg _)) _ = (refl, refl, refl)
+ is_plain (W.floats (F.test _) _ _ _ _) never = absurd (cc only never)
+ is_plain (W.floats _ width32 _ _ (V.vreg _)) _ = (refl, refl, refl)
+ is_plain (W.floats _ width64 _ _ (V.vreg _)) _ = (refl, refl, refl)
++is_plain (W.floats_masked (F.test _) _ _ _ _ _ _) never = absurd (cc only never)
++is_plain (W.floats_masked _ width32 _ _ _ false _) _ = (refl, refl, refl)
++is_plain (W.floats_masked _ width32 _ _ _ true _) _ = (refl, refl, refl)
++is_plain (W.floats_masked _ width64 _ _ _ false _) _ = (refl, refl, refl)
++is_plain (W.floats_masked _ width64 _ _ _ true _) _ = (refl, refl, refl)
++is_plain (W.floats_broadcast (F.test _) _ _ _ _) never = absurd (cc only never)
++is_plain (W.floats_broadcast _ width32 _ _ _) _ = (refl, refl, refl)
++is_plain (W.floats_broadcast _ width64 _ _ _) _ = (refl, refl, refl)
++is_plain (W.floats_sae (F.test _) _ _ _ _) never = absurd (cc only never)
++is_plain (W.floats_sae F.least width32 _ _ _) _ = (refl, refl, refl)
++is_plain (W.floats_sae F.greatest width32 _ _ _) _ = (refl, refl, refl)
++is_plain (W.floats_sae _ width32 _ _ _) _ = (refl, refl, refl)
++is_plain (W.floats_sae F.least width64 _ _ _) _ = (refl, refl, refl)
++is_plain (W.floats_sae F.greatest width64 _ _ _) _ = (refl, refl, refl)
++is_plain (W.floats_sae _ width64 _ _ _) _ = (refl, refl, refl)
++is_plain (W.blend_floats width32 _ _ _ _) _ = (refl, refl, refl)
++is_plain (W.blend_floats width64 _ _ _ _) _ = (refl, refl, refl)
+ is_plain (W.of_floats F.root width32 _ (V.vreg _)) _ = (refl, refl, refl)
+ is_plain (W.of_floats _ width32 _ (V.vreg _)) _ = (refl, refl, refl)
+ is_plain (W.of_floats _ width64 _ (V.vreg _)) _ = (refl, refl, refl)
+diff --git a/rattle/compiler/backend/refinement/assembly/lemmas/Encodes.antt b/rattle/compiler/backend/refinement/assembly/lemmas/Encodes.antt
+index 54573de28212d736bc4f71e5bda0d5d84c836503..f79ea1208ae37f18126329897f6af2355b041c3c 100644
+--- a/rattle/compiler/backend/refinement/assembly/lemmas/Encodes.antt
++++ b/rattle/compiler/backend/refinement/assembly/lemmas/Encodes.antt
+@@ -22,8 +22,8 @@ from Rattle.parts.specs.Table use Fit
+ from Rattle.parts.types use Prefix as Prefixes-Prefix
+ from Rattle.x64.specs.Valid use FitImm, RealMem, RealRm
+ from RattleAssembly.Bytes use
+-    Form, Place, Prefix, address_bytes, bit, bytes_of, direct, evex, exactly, extensions, fits,
+-    index_number, indirect, legacy, load_constant, low_bytes, mode, no_prefix, offset_bytes,
++    Form, Place, Prefix, address_bytes, bit, bytes_of, direct, evex, evex_b, exactly, extensions,
++    fits, index_number, indirect, legacy, load_constant, low_bytes, mode, no_prefix, offset_bytes,
+     operand_bytes, prefix_66, prefix_bytes, prefix_code, prefix_f2, prefix_f3, rex_bytes, vex
+ from RattleAssembly.Forms use
+     binary_code, block_opcode, condition_code, constant_form, form_of, integer_opcode, is_address,
+@@ -164,11 +164,13 @@ laid (load_constant is_wide r constant) =
+     lay_head Prefixes-Prefix.Bare false is_wide (0, 0, r) (0xb8 + r % 8) constant
+ laid (exactly all) = all
+ laid (evex _ _ _ _ _ _ _ _) = []
++laid (evex_b _ _ _ _ _ _ _ _ _) = []
+ 
+ abbrev pub is_form : Form → Bool
+ is_form (legacy _ _ _ opcode _ place _) = ltb opcode 0x1000 && is_real place
+ is_form (vex _ _ _ opcode r _ place _) = (ltb opcode 0x400 && ltb r 16) && is_real place
+ is_form (evex _ _ _ _ _ _ _ _) = false
++is_form (evex_b _ _ _ _ _ _ _ _ _) = false
+ is_form _ = true
+ 
+ head-eq : (prefix : Prefix) (has_rex is_long : Bool) (rex last : ℕ) (rest : List ℕ)
+@@ -222,6 +224,7 @@ laid-eq (load_constant is_wide r constant) _given =
+       (by_cases (ltb 0 (bit is_wide * 8 + r / 8)) (λ it. rw it) λ it. rw it)
+ laid-eq (exactly _) _ = refl
+ laid-eq (evex _ _ _ _ _ _ _ _) never = absurd (cc only never)
++laid-eq (evex_b _ _ _ _ _ _ _ _ _) never = absurd (cc only never)
+ 
+ -- ## Operations
+ 
+diff --git a/rattle/compiler/backend/refinement/assembly/specs/Direct.antt b/rattle/compiler/backend/refinement/assembly/specs/Direct.antt
+index ace31902323557c4467f4dd278713a851c7328d5..1022d9cca83ae9e0d48f126382ade087b2df6899 100644
+--- a/rattle/compiler/backend/refinement/assembly/specs/Direct.antt
++++ b/rattle/compiler/backend/refinement/assembly/specs/Direct.antt
+@@ -11,7 +11,7 @@ from Rattle.x64.specs.Operand use addr, byte, gpr, lanes, lz, rm, sl, sw, sz, xm
+ from Rattle.x64.specs.Packed use lane_shift, sign
+ use RattleAssembly.Floats as F
+ from RattleAssembly.Forms use place_of
+-from RattleAssembly.Operands use Operand, Shift, Width, left, size_of
++from RattleAssembly.Operands use Operand, Shift, Width, left, size_of, width32, width64
+ from RattleAssembly.Scalar use Count, of_ones
+ from RattleAssembly.State use Register, Size, size16, size8
+ use RattleAssembly.Vector as V
+@@ -157,6 +157,21 @@ conversion F.from_integer w = ints_to (F.format_of w)
+ conversion F.to_integer w = to_ints (F.format_of w)
+ conversion _ w = across (F.format_of (F.other w))
+ 
++abbrev pub masking_of : ℕ → Bool → O.Masking
++masking_of mask false = O.Masking.merge (writemask mask)
++masking_of mask true = O.Masking.zero (writemask mask)
++
++abbrev pub sae_rounding : F.OnFloats → O.Rounding
++sae_rounding F.least = O.Rounding.sae
++sae_rounding F.greatest = O.Rounding.sae
++sae_rounding _ = O.Rounding.static RoundMode.nearest
++
++abbrev pub on_floats_packed : F.OnFloats → Width → O.Packed O.FloatSource → S.SimdFloat
++on_floats_packed (F.fused p t roles) w packed =
++    S.SimdFloat.fmaPacked (fma_op p t) (fma_order roles) (precision_of (F.format_of w)) packed
++on_floats_packed o w packed =
++    S.SimdFloat.packed (float_op o) (precision_of (F.format_of w)) packed
++
+ abbrev pub on_floats : F.OnFloats → Width → V.Length → (to a : ℕ) → V.Source → S.SimdFloat
+ on_floats (F.test t) w length to a b =
+     S.SimdFloat.cmpPacked (float_predicate t) (sse_precision (F.format_of w)) (in_vex length to a b)
+@@ -264,6 +279,22 @@ wide_instr (W.shift_lanes o size to from count) = Instr.simdInt (
+       (S.Shifted.evex O.Length.v512 O.Masking.none (zmm to) (O.VecSource.reg (zmm from)))
+       (byte count))
+ wide_instr (W.floats o w to a b) = vector_instr (V.floats o w V.bits512 to a b)
++wide_instr (W.floats_masked o w to a mask zeroing from) = Instr.simdFloat (
++    on_floats_packed o w (
++      O.Packed.evex O.Length.v512 (masking_of mask zeroing) (zmm to) (zmm a)
++        (O.FloatSource.reg O.Rounding.mxcsr (zmm from))))
++wide_instr (W.floats_broadcast o w to a from) = Instr.simdFloat (
++    on_floats_packed o w (
++      O.Packed.evex O.Length.v512 O.Masking.none (zmm to) (zmm a)
++        (O.FloatSource.broadcast (addr (to_mem from)))))
++wide_instr (W.floats_sae o w to a from) = Instr.simdFloat (
++    on_floats_packed o w (
++      O.Packed.evex O.Length.v512 O.Masking.none (zmm to) (zmm a)
++        (O.FloatSource.reg (sae_rounding o) (zmm from))))
++wide_instr (W.blend_floats w to mask if_clear if_set) = Instr.simdShuffle (
++    S.SimdShuffle.vblendm (elim w [ width32 ↦ S.Lane.single | width64 ↦ S.Lane.double ]) (
++      O.Packed.evex O.Length.v512 (O.Masking.merge (writemask mask)) (zmm to) (zmm if_clear)
++        (O.VecSource.reg (zmm if_set))))
+ wide_instr (W.of_floats o w to from) = vector_instr (V.of_floats o w V.bits512 to from)
+ wide_instr (W.shuffle to from order) = Instr.simdShuffle (
+     S.SimdShuffle.shuffle S.ShuffleOp.pshufd (O.OrMmx.vec (one to (O.VecSource.reg (zmm from))))
+diff --git a/rattle/compiler/backend/refinement/model/decoding/src/Heads.antt b/rattle/compiler/backend/refinement/model/decoding/src/Heads.antt
+index 972616a6ec6964e7874339690517260d38ccf313..c241aa23c85be3616f2cd786e0bd28bda0c0f6ec 100644
+--- a/rattle/compiler/backend/refinement/model/decoding/src/Heads.antt
++++ b/rattle/compiler/backend/refinement/model/decoding/src/Heads.antt
+@@ -51,6 +51,13 @@ head_of_evex map w r x b vvvv v4 pp l aaa z opcode =
+       z = z;
+     }
+ 
++abbrev pub head_of_evex_b :
++    (map : ℕ) (w : Bool) (r x b vvvv v4 pp l aaa : ℕ) (z evexB : Bool) (opcode : Byte) → Head
++head_of_evex_b map w r x b vvvv v4 pp l aaa z evexB opcode =
++    record (head_of_evex map w r x b vvvv v4 pp l aaa z opcode) {
++      evexB = evexB;
++    }
++
+ abbrev pub address_size : Head → Size16Up
+ address_size head = if head.prefix67 then Size16Up.b32 else Size16Up.b64
+ 
+@@ -62,12 +69,11 @@ pub record IsOrdinary (head : Head) : Type 0 where
+   pub no_evex : (head.encoding ≢ Encoding.evex) × (head.v4 ≡ 0) × (head.evexB ≡ false)
+   pub no_mask : (head.aaa ≡ ofNat 3 0) × (head.z ≡ false)
+ 
+--- The same, but it may be EVEX, with neither a broadcast nor a rounding mode.
++-- The same, but it may be EVEX (including broadcast or embedded rounding).
+ pub record IsPlain (head : Head) : Type 0 where
+   pub before_modrm : head.modrm ≡ none
+   pub no_segment : head.seg ≡ none
+   pub no_apx : (head.rex2 ≡ false) × (head.x4 ≡ 0) × (head.nd ≡ false)
+-  pub no_broadcast : head.evexB ≡ false
+ 
+ -- Adds prefixes to a head, and then the opcode. The limit counts both.
+ abbrev pub parse_head :
+diff --git a/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Addresses.antt b/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Addresses.antt
+index e146bb86b452ccf050b0c4a8c89a735c3b05b07c..0a5c4f6947c4ca06d3aadc107040a6713adafdbc 100644
+--- a/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Addresses.antt
++++ b/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Addresses.antt
+@@ -41,12 +41,14 @@ mod _ (cpu : CpuModel) (has_apx : Bool) (head : Head) (modrm : Byte) (plain : Is
+       (no_base : Bool) (bytes : List Byte) {displacement : Bits 64} {rest : List Byte}
+       → Parser-feed (displacement_parser (modOf modrm) no_base) bytes ≡ some (displacement, rest)
+       → Takes (DecodeM.displacement no_base 32) bytes displacement rest
+-  unfolding DecodeM.displacement DecodeM.operandBytes
++  unfolding DecodeM.displacement DecodeM.operandBytes DecodeM.broadcastBytes
+   takes_displacement _ _ parses _ =
+       by_test (modOf modrm == 1)
+         (λ is_short.
+           rw (is_unscaled is_short)
+-            (simp (is_short, Parser-feed_bind, rw is_short at parses, plain.no_broadcast, mul-one)))
++            (by_test head.evexB
++              (λ has_b. simp (is_short, has_b, Parser-feed_bind, rw is_short at parses, mul-one))
++              λ no_b. simp (is_short, no_b, Parser-feed_bind, rw is_short at parses, mul-one)))
+         λ is_long. simp (is_long, Parser-feed_bind, rw is_long at parses)
+ 
+   mod _ (is_memory : (modOf modrm == 3) ≡ false) (unused : List PrefixField) where
+diff --git a/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Decoding.antt b/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Decoding.antt
+index b5ddb162d25829c4ecb2c8a24ca13631bd4af872..8e8c64b36b9905b9379571d8de4292f7510da892 100644
+--- a/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Decoding.antt
++++ b/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Decoding.antt
+@@ -11,7 +11,7 @@ use X86.Decode.DecodeM
+ from X86.Decode.Head use Dialect-is64Bit, inverted
+ use X86.Decode.Parser
+ from X86.Decode.Parser use Parser
+-from X86.Init use List, [], refl, some, ◌≡◌
++from X86.Init use List, [], inl, inr, refl, some, ◌∷◌, ◌≡◌, ◌⊎◌
+ from X86.Proofs.Encode.Feed use Parser-feed, Parser-feed_bind, Parser-run_iff, Parser-run_upTo
+ from X86.State.Mode use codeSize, is64Bit
+ use X86.Std.BitVec
+@@ -53,3 +53,25 @@ mod _ {A : Type 0} where
+   unfolding Parser-feed Parser.accepting Parser.orLenient
+   feed-orLenient-invalid _ (Parser.next _) _ = refl
+   feed-orLenient-invalid _ _ _ = refl
++
++  -- `lenient` never terminates before `strict` on `bytes`.
++  abbrev pub DoesNotPreempt : Parser A → List Byte → Type 0
++  DoesNotPreempt _ [] = Unit
++  DoesNotPreempt lenient (b ∷ rest) =
++      (Parser.accepting lenient ≡ Parser.invalid)
++      ⊎ ((j : Byte → Parser A) × (Parser.accepting lenient ≡ Parser.next j)
++          × DoesNotPreempt (j b) rest)
++
++  pub feed-orLenient :
++      (choice : Choice) (strict lenient : Parser A) (bytes : List Byte) {value : A}
++      → Parser-feed strict bytes ≡ some (value, [])
++      → DoesNotPreempt lenient bytes
++      → Parser-feed (Parser.orLenient choice strict lenient) bytes ≡ some (value, [])
++  unfolding Parser-feed Parser.orLenient
++  feed-orLenient _ (Parser.ret _) _ _ parses _ = parses
++  feed-orLenient _ (Parser.next _) _ [] never _ = absurd (cc only never)
++  feed-orLenient choice (Parser.next k) lenient (b ∷ rest) parses (inl is_inv) =
++      rw is_inv parses
++  feed-orLenient choice (Parser.next k) lenient (b ∷ rest) parses (inr (j, is_next, more)) =
++      rw is_next (feed-orLenient choice (k b) (j b) rest parses more)
++  feed-orLenient _ _ _ _ never _ = absurd (cc only never)
+diff --git a/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Evex.antt b/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Evex.antt
+index 4e83217e73f5e797328ad3e3ba949ecf882d75f6..55f931d68da79384638a91bd1f1ad753bca926ca 100644
+--- a/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Evex.antt
++++ b/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Evex.antt
+@@ -6,7 +6,7 @@
+ from Prim.Native.Nat use suc, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+ from RattleLemmas.Widths use of_bool
+ from RattleX86Decoding.Decoding use user_dialect
+-from RattleX86Decoding.Heads use byte, head_of_evex, parse_head
++from RattleX86Decoding.Heads use byte, head_of_evex, head_of_evex_b, parse_head
+ from RattleX86Decoding.Proofs.Decoding use byte_fields
+ from RattleX86Decoding.Proofs.Heads use head_parser
+ from RattleX86Words.Proofs.Numbers use of_bool-le-one
+@@ -58,6 +58,17 @@ mod _ where
+         × (slice it 0 3 ≡ ofNat 3 aaa)
+   third_byte _ l _ aaa fit = (grind_qf, eq-ofNat _ l omega, grind_qf, omega, eq-ofNat _ aaa omega)
+ 
++  third_byte_b : (z l eb v4 aaa : ℕ)
++      → z < 2 × l < 4 × eb < 2 × v4 < 2 × aaa < 8
++      → let it = byte (z * 128 + l * 32 + eb * 16 + (1 - v4) * 8 + aaa) in
++        (bit it 7 ≡ (z == 1))
++        × (slice it 5 2 ≡ ofNat 2 l)
++        × (bit it 4 ≡ (eb == 1))
++        × (inverted it 3 1 ≡ v4)
++        × (slice it 0 3 ≡ ofNat 3 aaa)
++  third_byte_b _ l _ _ aaa fit =
++      (grind_qf, eq-ofNat _ l omega, grind_qf, omega, eq-ofNat _ aaa omega)
++
+ mod _ (cpu : CpuModel) (has_apx : Bool) (limit : ℕ) where
+   is_evex : (first : Byte) (rest : List Byte)
+       → parse_head cpu has_apx (suc limit) empty (byte 0x62 ∷ first ∷ rest)
+@@ -96,3 +107,36 @@ mod _ (cpu : CpuModel) (has_apx : Bool) (limit : ℕ) where
+       is_evex _ _
+       ∙ grind_qf only (has, has_map, first.4, first_byte r x b r4 map first,
+           second_byte w vvvv pp second, third_byte z l v4 aaa third)
++
++  pub parse_evex_b :
++      (opcode : Byte) (rest : List Byte) (r x b r4 map : ℕ) (w : Bool) (vvvv pp z l eb v4 aaa : ℕ)
++      → CpuModel-has cpu avx512f ≡ true
++      → r < 2 × x < 2 × b < 2 × r4 < 2 × map < 4
++      → 1 ≤ map
++      → vvvv < 16 × pp < 4
++      → z < 2 × l < 4 × eb < 2 × v4 < 2 × aaa < 8
++      → let first = (7 - (r * 4 + x * 2 + b)) * 32 + (1 - r4) * 16 + map in
++        let second = of_bool w * 128 + (15 - vvvv) * 8 + 4 + pp in
++        let third = z * 128 + l * 32 + eb * 16 + (1 - v4) * 8 + aaa in
++        parse_head cpu has_apx
++          (suc limit)
++          empty
++          (byte 0x62 ∷ byte first ∷ byte second ∷ byte third ∷ opcode ∷ rest)
++        ≡ some
++            (head_of_evex_b map w
++                (r * 8 + r4 * 16)
++                (x * 8)
++                (b * 8)
++                vvvv
++                (v4 * 16)
++                pp l aaa
++                (z == 1)
++                (eb == 1)
++                opcode,
++              rest)
++  unfolding Parser-feed Parser.bind Parser.byte Parser.require Head.Dialect-is64Bit is64Bit empty
++      Head.evex Head.withPayload Head.vectorMaps
++  parse_evex_b _ _ r x b r4 map w vvvv pp z l eb v4 aaa has first has_map second third =
++      is_evex _ _
++      ∙ grind_qf only (has, has_map, first.4, first_byte r x b r4 map first,
++          second_byte w vvvv pp second, third_byte_b z l eb v4 aaa third)
+diff --git a/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Readers.antt b/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Readers.antt
+index 43c64c948afeb893927c75412d3a58335c7a6c62..f12a8b96dc434250069af34881e56e25e3f8e6fe 100644
+--- a/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Readers.antt
++++ b/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Readers.antt
+@@ -5,10 +5,11 @@
+ 
+ from RattleLists.Cases use by_test
+ from RattleX86Decoding.Encoded use Encoded, IsReadable
+-from RattleX86Decoding.Proofs.Decoding use decoder_monad, feed-orLenient-invalid, feed_then
++from RattleX86Decoding.Proofs.Decoding use
++    DoesNotPreempt, decoder_monad, feed-orLenient, feed-orLenient-invalid, feed_then
+ from RattleX86Decoding.Readers use
+-    FieldReader, Includes, Outcome, Progress, Reader, Reads, Unused, and_then, done, either,
+-    everywhere, provided, state_at, unknown, unused_fields
++    FieldReader, Includes, Outcome, Progress, Reader, Reads, Unused, and_then, bytes_at, done,
++    either, everywhere, provided, state_at, unknown, unused_fields
+ from RattleX86Words.Proofs.Lists use mem_of_contains, passes_of_all
+ from X86.Config.Choice use Choice
+ from X86.Config.Config use CpuModel-has
+@@ -18,8 +19,8 @@ from X86.Decode.DecodeM use DecodeM, PrefixField, eqPrefixField, pure, ◌>>=◌
+ from X86.Decode.Decoder use allUsed
+ from X86.Decode.Head use Dialect
+ from X86.Decode.Parser use Parser
+-from X86.Init use Bool, List, false, inl, inr, refl, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌≡◌
+-from X86.Std.List use all, contains, filter
++from X86.Init use Bool, List, [], false, inl, inr, refl, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌≡◌
++from X86.Std.List use all, contains, filter, isEmpty
+ from X86.Syntax.Instr use Instr
+ from std.Path use subst⁻¹, ◌∙◌
+ 
+@@ -136,6 +137,47 @@ mod _ {A : Type 0} where
+           λ fails. rw fails tt;
+   }
+ 
++  -- Either `lenient` rejects outright, or it does not preempt `strict` once `strict` finishes all
++  -- remaining bytes.
++  pub read_orLenient :
++      (choice : Choice) {strict : DecodeM A} (lenient : DecodeM A)
++      (rejects : Encoded → Bool)
++      (safe_end : Encoded → Progress → Bool)
++      → ((it : Encoded) (progress : Progress)
++          → IsReadable it
++          → rejects it ≡ true
++          → lenient (state_at it progress) ≡ Parser.invalid)
++      → ((it : Encoded) (progress : Progress)
++          → IsReadable it
++          → safe_end it progress ≡ true
++          → DoesNotPreempt (lenient (state_at it progress)) (bytes_at it progress.stage))
++      → Reader strict
++      → Reader (DecodeM.orLenient choice strict lenient)
++  unfolding DecodeM.orLenient
++  read_orLenient _ _ rejects safe_end is_invalid is_safe reader = record {
++    run = λ it before.
++        if rejects it then reader.run it before
++        else provided (safe_end it before) λ _.
++          and_then (reader.run it before) λ res.
++            provided (isEmpty (bytes_at it res.1.stage)) λ _. done res;
++    is_sound = λ it before valid.
++        by_test (rejects it)
++          (λ passes. rw passes (
++            Includes_weaken (reader.run it before) (reader.is_sound it before valid)
++              λ _ reads. rw (is_invalid it before valid passes, feed-orLenient-invalid) reads))
++          λ fails. rw fails (
++            by_test (safe_end it before)
++              (λ ok. rw ok (
++                Includes-and_then (reader.run it before) _ (reader.is_sound it before valid)
++                  λ res reads.
++                    Includes-provided _ (isEmpty (bytes_at it res.1.stage)) res λ empty.
++                      let no_bytes : bytes_at it res.1.stage ≡ [] = grind_qf only empty in
++                      rw no_bytes (
++                        feed-orLenient _ _ _ _ (rw no_bytes at reads)
++                          (is_safe it before valid ok))))
++              λ bad. rw bad tt);
++  }
++
+ pub read_state : Reader DecodeM.state
+ unfolding decoder_monad
+ read_state = record {
+@@ -187,6 +229,7 @@ less PrefixField.vvvv unused = record unused { vvvv = false }
+ less PrefixField.v4 unused = record unused { v4 = false }
+ less PrefixField.aaa unused = record unused { aaa = false }
+ less PrefixField.z unused = record unused { z = false }
++less PrefixField.evexB unused = record unused { evexB = false }
+ less _ unused = unused
+ 
+ pub filter-unused_fields : (field : PrefixField) (unused : Unused)
+@@ -210,7 +253,7 @@ unfolding decoder_monad allUsed unused_fields
+ read_all_used _ = read_field (record {
+   can_read = λ _ progress.
+       let unused = progress.unused in
+-      ! unused.lock && ! unused.vvvv && ! unused.v4 && ! unused.aaa && ! unused.z;
++      ! unused.lock && ! unused.vvvv && ! unused.v4 && ! unused.aaa && ! unused.z && ! unused.evexB;
+   value = λ _. tt;
+   advance = λ _ progress. progress;
+   reads = λ _ _ _ is_all_used. grind_qf;
+@@ -218,6 +261,6 @@ read_all_used _ = read_field (record {
+ 
+ -- With this unfolded, these readers run.
+ unfoldable pub basic_readers : Unit {0}
+-unfolding unsupported read_pure read_bind read_if read_same read_field read_strictly read_state
+-    read_unknown read_feature read_consume read_all_used
++unfolding unsupported read_pure read_bind read_if read_same read_field read_strictly read_orLenient
++    read_state read_unknown read_feature read_consume read_all_used
+ basic_readers = tt
+diff --git a/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Simulation.antt b/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Simulation.antt
+index 5b8ad7343ecc016ae141158fa90b50ecea62030d..42ff62f05807fb6cfd35e226a1e09ae2c267c5f6 100644
+--- a/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Simulation.antt
++++ b/rattle/compiler/backend/refinement/model/decoding/src/Proofs/Simulation.antt
+@@ -8,48 +8,373 @@ from Prim.Native.Nat use ℕ, ◌<◌, ◌≤◌
+ from RattleX86Decoding.Decoding use user_dialect
+ from RattleX86Decoding.Encoded use Encoded, IsReadable, NamesOperand, with_limits
+ from RattleX86Decoding.Fields use
+-    Fields, HasOperand, IsValid, Operand, after_opcode, has_modrm, in_memory, in_register
++    Fields, HasOperand, IsValid, Operand, after_opcode, has_modrm, in_memory, in_register, no_modrm
+ from RattleX86Decoding.Heads use parse_head
+-from RattleX86Decoding.Proofs.Decoding use decoder_monad, feed-upTo
++from RattleX86Decoding.Proofs.Decoding use DoesNotPreempt, decoder_monad, feed-upTo
+ from RattleX86Decoding.Proofs.Lines use line_readers, read_by_table
+ from RattleX86Decoding.Proofs.Masks use mask_readers
+ from RattleX86Decoding.Proofs.Operands use operand_readers
+ from RattleX86Decoding.Proofs.Readers use
+     Includes-and_then, Includes-everywhere, Includes-provided, basic_readers, read_bind,
+-    read_strictly
++    read_orLenient, read_strictly
+ from RattleX86Decoding.Proofs.Table use composites, simple_rules, table, table_readers
+ from RattleX86Decoding.Readers use
+-    Includes, Outcome, Progress, Reader, and_then, at_immediate, at_modrm, bytes_at, done,
++    Includes, Outcome, Progress, Reader, Stage, and_then, at_immediate, at_modrm, bytes_at, done,
+     everywhere, provided, state_at, unused_fields
+-from X86.Base.Bits use Byte, ofNat
++from X86.Base.Bits use Byte, ofNat, toNat
+ from X86.Config.Choice use Choice
+-from X86.Decode.DecodeM use DecodeState, TupleType-unscaled, eqTupleType
++from X86.Config.Config use CpuModel-has
++from X86.Config.Quirk use CpuModel-hasQuirk, Quirk
++use X86.Decode.DecodeM
++from X86.Decode.DecodeM use DecodeM, DecodeState, TupleType-unscaled, eqPrefixField, eqTupleType
+ use X86.Decode.Decoder
+ from X86.Decode.Decoder use
+-    Head-isUdWithOperand, Head-setFields, decode, decodeLenient, onSomeAmd, onSomeIntel
+-from X86.Decode.Head use empty, eqMandatoryPrefix, maxLength, opcodeKey, p66
++    Head-isUdWithOperand, Head-setFields, allHold, decode, decodeLenient, firstFit, onRegister,
++    onSomeAmd, onSomeIntel, withoutBroadcast
++from X86.Decode.Head use empty, eqMandatoryPrefix, maxLength, modOf, opcodeKey, p66, regOf
++from X86.Decode.Line use Variant, WBit, WBit-holds, When, When-holds
++use X86.Decode.Parser
+ from X86.Decode.Parser use Parser
+ from X86.Init use
+-    Bool, List, [], eqBits, eqNat, false, none, some, true, !◌, if◌then◌else◌, ◌!=◌, ◌&&◌, ◌==◌, ◌≡◌
++    Bool, List, [], eqBits, eqNat, false, inl, inr, none, refl, some, true, !◌, if◌then◌else◌, ◌!=◌,
++    ◌&&◌, ◌++◌, ◌==◌, ◌||◌, ◌∷◌, ◌≡◌, ◌⊎◌
+ from X86.Proofs.Encode.Feed use Parser-feed, Parser-feed_bind, Parser-feed_unlessOmitted
+-from X86.Std.List use isEmpty, length
++from X86.Std.List use contains, filter, getD, isEmpty, length, map
++from X86.Std.Option use isSome
+ from X86.Syntax.Instr use Instr
+-from std.Path use subst
++from X86.Syntax.Operand use Length-code
++from std.Logic use ◌≢◌
++from std.Path use ap, fun_ext, subst, ◌∙◌
+ 
+ -- ## Opcodes that only some processors accept
+ 
+ abbrev is_strict_on_amd : Encoded → Bool
+-is_strict_on_amd it = opcodeKey it.fields.head != 0x0F01
++is_strict_on_amd it = ! it.fields.head.evexB && opcodeKey it.fields.head != 0x0F01
++
++abbrev is_safe_evexB : Encoded → Progress → Bool
++is_safe_evexB it progress =
++    it.fields.head.evexB
++    && (elim progress.stage [ at_modrm ↦ true | _ ↦ false ])
++    && (elim it.fields.operand [
++      | in_memory _ _ ↦ true
++      | in_register _ ↦ isEmpty it.fields.immediate_bytes
++      | _ ↦ false
++    ])
+ 
+ abbrev is_strict_on_intel : Encoded → Bool
+ is_strict_on_intel it = ! (opcodeKey it.fields.head == 0x0FAE && it.fields.head.pp == p66)
+ 
++-- `withoutBroadcast` always checks `When.register` (reading ModRM) before any variant can succeed.
++mod _ where
++  unfolding decoder_monad When-holds WBit-holds DecodeM.hasEmbeddedRounding DecodeM.lengthCode
++      DecodeM.operand64 allHold firstFit onRegister Parser.bind Parser.byte
++
++  abbrev with_modrm : DecodeState → Byte → DecodeState
++  with_modrm s m = record s { head = record s.head { modrm = some m } }
++
++  bool_ret : (b : Bool) (st : DecodeState)
++      → ◌≡◌ {A = Parser (Bool × DecodeState)}
++          ((elim b as (λ _. DecodeM Bool) [ false ↦ DecodeM.pure false | true ↦ DecodeM.pure true ]) st)
++          (Parser.ret (b, st))
++  bool_ret false _ = refl
++  bool_ret true _ = refl
++
++  if_len_ret : (b : Bool) (st : DecodeState) (f : ℕ → DecodeState → Bool)
++      → Parser.bind
++          ((if b then DecodeM.pure 2 else DecodeM.◌>>=◌ DecodeM.head (λ x. DecodeM.pure (toNat x.ll))) st)
++          (λ x. DecodeM.pure (f x.0 x.1) x.1)
++        ≡ Parser.ret (f (if b then 2 else toNat st.head.ll) st, st)
++  if_len_ret true _ _ = refl
++  if_len_ret false _ _ = refl
++
++  wbit_ret : (w : WBit) (s : DecodeState) → (b : Bool) × (WBit-holds w s ≡ Parser.ret (b, s))
++  wbit_ret WBit.wig _ = (_, refl)
++  wbit_ret WBit.w0 _ = (_, refl)
++  wbit_ret WBit.w1 _ = (_, refl)
++  wbit_ret WBit.size32 _ = (_, refl)
++  wbit_ret WBit.size64 _ = (_, refl)
++
++  when_some : (c : When) (s : DecodeState) (m : Byte)
++      → s.head.modrm ≡ some m
++      → (b : Bool) × (When-holds c s ≡ Parser.ret (b, s))
++  when_some (When.w w) s _ _ = wbit_ret w s
++  when_some (When.digit n) s m has = (regOf m == n, simp has)
++  when_some (When.modrm b) s m has = (toNat m == b, simp has)
++  when_some When.register s m has = (modOf m == 3, simp has)
++  when_some When.memory s m has = (! (modOf m == 3), simp has)
++  when_some (When.lengthIn ls) s m has =
++      elim s.head.evexB
++        as (λ eb. s.head.evexB ≡ eb → (b : Bool) × (When-holds (When.lengthIn ls) s ≡ Parser.ret (b, s))) [
++        | true ↦ λ h. (contains (map Length-code ls) (if modOf m == 3 then 2 else toNat s.head.ll),
++            simp (h, has) (if_len_ret (modOf m == 3) s (λ k _. contains (map Length-code ls) k)))
++        | false ↦ λ h. (contains (map Length-code ls) (toNat s.head.ll), simp h)
++      ] refl
++  when_some (When.hasUnless512 f) s m has =
++      elim s.head.evexB
++        as (λ eb. s.head.evexB ≡ eb → (b : Bool) × (When-holds (When.hasUnless512 f) s ≡ Parser.ret (b, s))) [
++        | true ↦ λ h. ((if modOf m == 3 then 2 else toNat s.head.ll) == 2 || CpuModel-has s.dialect.cpu f,
++            simp (h, has) (if_len_ret (modOf m == 3) s (λ k st. k == 2 || CpuModel-has st.dialect.cpu f)))
++        | false ↦ λ h. (toNat s.head.ll == 2 || CpuModel-has s.dialect.cpu f, simp h)
++      ] refl
++  when_some _ s _ _ = (_, refl)
++
++  abbrev NoneShape : When → DecodeState → Type 0
++  NoneShape c s =
++      ((b : Bool) × (When-holds c s ≡ Parser.ret (b, s)))
++      ⊎ ((f : Byte → Bool) × (When-holds c s ≡ Parser.next λ m. Parser.ret (f m, with_modrm s m)))
++
++  when_none : (c : When) (s : DecodeState)
++      → s.head.modrm ≡ none
++      → NoneShape c s
++  when_none (When.w w) s _ = inl (wbit_ret w s)
++  when_none (When.digit n) s no_m = inr (λ m. regOf m == n, simp no_m)
++  when_none (When.modrm b) s no_m = inr (λ m. toNat m == b, simp no_m)
++  when_none When.register s no_m = inr (λ m. modOf m == 3, simp no_m)
++  when_none When.memory s no_m = inr (λ m. ! (modOf m == 3), simp no_m)
++  when_none (When.lengthIn ls) s no_m =
++      elim s.head.evexB as (λ eb. s.head.evexB ≡ eb → NoneShape (When.lengthIn ls) s) [
++        | true ↦ λ h. inr (λ m. contains (map Length-code ls) (if modOf m == 3 then 2 else toNat s.head.ll),
++            simp (h, no_m) (ap Parser.next (fun_ext λ m.
++              if_len_ret (modOf m == 3) (record s { head = record s.head { evexB = true; modrm = some m } })
++                (λ k _. contains (map Length-code ls) k))))
++        | false ↦ λ h. inl (contains (map Length-code ls) (toNat s.head.ll), simp h)
++      ] refl
++  when_none (When.hasUnless512 f) s no_m =
++      elim s.head.evexB as (λ eb. s.head.evexB ≡ eb → NoneShape (When.hasUnless512 f) s) [
++        | true ↦ λ h. inr (λ m. (if modOf m == 3 then 2 else toNat s.head.ll) == 2 || CpuModel-has s.dialect.cpu f,
++            simp (h, no_m) (ap Parser.next (fun_ext λ m.
++              if_len_ret (modOf m == 3) (record s { head = record s.head { evexB = true; modrm = some m } })
++                (λ k st. k == 2 || CpuModel-has st.dialect.cpu f))))
++        | false ↦ λ h. inl (toNat s.head.ll == 2 || CpuModel-has s.dialect.cpu f, simp h)
++      ] refl
++  when_none _ s _ = inl (_, refl)
++
++  allHold_reg_some : (cs : List When) (s : DecodeState) (m : Byte)
++      → s.head.modrm ≡ some m
++      → modOf m ≢ 3
++      → allHold (cs ++ [ When.register ]) s ≡ Parser.ret (false, s)
++  allHold_reg_some [] s m has not_reg =
++      let is_false : (modOf m == 3) ≡ false = grind_qf only not_reg in
++      simp (has, is_false)
++  allHold_reg_some (c ∷ rest) s m has not_reg =
++      let (b, is_b) = when_some c s m has in
++      go b is_b (allHold_reg_some rest s m has not_reg)
++    where
++      go : (b : Bool)
++          → When-holds c s ≡ Parser.ret (b, s)
++          → allHold (rest ++ [ When.register ]) s ≡ Parser.ret (false, s)
++          → allHold (c ∷ (rest ++ [ When.register ])) s ≡ Parser.ret (false, s)
++      go true is_b ih = simp is_b ih
++      go false is_b _ = simp is_b
++
++  allHold_some : (xs : List When) (st : DecodeState) (m : Byte)
++      → st.head.modrm ≡ some m
++      → (b : Bool) × (allHold (xs ++ [ When.register ]) st ≡ Parser.ret (b, st))
++  allHold_some [] st m has = (modOf m == 3, simp has (bool_ret (modOf m == 3) st))
++  allHold_some (x ∷ xs) st m has =
++      let (b, is_b) = when_some x st m has in
++      go b is_b (allHold_some xs st m has)
++    where
++      go : (b : Bool)
++          → When-holds x st ≡ Parser.ret (b, st)
++          → (r : Bool) × (allHold (xs ++ [ When.register ]) st ≡ Parser.ret (r, st))
++          → (r : Bool) × (allHold (x ∷ (xs ++ [ When.register ])) st ≡ Parser.ret (r, st))
++      go true is_b ih = (ih.0, simp is_b ih.1)
++      go false is_b _ = (false, simp is_b)
++
++  abbrev AllHoldShape : List When → DecodeState → Type 0
++  AllHoldShape cs s =
++      (allHold (cs ++ [ When.register ]) s ≡ Parser.ret (false, s))
++      ⊎ ((f : Byte → Bool)
++          × (allHold (cs ++ [ When.register ]) s ≡ Parser.next λ m. Parser.ret (f m, with_modrm s m))
++          × ((m : Byte) → modOf m ≢ 3 → f m ≡ false))
++
++  allHold_reg_none : (cs : List When) (s : DecodeState)
++      → s.head.modrm ≡ none
++      → AllHoldShape cs s
++  allHold_reg_none [] s no_m =
++      inr (λ m. modOf m == 3,
++        simp no_m (ap Parser.next (fun_ext λ m. bool_ret (modOf m == 3) (with_modrm s m))),
++        λ m not_reg. grind_qf only not_reg)
++  allHold_reg_none (c ∷ rest) s no_m =
++      elim (when_none c s no_m) [
++        | inl (b, is_b) ↦ go_ret b is_b (allHold_reg_none rest s no_m)
++        | inr (f, is_f) ↦
++            let step : (m : Byte) → (g : Bool)
++                × ((elim (f m) as (λ _. DecodeM Bool) [
++                    | false ↦ DecodeM.pure false
++                    | true ↦ allHold (rest ++ [ When.register ])
++                  ]) (with_modrm s m) ≡ Parser.ret (g, with_modrm s m))
++                × (modOf m ≢ 3 → g ≡ false) = λ m. go_step (f m) m refl in
++            inr (λ m. (step m).0,
++              simp is_f (ap Parser.next (fun_ext λ m. (step m).1)),
++              λ m. (step m).2)
++      ]
++    where
++      go_ret : (b : Bool)
++          → When-holds c s ≡ Parser.ret (b, s)
++          → AllHoldShape rest s
++          → AllHoldShape (c ∷ rest) s
++      go_ret true is_b (inl is_f) = inl (simp is_b is_f)
++      go_ret true is_b (inr (f, is_n, mem_f)) = inr (f, simp is_b is_n, mem_f)
++      go_ret false is_b _ = inl (simp is_b)
++
++      go_step : (b : Bool) (m : Byte)
++          → b ≡ b
++          → (g : Bool)
++            × ((elim b as (λ _. DecodeM Bool) [
++                | false ↦ DecodeM.pure false
++                | true ↦ allHold (rest ++ [ When.register ])
++              ]) (with_modrm s m) ≡ Parser.ret (g, with_modrm s m))
++            × (modOf m ≢ 3 → g ≡ false)
++      go_step false _ _ = (false, refl, λ _. refl)
++      go_step true m _ =
++          let (b2, eq2) = allHold_some rest (with_modrm s m) m refl in
++          (b2, eq2, λ not_reg.
++            let is_f2 = allHold_reg_some rest (with_modrm s m) m refl not_reg in
++            cc only (eq2, is_f2))
++
++  firstFit_reg_some : (vs : List (Variant × DecodeM Instr)) (s : DecodeState) (m : Byte)
++      → s.head.modrm ≡ some m
++      → modOf m ≢ 3
++      → firstFit (map onRegister vs) s ≡ Parser.invalid
++  firstFit_reg_some [] _ _ _ _ = refl
++  firstFit_reg_some ((v, _) ∷ rest) s m has not_reg =
++      rw (allHold_reg_some v.conditions s m has not_reg) (firstFit_reg_some rest s m has not_reg)
++
++  firstFit_reg_none : (vs : List (Variant × DecodeM Instr)) (s : DecodeState)
++      → s.head.modrm ≡ none
++      → (firstFit (map onRegister vs) s ≡ Parser.invalid)
++        ⊎ ((j : Byte → Parser (Instr × DecodeState))
++            × (firstFit (map onRegister vs) s ≡ Parser.next j)
++            × ((m : Byte) → modOf m ≢ 3 → j m ≡ Parser.invalid))
++  firstFit_reg_none [] _ _ = inl refl
++  firstFit_reg_none ((v, rd) ∷ rest) s no_m =
++      elim (allHold_reg_none v.conditions s no_m) [
++        | inl is_false ↦ rw is_false (firstFit_reg_none rest s no_m)
++        | inr (f, is_next, is_false_mem) ↦
++            rw is_next (inr (_, refl, λ m not_reg.
++              rw (is_false_mem m not_reg) (firstFit_reg_some rest (with_modrm s m) m refl not_reg)))
++      ]
++
++  pub withoutBroadcast_shape : (s : DecodeState)
++      → s.head.modrm ≡ none
++      → (withoutBroadcast s ≡ Parser.invalid)
++        ⊎ ((j : Byte → Parser (Instr × DecodeState))
++            × (withoutBroadcast s ≡ Parser.next j)
++            × ((m : Byte) → modOf m ≢ 3 → j m ≡ Parser.invalid))
++  unfolding withoutBroadcast
++  withoutBroadcast_shape s no_m =
++      let h' = record s.head { evexB = false } in
++      let s' = record s { head = h'; unused = filter (λ x. x != DecodeM.evexB) s.unused } in
++      let vs = Decoder.candidates h' (getD Decoder.linesByByte (toNat s.head.opcode) []) in
++      let k = λ (x : Instr × DecodeState).
++        DecodeM.◌>>=◌ DecodeM.state
++          (λ x'. DecodeM.◌>>◌ (DecodeM.require (isSome (DecodeM.broadcastBytes x'.tuple)))
++            (DecodeM.pure x.0))
++          x.1 in
++      go (firstFit (map onRegister vs) s') k (firstFit_reg_none vs s' no_m)
++    where
++      go : (p : Parser (Instr × DecodeState))
++          (k : Instr × DecodeState → Parser (Instr × DecodeState))
++          → (p ≡ Parser.invalid)
++            ⊎ ((j : Byte → Parser (Instr × DecodeState))
++                × (p ≡ Parser.next j)
++                × ((m : Byte) → modOf m ≢ 3 → j m ≡ Parser.invalid))
++          → (Parser.bind p k ≡ Parser.invalid)
++            ⊎ ((j : Byte → Parser (Instr × DecodeState))
++                × (Parser.bind p k ≡ Parser.next j)
++                × ((m : Byte) → modOf m ≢ 3 → j m ≡ Parser.invalid))
++      go _ _ (inl is_inv) = inl (rw is_inv)
++      go _ k (inr (j, is_next, mem_inv)) =
++          rw is_next (inr (λ m. Parser.bind (j m) k, refl, λ m not_reg. rw (mem_inv m not_reg)))
++
+ mod _ (it : Encoded) (progress : Progress) (valid : IsReadable it) where
+   unfolding decoder_monad
+ 
+   pub amd_rejects : is_strict_on_amd it ≡ true → onSomeAmd (state_at it progress) ≡ Parser.invalid
+   unfolding opcodeKey onSomeAmd Decoder.withoutPrefix
+-  amd_rejects is_strict = grind_qf only (is_strict, valid.head.no_broadcast)
++  amd_rejects is_strict = grind_qf only is_strict
++
++  pub amd_does_not_preempt :
++      is_safe_evexB it progress ≡ true
++      → DoesNotPreempt (onSomeAmd (state_at it progress)) (bytes_at it progress.stage)
++  unfolding onSomeAmd Parser.accepting
++  amd_does_not_preempt is_safe =
++      let has_b : it.fields.head.evexB ≡ true = grind_qf only is_safe in
++      by_stage progress.stage is_safe has_b
++    where
++      for_parser : (p : Parser (Instr × DecodeState))
++          → (p ≡ Parser.invalid)
++            ⊎ ((j : Byte → Parser (Instr × DecodeState))
++                × (p ≡ Parser.next j)
++                × ((m : Byte) → modOf m ≢ 3 → j m ≡ Parser.invalid))
++          → (elim it.fields.operand [
++              | in_memory _ _ ↦ true
++              | in_register _ ↦ isEmpty it.fields.immediate_bytes
++              | _ ↦ false
++            ]) ≡ true
++          → DoesNotPreempt p (after_opcode it.fields)
++      for_parser p (inl is_inv) op_ok =
++          by_inv it.fields.operand op_ok
++        where
++          by_inv : (op : Operand)
++              → (elim op [
++                  | in_memory _ _ ↦ true
++                  | in_register _ ↦ isEmpty it.fields.immediate_bytes
++                  | _ ↦ false
++                ]) ≡ true
++              → DoesNotPreempt p (elim op [ no_modrm ↦ it.fields.immediate_bytes | _ ↦ it.fields.modrm ∷ it.fields.after_modrm ])
++          by_inv (in_memory _ _) _ = inl (rw is_inv)
++          by_inv (in_register _) _ = inl (rw is_inv)
++          by_inv no_modrm never = absurd (cc only never)
++      for_parser p (inr (j, is_next, mem_inv)) op_ok =
++          by_op it.fields.operand valid.operand op_ok
++        where
++          by_op : (op : Operand) → NamesOperand it op
++              → (elim op [
++                  | in_memory _ _ ↦ true
++                  | in_register _ ↦ isEmpty it.fields.immediate_bytes
++                  | _ ↦ false
++                ]) ≡ true
++              → DoesNotPreempt p (elim op [ no_modrm ↦ it.fields.immediate_bytes | _ ↦ it.fields.modrm ∷ it.fields.after_modrm ])
++          by_op (in_register _) names empty_imm =
++              let no_after : it.fields.after_modrm ≡ [] =
++                names.5 ∙ grind_qf only empty_imm in
++              rw no_after (inr (j, rw is_next, tt))
++          by_op (in_memory _ _) names _ =
++              inr (j, rw is_next,
++                elim it.fields.after_modrm as (λ bs. DoesNotPreempt (j it.fields.modrm) bs) [
++                  | [] ↦ tt
++                  | _ ∷ _ ↦ inl (rw (mem_inv it.fields.modrm names.0))
++                ])
++          by_op no_modrm _ never = absurd (cc only never)
++
++      by_stage : (st : Stage)
++          → is_safe_evexB it (record progress { stage = st }) ≡ true
++          → it.fields.head.evexB ≡ true
++          → DoesNotPreempt (onSomeAmd (state_at it (record progress { stage = st })))
++              (bytes_at it st)
++      by_stage at_modrm ok has_b =
++          let s = state_at it (record progress { stage = at_modrm }) in
++          let amd_shape : (onSomeAmd s ≡ Parser.invalid)
++              ⊎ ((j : Byte → Parser (Instr × DecodeState))
++                  × (onSomeAmd s ≡ Parser.next j)
++                  × ((m : Byte) → modOf m ≢ 3 → j m ≡ Parser.invalid)) =
++            elim (CpuModel-hasQuirk it.fields.cpu Quirk.amdEncodings)
++              as (λ is_amd. CpuModel-hasQuirk it.fields.cpu Quirk.amdEncodings ≡ is_amd
++                  → (onSomeAmd s ≡ Parser.invalid)
++                    ⊎ ((j : Byte → Parser (Instr × DecodeState))
++                        × (onSomeAmd s ≡ Parser.next j)
++                        × ((m : Byte) → modOf m ≢ 3 → j m ≡ Parser.invalid))) [
++              | false ↦ λ h. inl (unfold onSomeAmd in rw h)
++              | true ↦ λ h.
++                  let eq : onSomeAmd s ≡ withoutBroadcast s =
++                    unfold onSomeAmd in rw (h, has_b) in
++                  rw eq (withoutBroadcast_shape s refl)
++            ] refl in
++          for_parser (onSomeAmd s) amd_shape (grind_qf only ok)
++      by_stage _ never _ = absurd (grind_qf only never)
+ 
+   pub intel_rejects :
+       is_strict_on_intel it ≡ true → onSomeIntel (state_at it progress) ≡ Parser.invalid
+@@ -62,7 +387,8 @@ pub read_instruction : Reader decodeLenient
+ unfolding decodeLenient Decoder.amdChoice Decoder.checkHighRegister composites
+ read_instruction =
+     let on_amd = λ (choice : Choice).
+-      read_strictly choice onSomeAmd is_strict_on_amd amd_rejects (read_by_table table) in
++      read_orLenient choice onSomeAmd is_strict_on_amd is_safe_evexB amd_rejects
++        amd_does_not_preempt (read_by_table table) in
+     read_bind _ _
+       (read_strictly _ onSomeIntel is_strict_on_intel intel_rejects (hlevel (simple_rules, on_amd)))
+       λ _. hlevel simple_rules
+@@ -77,6 +403,7 @@ start it = record {
+     v4 = it.fields.head.v4 != 0;
+     aaa = it.fields.head.aaa != ofNat 3 0;
+     z = it.fields.head.z;
++    evexB = it.fields.head.evexB;
+   };
+ }
+ 
+diff --git a/rattle/compiler/backend/refinement/model/decoding/src/Readers.antt b/rattle/compiler/backend/refinement/model/decoding/src/Readers.antt
+index 753ab364e53eebe1a67cc299ccdef708d8b40f55..3573db77ca1c36e784c675b57f962802594aaa0c 100644
+--- a/rattle/compiler/backend/refinement/model/decoding/src/Readers.antt
++++ b/rattle/compiler/backend/refinement/model/decoding/src/Readers.antt
+@@ -58,6 +58,7 @@ pub record Unused : Type 0 where
+   pub v4 : Bool
+   pub aaa : Bool
+   pub z : Bool
++  pub evexB : Bool
+ 
+ pub record Progress : Type 0 where
+   pub stage : Stage
+@@ -71,6 +72,7 @@ unused_fields unused =
+     ++ (if unused.v4 then [ PrefixField.v4 ] else [])
+     ++ (if unused.aaa then [ PrefixField.aaa ] else [])
+     ++ (if unused.z then [ PrefixField.z ] else [])
++    ++ (if unused.evexB then [ PrefixField.evexB ] else [])
+ 
+ mod _ (it : Encoded) where
+   abbrev pub modrm_at : Stage → Operand → Option Byte
+diff --git a/rattle/compiler/backend/refinement/x86/specs/Subset.antt b/rattle/compiler/backend/refinement/x86/specs/Subset.antt
+index fabe71a33c98bbd7a8602a154c31b9135315dbce..79bc11fbfec584ab0ea514470e944c0365268677 100644
+--- a/rattle/compiler/backend/refinement/x86/specs/Subset.antt
++++ b/rattle/compiler/backend/refinement/x86/specs/Subset.antt
+@@ -14,6 +14,7 @@ from X86.Config.Feature use
+     avx512vpopcntdq
+ from X86.Insn.ExecUnit use ExecUnit, Instr-unit
+ from X86.Syntax.General use FarInstr, Sign, StackInstr
++from X86.State.Mxcsr use RoundMode
+ from X86.Syntax.Instr use Instr
+ from X86.Syntax.LaneSize use IeeePrecision-precision
+ from X86.Syntax.Operand use
+@@ -156,8 +157,20 @@ are_floats _ Length.v512 (FloatSource.reg Rounding.mxcsr _) = true
+ are_floats _ Length.v512 (FloatSource.mem _) = true
+ are_floats _ _ _ = false
+ 
++abbrev pub are_paired_floats : Precision → Length → Masking → FloatSource → Bool
++are_paired_floats Precision.half _ _ _ = false
++are_paired_floats Precision.bfloat16 _ _ _ = false
++are_paired_floats _ Length.v512 Masking.none (FloatSource.reg Rounding.mxcsr _) = true
++are_paired_floats _ Length.v512 Masking.none (FloatSource.reg Rounding.sae _) = true
++are_paired_floats _ Length.v512 Masking.none (FloatSource.reg (Rounding.static RoundMode.nearest) _) =
++    true
++are_paired_floats _ Length.v512 Masking.none (FloatSource.mem _) = true
++are_paired_floats _ Length.v512 Masking.none (FloatSource.broadcast _) = true
++are_paired_floats _ Length.v512 _ (FloatSource.reg Rounding.mxcsr _) = true
++are_paired_floats _ _ _ _ = false
++
+ abbrev pub is_float_pair : Precision → Packed FloatSource → Bool
+-is_float_pair p (Packed.evex length Masking.none _ _ last) = are_floats p length last
++is_float_pair p (Packed.evex length masking _ _ last) = are_paired_floats p length masking last
+ is_float_pair _ _ = false
+ 
+ abbrev pub is_float_single : Precision → Unary FloatSource → Bool
+diff --git a/rattle/logic/assembly/src/Bytes.antt b/rattle/logic/assembly/src/Bytes.antt
+index d0ffa995c58132bc778647f49e219c9458654842..02efc4e5bb3472965a44892f196c4289e4d29eb1 100644
+--- a/rattle/logic/assembly/src/Bytes.antt
++++ b/rattle/logic/assembly/src/Bytes.antt
+@@ -99,6 +99,12 @@ pub data Form : Type 0 where
+       Prefix
+       → (is_wide : Bool) (opcode register second mask : ℕ) → Place
+       → (constant : List ℕ) → Form
++  -- EVEX with the broadcast/rounding bit set: embedded broadcast from memory (`length = 2`),
++  -- or static rounding / SAE on a register operand (`length` = 0..3).
++  evex_b :
++      Prefix
++      → (is_wide : Bool) (opcode register second mask length : ℕ) → Place
++      → (constant : List ℕ) → Form
+   load_constant : (is_wide : Bool) (register : ℕ) (constant : List ℕ) → Form
+   exactly : List ℕ → Form
+ 
+@@ -139,6 +145,12 @@ bytes_of (evex prefix is_wide opcode r second mask place constant) =
+       mask / 8 * 128 + 64 + (1 - second / 16) * 8 + mask % 8, opcode % 256 ]
+     ++ far_operand_bytes r place
+     ++ constant
++bytes_of (evex_b prefix is_wide opcode r second mask ll place constant) =
++    [ 0x62, (7 - far_extensions r place) * 32 + (1 - r / 16) * 16 + opcode / 256,
++      bit is_wide * 128 + (15 - second % 16) * 8 + 4 + prefix_code prefix,
++      mask / 8 * 128 + ll * 32 + 16 + (1 - second / 16) * 8 + mask % 8, opcode % 256 ]
++    ++ far_operand_bytes r place
++    ++ constant
+ bytes_of (load_constant is_wide r constant) =
+     rex_bytes false (bit is_wide * 8 + r / 8) ++ (0xb8 + r % 8) ∷ constant
+ bytes_of (exactly all) = all
+diff --git a/rattle/logic/assembly/src/Forms.antt b/rattle/logic/assembly/src/Forms.antt
+index 3471086056aadfd0b5416f07b37745a59397af38..787e740f66af81e16a4f912f3138aca01408f05f 100644
+--- a/rattle/logic/assembly/src/Forms.antt
++++ b/rattle/logic/assembly/src/Forms.antt
+@@ -5,7 +5,7 @@
+ 
+ from Prim.Native.Nat use min, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌^◌
+ from RattleAssembly.Bytes use
+-    Form, Place, Prefix, bit, direct, evex, exactly, fits, indirect, legacy, load_constant,
++    Form, Place, Prefix, bit, direct, evex, evex_b, exactly, fits, indirect, legacy, load_constant,
+     low_bytes, no_prefix, prefix_66, prefix_f2, prefix_f3, rex_bytes, vex
+ use RattleAssembly.Floats as F
+ from RattleAssembly.Operands use
+@@ -574,6 +574,17 @@ wide_form (W.shift_lanes o size to from count) =
+     evex prefix_66 (is_64 size) (wide_shift_opcode o size) (lane_shift_code o) to 0 (direct from)
+       [ count ]
+ wide_form (W.floats o w to a b) = wide_floats o w to a b
++wide_form (W.floats_masked o w to a mask zeroing from) =
++    evex (float_prefix o (packed_prefix w)) (is_wide w) (float_opcode o) to a
++      (mask + cond zeroing 8 0) (direct from) (float_constant o)
++wide_form (W.floats_broadcast o w to a from) =
++    evex_b (float_prefix o (packed_prefix w)) (is_wide w) (float_opcode o) to a 0 2 (indirect from)
++      (float_constant o)
++wide_form (W.floats_sae o w to a from) =
++    evex_b (float_prefix o (packed_prefix w)) (is_wide w) (float_opcode o) to a 0 0 (direct from)
++      (float_constant o)
++wide_form (W.blend_floats w to mask if_clear if_set) =
++    evex prefix_66 (is_wide w) 0x265 to if_clear mask (direct if_set) []
+ wide_form (W.of_floats o w to from) =
+     evex (unary_opcode o w).0 (is_64 (F.size_taken o w)) (unary_opcode o w).1 to 0 0
+       (source_place from) (unary_constant o)
+@@ -637,6 +648,14 @@ wide_exists (W.blocks o to a b) = moves_blocks o && are_far to a b
+ wide_exists (W.shift_lanes _ size to from count) =
+     ltb 8 (bits size) && is_far to && is_far from && ltb count (bits size)
+ wide_exists (W.floats o _ to a b) = not (is_test o) && are_far to a b
++wide_exists (W.floats_masked o _ to a mask _ from) =
++    not (is_test o) && is_far to && is_far a && ltb 0 mask && is_mask mask && is_far from
++wide_exists (W.floats_broadcast o _ to a from) =
++    not (is_test o) && is_far to && is_far a && is_address from
++wide_exists (W.floats_sae o _ to a from) =
++    not (is_test o) && is_far to && is_far a && is_far from
++wide_exists (W.blend_floats _ to mask if_clear if_set) =
++    is_far to && ltb 0 mask && is_mask mask && is_far if_clear && is_far if_set
+ wide_exists (W.of_floats o _ to from) = has_unary_form o && is_far to && is_far_source from
+ wide_exists (W.shuffle to from order) = is_far to && is_far from && ltb order 256
+ wide_exists (W.add_byte_products to a b) = are_far to a b
+diff --git a/rattle/logic/assembly/src/Mnemonics/Avx512.antt b/rattle/logic/assembly/src/Mnemonics/Avx512.antt
+index ce2a2fc3b8317cb4f91c541deb43807b418f7424..955165655d70d61dc400a66e434ca70f3fd56883 100644
+--- a/rattle/logic/assembly/src/Mnemonics/Avx512.antt
++++ b/rattle/logic/assembly/src/Mnemonics/Avx512.antt
+@@ -4,16 +4,18 @@
+ -- Instructions that only AVX-512 has. A mask in braces is written as the second operand.
+ 
+ from Prim.Native.Nat use ℕ
++use RattleAssembly.Floats as F
+ from RattleAssembly.Machine use Instruction
+ from RattleAssembly.Mnemonics.Places use
+-    Place, Three, Two, all_of, as_general, as_mask, as_source, as_vector, between, if_same, mask,
+-    memory, refused, to_mask, vector
++    Place, Three, Two, all_of, as_address, as_general, as_mask, as_source, as_vector, between,
++    if_same, mask, memory, refused, to_mask, vector
+ use RattleAssembly.Notation as N
++from RattleAssembly.Operands use Width, size_of, width32, width64
+ from RattleAssembly.State use Size, size16, size32, size64, size8
+ from RattleAssembly.Vector use Source, bits128, bits256, bits512
+ use RattleAssembly.WideNotation as W
+ from native.Bool use eqb
+-from std.Bool use cond
++from std.Bool use Bool, cond, false, true
+ from std.Option use none
+ 
+ abbrev two : (ℕ → Source → Instruction) → Two
+@@ -342,3 +344,317 @@ vpcmpnleud = to_mask (W.vpcmpu W.after size32)
+ 
+ abbrev pub vpcmpnleuq : Three
+ vpcmpnleuq = to_mask (W.vpcmpu W.after size64)
++
++-- ## EVEX float opmask, embedded broadcast, and static rounding / SAE
++
++abbrev masked_float : F.OnFloats → Width → Bool → Place → Three
++masked_float o w z to by a b =
++    as_vector bits512 to λ x. as_mask by λ k.
++      between bits512 bits512 (W.on_floats_masked o w x k z) a b
++
++abbrev bcast_float : F.OnFloats → Width → Three
++bcast_float o w to a from =
++    as_address (size_of w) from λ addr.
++      between bits512 bits512 (λ x y. W.on_floats_bcast o w x y addr) to a
++
++abbrev sae_float : F.OnFloats → Width → Three
++sae_float o w to a b =
++    as_vector bits512 to λ x. between bits512 bits512 (W.on_floats_sae o w x) a b
++
++abbrev blend_float : Width → Place → Three
++blend_float w to by a b =
++    as_vector bits512 to λ x. as_mask by λ k. between bits512 bits512 (W.vblendm w x k) a b
++
++abbrev pub vblendmps : Place → Three
++vblendmps = blend_float width32
++
++abbrev pub vblendmpd : Place → Three
++vblendmpd = blend_float width64
++
++abbrev pub vaddps_k : Place → Three
++vaddps_k = masked_float F.sum width32 false
++
++abbrev pub vaddps_kz : Place → Three
++vaddps_kz = masked_float F.sum width32 true
++
++abbrev pub vaddpd_k : Place → Three
++vaddpd_k = masked_float F.sum width64 false
++
++abbrev pub vaddpd_kz : Place → Three
++vaddpd_kz = masked_float F.sum width64 true
++
++abbrev pub vsubps_k : Place → Three
++vsubps_k = masked_float F.difference width32 false
++
++abbrev pub vsubps_kz : Place → Three
++vsubps_kz = masked_float F.difference width32 true
++
++abbrev pub vsubpd_k : Place → Three
++vsubpd_k = masked_float F.difference width64 false
++
++abbrev pub vsubpd_kz : Place → Three
++vsubpd_kz = masked_float F.difference width64 true
++
++abbrev pub vmulps_k : Place → Three
++vmulps_k = masked_float F.product width32 false
++
++abbrev pub vmulps_kz : Place → Three
++vmulps_kz = masked_float F.product width32 true
++
++abbrev pub vmulpd_k : Place → Three
++vmulpd_k = masked_float F.product width64 false
++
++abbrev pub vmulpd_kz : Place → Three
++vmulpd_kz = masked_float F.product width64 true
++
++abbrev pub vdivps_k : Place → Three
++vdivps_k = masked_float F.quotient width32 false
++
++abbrev pub vdivps_kz : Place → Three
++vdivps_kz = masked_float F.quotient width32 true
++
++abbrev pub vdivpd_k : Place → Three
++vdivpd_k = masked_float F.quotient width64 false
++
++abbrev pub vdivpd_kz : Place → Three
++vdivpd_kz = masked_float F.quotient width64 true
++
++abbrev pub vminps_k : Place → Three
++vminps_k = masked_float F.least width32 false
++
++abbrev pub vminps_kz : Place → Three
++vminps_kz = masked_float F.least width32 true
++
++abbrev pub vminpd_k : Place → Three
++vminpd_k = masked_float F.least width64 false
++
++abbrev pub vminpd_kz : Place → Three
++vminpd_kz = masked_float F.least width64 true
++
++abbrev pub vmaxps_k : Place → Three
++vmaxps_k = masked_float F.greatest width32 false
++
++abbrev pub vmaxps_kz : Place → Three
++vmaxps_kz = masked_float F.greatest width32 true
++
++abbrev pub vmaxpd_k : Place → Three
++vmaxpd_k = masked_float F.greatest width64 false
++
++abbrev pub vmaxpd_kz : Place → Three
++vmaxpd_kz = masked_float F.greatest width64 true
++
++abbrev pub vfmadd132ps_k : Place → Three
++vfmadd132ps_k = masked_float (F.fused false false F.roles132) width32 false
++
++abbrev pub vfmadd132ps_kz : Place → Three
++vfmadd132ps_kz = masked_float (F.fused false false F.roles132) width32 true
++
++abbrev pub vfmadd132pd_k : Place → Three
++vfmadd132pd_k = masked_float (F.fused false false F.roles132) width64 false
++
++abbrev pub vfmadd132pd_kz : Place → Three
++vfmadd132pd_kz = masked_float (F.fused false false F.roles132) width64 true
++
++abbrev pub vfmadd213ps_k : Place → Three
++vfmadd213ps_k = masked_float (F.fused false false F.roles213) width32 false
++
++abbrev pub vfmadd213ps_kz : Place → Three
++vfmadd213ps_kz = masked_float (F.fused false false F.roles213) width32 true
++
++abbrev pub vfmadd213pd_k : Place → Three
++vfmadd213pd_k = masked_float (F.fused false false F.roles213) width64 false
++
++abbrev pub vfmadd213pd_kz : Place → Three
++vfmadd213pd_kz = masked_float (F.fused false false F.roles213) width64 true
++
++abbrev pub vfmadd231ps_k : Place → Three
++vfmadd231ps_k = masked_float (F.fused false false F.roles231) width32 false
++
++abbrev pub vfmadd231ps_kz : Place → Three
++vfmadd231ps_kz = masked_float (F.fused false false F.roles231) width32 true
++
++abbrev pub vfmadd231pd_k : Place → Three
++vfmadd231pd_k = masked_float (F.fused false false F.roles231) width64 false
++
++abbrev pub vfmadd231pd_kz : Place → Three
++vfmadd231pd_kz = masked_float (F.fused false false F.roles231) width64 true
++
++abbrev pub vfmsub231ps_k : Place → Three
++vfmsub231ps_k = masked_float (F.fused false true F.roles231) width32 false
++
++abbrev pub vfmsub231ps_kz : Place → Three
++vfmsub231ps_kz = masked_float (F.fused false true F.roles231) width32 true
++
++abbrev pub vfmsub231pd_k : Place → Three
++vfmsub231pd_k = masked_float (F.fused false true F.roles231) width64 false
++
++abbrev pub vfmsub231pd_kz : Place → Three
++vfmsub231pd_kz = masked_float (F.fused false true F.roles231) width64 true
++
++abbrev pub vfnmadd231ps_k : Place → Three
++vfnmadd231ps_k = masked_float (F.fused true false F.roles231) width32 false
++
++abbrev pub vfnmadd231ps_kz : Place → Three
++vfnmadd231ps_kz = masked_float (F.fused true false F.roles231) width32 true
++
++abbrev pub vfnmadd231pd_k : Place → Three
++vfnmadd231pd_k = masked_float (F.fused true false F.roles231) width64 false
++
++abbrev pub vfnmadd231pd_kz : Place → Three
++vfnmadd231pd_kz = masked_float (F.fused true false F.roles231) width64 true
++
++abbrev pub vfnmsub231ps_k : Place → Three
++vfnmsub231ps_k = masked_float (F.fused true true F.roles231) width32 false
++
++abbrev pub vfnmsub231ps_kz : Place → Three
++vfnmsub231ps_kz = masked_float (F.fused true true F.roles231) width32 true
++
++abbrev pub vfnmsub231pd_k : Place → Three
++vfnmsub231pd_k = masked_float (F.fused true true F.roles231) width64 false
++
++abbrev pub vfnmsub231pd_kz : Place → Three
++vfnmsub231pd_kz = masked_float (F.fused true true F.roles231) width64 true
++
++abbrev pub vaddps_bcast : Three
++vaddps_bcast = bcast_float F.sum width32
++
++abbrev pub vaddpd_bcast : Three
++vaddpd_bcast = bcast_float F.sum width64
++
++abbrev pub vsubps_bcast : Three
++vsubps_bcast = bcast_float F.difference width32
++
++abbrev pub vsubpd_bcast : Three
++vsubpd_bcast = bcast_float F.difference width64
++
++abbrev pub vmulps_bcast : Three
++vmulps_bcast = bcast_float F.product width32
++
++abbrev pub vmulpd_bcast : Three
++vmulpd_bcast = bcast_float F.product width64
++
++abbrev pub vdivps_bcast : Three
++vdivps_bcast = bcast_float F.quotient width32
++
++abbrev pub vdivpd_bcast : Three
++vdivpd_bcast = bcast_float F.quotient width64
++
++abbrev pub vminps_bcast : Three
++vminps_bcast = bcast_float F.least width32
++
++abbrev pub vminpd_bcast : Three
++vminpd_bcast = bcast_float F.least width64
++
++abbrev pub vmaxps_bcast : Three
++vmaxps_bcast = bcast_float F.greatest width32
++
++abbrev pub vmaxpd_bcast : Three
++vmaxpd_bcast = bcast_float F.greatest width64
++
++abbrev pub vfmadd132ps_bcast : Three
++vfmadd132ps_bcast = bcast_float (F.fused false false F.roles132) width32
++
++abbrev pub vfmadd132pd_bcast : Three
++vfmadd132pd_bcast = bcast_float (F.fused false false F.roles132) width64
++
++abbrev pub vfmadd213ps_bcast : Three
++vfmadd213ps_bcast = bcast_float (F.fused false false F.roles213) width32
++
++abbrev pub vfmadd213pd_bcast : Three
++vfmadd213pd_bcast = bcast_float (F.fused false false F.roles213) width64
++
++abbrev pub vfmadd231ps_bcast : Three
++vfmadd231ps_bcast = bcast_float (F.fused false false F.roles231) width32
++
++abbrev pub vfmadd231pd_bcast : Three
++vfmadd231pd_bcast = bcast_float (F.fused false false F.roles231) width64
++
++abbrev pub vfmsub231ps_bcast : Three
++vfmsub231ps_bcast = bcast_float (F.fused false true F.roles231) width32
++
++abbrev pub vfmsub231pd_bcast : Three
++vfmsub231pd_bcast = bcast_float (F.fused false true F.roles231) width64
++
++abbrev pub vfnmadd231ps_bcast : Three
++vfnmadd231ps_bcast = bcast_float (F.fused true false F.roles231) width32
++
++abbrev pub vfnmadd231pd_bcast : Three
++vfnmadd231pd_bcast = bcast_float (F.fused true false F.roles231) width64
++
++abbrev pub vfnmsub231ps_bcast : Three
++vfnmsub231ps_bcast = bcast_float (F.fused true true F.roles231) width32
++
++abbrev pub vfnmsub231pd_bcast : Three
++vfnmsub231pd_bcast = bcast_float (F.fused true true F.roles231) width64
++
++abbrev pub vaddps_rn_sae : Three
++vaddps_rn_sae = sae_float F.sum width32
++
++abbrev pub vaddpd_rn_sae : Three
++vaddpd_rn_sae = sae_float F.sum width64
++
++abbrev pub vsubps_rn_sae : Three
++vsubps_rn_sae = sae_float F.difference width32
++
++abbrev pub vsubpd_rn_sae : Three
++vsubpd_rn_sae = sae_float F.difference width64
++
++abbrev pub vmulps_rn_sae : Three
++vmulps_rn_sae = sae_float F.product width32
++
++abbrev pub vmulpd_rn_sae : Three
++vmulpd_rn_sae = sae_float F.product width64
++
++abbrev pub vdivps_rn_sae : Three
++vdivps_rn_sae = sae_float F.quotient width32
++
++abbrev pub vdivpd_rn_sae : Three
++vdivpd_rn_sae = sae_float F.quotient width64
++
++abbrev pub vfmadd132ps_rn_sae : Three
++vfmadd132ps_rn_sae = sae_float (F.fused false false F.roles132) width32
++
++abbrev pub vfmadd132pd_rn_sae : Three
++vfmadd132pd_rn_sae = sae_float (F.fused false false F.roles132) width64
++
++abbrev pub vfmadd213ps_rn_sae : Three
++vfmadd213ps_rn_sae = sae_float (F.fused false false F.roles213) width32
++
++abbrev pub vfmadd213pd_rn_sae : Three
++vfmadd213pd_rn_sae = sae_float (F.fused false false F.roles213) width64
++
++abbrev pub vfmadd231ps_rn_sae : Three
++vfmadd231ps_rn_sae = sae_float (F.fused false false F.roles231) width32
++
++abbrev pub vfmadd231pd_rn_sae : Three
++vfmadd231pd_rn_sae = sae_float (F.fused false false F.roles231) width64
++
++abbrev pub vfmsub231ps_rn_sae : Three
++vfmsub231ps_rn_sae = sae_float (F.fused false true F.roles231) width32
++
++abbrev pub vfmsub231pd_rn_sae : Three
++vfmsub231pd_rn_sae = sae_float (F.fused false true F.roles231) width64
++
++abbrev pub vfnmadd231ps_rn_sae : Three
++vfnmadd231ps_rn_sae = sae_float (F.fused true false F.roles231) width32
++
++abbrev pub vfnmadd231pd_rn_sae : Three
++vfnmadd231pd_rn_sae = sae_float (F.fused true false F.roles231) width64
++
++abbrev pub vfnmsub231ps_rn_sae : Three
++vfnmsub231ps_rn_sae = sae_float (F.fused true true F.roles231) width32
++
++abbrev pub vfnmsub231pd_rn_sae : Three
++vfnmsub231pd_rn_sae = sae_float (F.fused true true F.roles231) width64
++
++abbrev pub vminps_sae : Three
++vminps_sae = sae_float F.least width32
++
++abbrev pub vminpd_sae : Three
++vminpd_sae = sae_float F.least width64
++
++abbrev pub vmaxps_sae : Three
++vmaxps_sae = sae_float F.greatest width32
++
++abbrev pub vmaxpd_sae : Three
++vmaxpd_sae = sae_float F.greatest width64
+diff --git a/rattle/logic/assembly/src/Wide.antt b/rattle/logic/assembly/src/Wide.antt
+index 378f4758525ef1c531cafc46531318575503e21a..36f9ef827dfd5afe7fc8facd4dc690e1f0ae0640 100644
+--- a/rattle/logic/assembly/src/Wide.antt
++++ b/rattle/logic/assembly/src/Wide.antt
+@@ -77,6 +77,10 @@ pub data Wide : Type 0 where
+   blocks : V.InBlocks → (to a : ℕ) → Source → Wide
+   shift_lanes : Shift → Size → (to from count : ℕ) → Wide
+   floats : F.OnFloats → Width → (to a : ℕ) → Source → Wide
++  floats_masked : F.OnFloats → Width → (to a mask : ℕ) (zeroing : Bool) (from : ℕ) → Wide
++  floats_broadcast : F.OnFloats → Width → (to a : ℕ) → Address → Wide
++  floats_sae : F.OnFloats → Width → (to a from : ℕ) → Wide
++  blend_floats : Width → (to mask if_clear if_set : ℕ) → Wide
+   of_floats : F.OfFloat → Width → (to : ℕ) → Source → Wide
+   shuffle : (to from order : ℕ) → Wide
+   -- It adds to the destination's lanes of 32 bits.
+@@ -128,6 +132,25 @@ wide_step (blocks o to a from) s = V.vector_step (V.blocks o bits512 to a from)
+ wide_step (shift_lanes o size to from count) s =
+     V.vector_step (V.shift_lanes o size bits512 to from count) s
+ wide_step (floats o w to a from) s = V.vector_step (V.floats o w bits512 to a from) s
++wide_step (floats_masked o w to a mask zeroing from) s =
++    let size = size_of w in
++    fill to s size λ k.
++      cond (has_bit (s.mask mask) k)
++        (F.on_floats o w (lane size k (s.vector to)) (lane size k (s.vector a))
++          (lane size k (s.vector from)))
++        (cond zeroing 0 (lane size k (s.vector to)))
++wide_step (floats_broadcast o w to a from) s =
++    let size = size_of w in
++    load (effective from s) (bytes size) λ b.
++      fill to s size λ k.
++        F.on_floats o w (lane size k (s.vector to)) (lane size k (s.vector a)) b
++wide_step (floats_sae o w to a from) s =
++    V.vector_step (V.floats o w bits512 to a (V.vreg from)) s
++wide_step (blend_floats w to mask if_clear if_set) s =
++    let size = size_of w in
++    fill to s size λ k.
++      cond (has_bit (s.mask mask) k) (lane size k (s.vector if_set))
++        (lane size k (s.vector if_clear))
+ wide_step (of_floats o w to from) s = V.vector_step (V.of_floats o w bits512 to from) s
+ wide_step (shuffle to from order) s = V.vector_step (V.shuffle bits512 to from order) s
+ wide_step (add_byte_products to a from) s = fetch 64 from s λ b.
+diff --git a/rattle/logic/assembly/src/WideNotation.antt b/rattle/logic/assembly/src/WideNotation.antt
+index 9d4fd81e51281ba21276637201bff97f2cfe6803..fbe298d70c6391f46b37f7c83100bf1714d2ef76 100644
+--- a/rattle/logic/assembly/src/WideNotation.antt
++++ b/rattle/logic/assembly/src/WideNotation.antt
+@@ -4,6 +4,7 @@
+ -- Mnemonics for AVX-512, on 512 bits. A mask register is its number.
+ 
+ from Prim.Native.Nat use ℕ
++use RattleAssembly.Floats as F
+ from RattleAssembly.Floats use Test
+ from RattleAssembly.Machine use Instruction, perform
+ from RattleAssembly.Notation use Three
+@@ -14,7 +15,7 @@ from RattleAssembly.State use Register, Size, size32
+ use RattleAssembly.Vector as V
+ use RattleAssembly.Wide as W
+ pub from RattleAssembly.Wide use after, before, different, not_after, not_before, same
+-from std.Bool use false, true
++from std.Bool use Bool, false, true
+ 
+ abbrev on_wide : W.Wide → Instruction
+ on_wide it = perform (Operation.wide it)
+@@ -120,6 +121,18 @@ vpmovm2 size to mask = on_wide (W.spread size to mask)
+ abbrev pub vpblendm : Size → (to mask if_clear if_set : ℕ) → Instruction
+ vpblendm size to mask if_clear if_set = on_wide (W.blend size to mask if_clear if_set)
+ 
++abbrev pub vblendm : Width → (to mask if_clear if_set : ℕ) → Instruction
++vblendm w to mask if_clear if_set = on_wide (W.blend_floats w to mask if_clear if_set)
++
++abbrev pub on_floats_masked : F.OnFloats → Width → (to mask : ℕ) (zeroing : Bool) (a b : ℕ) → Instruction
++on_floats_masked o w to mask zeroing a b = on_wide (W.floats_masked o w to a mask zeroing b)
++
++abbrev pub on_floats_bcast : F.OnFloats → Width → (to a : ℕ) → Address → Instruction
++on_floats_bcast o w to a from = on_wide (W.floats_broadcast o w to a from)
++
++abbrev pub on_floats_sae : F.OnFloats → Width → (to a b : ℕ) → Instruction
++on_floats_sae o w to a b = on_wide (W.floats_sae o w to a b)
++
+ -- It clears the lanes that are left over.
+ abbrev pub vpcompress : Size → (to mask from : ℕ) → Instruction
+ vpcompress size to mask from = on_wide (W.compress size to mask from)
+diff --git a/rattle/logic/assembly/tests/src/Mnemonics.antt b/rattle/logic/assembly/tests/src/Mnemonics.antt
+index f3daaaa667c5bfcecd9fe23dabca5ebebef6c4a3..4b3e650102d92af38a5e3939e7e5644395ea8c8f 100644
+--- a/rattle/logic/assembly/tests/src/Mnemonics.antt
++++ b/rattle/logic/assembly/tests/src/Mnemonics.antt
+@@ -52,3 +52,36 @@ needs_a_mask = refl
+ 
+ needs_avx512 : assemble false [ M.vminps M.zmm2 M.zmm0 M.zmm1 ] ≡ none
+ needs_avx512 = refl
++
++masked_mul_pd :
++    assemble true [ M.vmulpd_k M.zmm1 M.k1 M.zmm0 M.zmm3 ]
++    ≡ some [ 0x62, 0xf1, 0xfd, 0x49, 0x59, 0xcb ]
++masked_mul_pd = refl
++
++zero_masked_mul_pd :
++    assemble true [ M.vmulpd_kz M.zmm1 M.k1 M.zmm0 M.zmm3 ]
++    ≡ some [ 0x62, 0xf1, 0xfd, 0xc9, 0x59, 0xcb ]
++zero_masked_mul_pd = refl
++
++masked_needs_nonzero_mask : assemble true [ M.vmulpd_k M.zmm1 M.k0 M.zmm0 M.zmm3 ] ≡ none
++masked_needs_nonzero_mask = refl
++
++bcast_mul_pd :
++    assemble true [ M.vmulpd_bcast M.zmm0 M.zmm0 (M.at M.rdx 0) ]
++    ≡ some [ 0x62, 0xf1, 0xfd, 0x58, 0x59, 0x02 ]
++bcast_mul_pd = refl
++
++rn_sae_mul_pd :
++    assemble true [ M.vmulpd_rn_sae M.zmm0 M.zmm1 M.zmm2 ]
++    ≡ some [ 0x62, 0xf1, 0xf5, 0x18, 0x59, 0xc2 ]
++rn_sae_mul_pd = refl
++
++sae_min_pd :
++    assemble true [ M.vminpd_sae M.zmm0 M.zmm1 M.zmm2 ]
++    ≡ some [ 0x62, 0xf1, 0xf5, 0x18, 0x5d, 0xc2 ]
++sae_min_pd = refl
++
++blend_pd :
++    assemble true [ M.vblendmpd M.zmm1 M.k1 M.zmm0 M.zmm3 ]
++    ≡ some [ 0x62, 0xf2, 0xfd, 0x49, 0x65, 0xcb ]
++blend_pd = refl

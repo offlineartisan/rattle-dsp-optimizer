@@ -1,0 +1,418 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use ℕ, ◌<◌
+from Rattle.core.specs.Lemmas.Auto use auto
+from Rattle.core.specs.Lemmas.Numbers.Simd use lanes
+use Rattle.dsp_core.crate.needs
+from Rattle.dsp_core.specs.Lanes use lane_f32
+from Rattle.dsp_core.specs.Lemmas.BiquadLanes use
+    biquad_df1_f32_lane, biquad_df1_f64_lane, biquad_df2t_f32_lane, biquad_df2t_f64_lane,
+    biquad_df2t_ma_f32_lane, biquad_df2t_ma_f64_lane
+from Rattle.dsp_core.specs.Lemmas.Canon use
+    add-canon-l, add-canon-r, canon, div-canon-l, div-canon-r, fma-canon-c, mul-canon-l,
+    mul-canon-r, sqrt-canon, sub-canon-l, sub-canon-r
+from Rattle.dsp_core.specs.Lemmas.ComplexLanes use
+    cmul64_simd_lane, cmul_dot_fma_lane, cmul_fma64_lane, cmul_fma_lane, cmul_fnmadd64_lane,
+    cmul_fnmadd_lane, cmul_simd_lane, conj_cmul64_simd_lane, conj_cmul_fma64_lane,
+    conj_cmul_fma_lane, conj_cmul_simd_lane
+from Rattle.dsp_core.specs.Lemmas.SimdLanes use simd_add_rc, simd_fma, simd_mul, simd_sqrt
+from Rattle.dsp_core.specs.Lemmas.SimdLanes64 use simd_add64_rc, simd_mul64
+from RattleIeee.Float use binary32, binary64
+from RattleSep.Proofs.Floats use rounded_same
+
+pub ruleset default_tactic = (auto, lanes, canon)
+
+pub add32-returns {𝓁} : needs.add32-returns-goal {𝓁}
+add32-returns known =
+    grind_qf (rounded_same binary32 known.args.a known.ranges.a.0,
+              rounded_same binary32 known.args.b known.ranges.b.0,
+              add-canon-l binary32 known.args.a known.args.b,
+              add-canon-r binary32 known.args.a known.args.b)
+
+pub sub32-returns {𝓁} : needs.sub32-returns-goal {𝓁}
+sub32-returns known =
+    grind_qf (rounded_same binary32 known.args.a known.ranges.a.0,
+              rounded_same binary32 known.args.b known.ranges.b.0,
+              sub-canon-l binary32 known.args.a known.args.b,
+              sub-canon-r binary32 known.args.a known.args.b)
+
+pub mul32-returns {𝓁} : needs.mul32-returns-goal {𝓁}
+mul32-returns known =
+    grind_qf (rounded_same binary32 known.args.a known.ranges.a.0,
+              rounded_same binary32 known.args.b known.ranges.b.0,
+              mul-canon-l binary32 known.args.a known.args.b,
+              mul-canon-r binary32 known.args.a known.args.b)
+
+pub div32-returns {𝓁} : needs.div32-returns-goal {𝓁}
+div32-returns known =
+    grind_qf (rounded_same binary32 known.args.a known.ranges.a.0,
+              rounded_same binary32 known.args.b known.ranges.b.0,
+              div-canon-l binary32 known.args.a known.args.b,
+              div-canon-r binary32 known.args.a known.args.b)
+
+pub add64-returns {𝓁} : needs.add64-returns-goal {𝓁}
+add64-returns known =
+    grind_qf (rounded_same binary64 known.args.a known.ranges.a.0,
+              rounded_same binary64 known.args.b known.ranges.b.0,
+              add-canon-l binary64 known.args.a known.args.b,
+              add-canon-r binary64 known.args.a known.args.b)
+
+pub sub64-returns {𝓁} : needs.sub64-returns-goal {𝓁}
+sub64-returns known =
+    grind_qf (rounded_same binary64 known.args.a known.ranges.a.0,
+              rounded_same binary64 known.args.b known.ranges.b.0,
+              sub-canon-l binary64 known.args.a known.args.b,
+              sub-canon-r binary64 known.args.a known.args.b)
+
+pub mul64-returns {𝓁} : needs.mul64-returns-goal {𝓁}
+mul64-returns known =
+    grind_qf (rounded_same binary64 known.args.a known.ranges.a.0,
+              rounded_same binary64 known.args.b known.ranges.b.0,
+              mul-canon-l binary64 known.args.a known.args.b,
+              mul-canon-r binary64 known.args.a known.args.b)
+
+pub div64-returns {𝓁} : needs.div64-returns-goal {𝓁}
+div64-returns known =
+    grind_qf (rounded_same binary64 known.args.a known.ranges.a.0,
+              rounded_same binary64 known.args.b known.ranges.b.0,
+              div-canon-l binary64 known.args.a known.args.b,
+              div-canon-r binary64 known.args.a known.args.b)
+
+pub cmul_f32x8-returns {𝓁} : needs.cmul_f32x8-returns-goal {𝓁}
+cmul_f32x8-returns known l lt =
+    cmul_simd_lane 8
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.mul.result known.mul-2.result known.sub.result
+      known.mul-3.result known.mul-4.result known.add.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.mul.range-length known.mul-2.range-length known.mul-3.range-length known.mul-4.range-length
+      known.mul.ensures.value known.mul-2.ensures.value known.sub.ensures.value
+      known.mul-3.ensures.value known.mul-4.ensures.value known.add.ensures.value
+
+pub cmul_f32x4-returns {𝓁} : needs.cmul_f32x4-returns-goal {𝓁}
+cmul_f32x4-returns known l lt =
+    cmul_simd_lane 4
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.mul.result known.mul-2.result known.sub.result
+      known.mul-3.result known.mul-4.result known.add.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.mul.range-length known.mul-2.range-length known.mul-3.range-length known.mul-4.range-length
+      known.mul.ensures.value known.mul-2.ensures.value known.sub.ensures.value
+      known.mul-3.ensures.value known.mul-4.ensures.value known.add.ensures.value
+
+pub cmul_f64x4-returns {𝓁} : needs.cmul_f64x4-returns-goal {𝓁}
+cmul_f64x4-returns known l lt =
+    cmul64_simd_lane 4
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.mul.result known.mul-2.result known.sub.result
+      known.mul-3.result known.mul-4.result known.add.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.mul.range-length known.mul-2.range-length known.mul-3.range-length known.mul-4.range-length
+      known.mul.ensures.value known.mul-2.ensures.value known.sub.ensures.value
+      known.mul-3.ensures.value known.mul-4.ensures.value known.add.ensures.value
+
+pub conj_cmul_f32x8-returns {𝓁} : needs.conj_cmul_f32x8-returns-goal {𝓁}
+conj_cmul_f32x8-returns known l lt =
+    conj_cmul_simd_lane 8
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.mul.result known.mul-2.result known.add.result
+      known.mul-3.result known.mul-4.result known.sub.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.mul.range-length known.mul-2.range-length known.mul-3.range-length known.mul-4.range-length
+      known.mul.ensures.value known.mul-2.ensures.value known.add.ensures.value
+      known.mul-3.ensures.value known.mul-4.ensures.value known.sub.ensures.value
+
+pub conj_cmul_f32x4-returns {𝓁} : needs.conj_cmul_f32x4-returns-goal {𝓁}
+conj_cmul_f32x4-returns known l lt =
+    conj_cmul_simd_lane 4
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.mul.result known.mul-2.result known.add.result
+      known.mul-3.result known.mul-4.result known.sub.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.mul.range-length known.mul-2.range-length known.mul-3.range-length known.mul-4.range-length
+      known.mul.ensures.value known.mul-2.ensures.value known.add.ensures.value
+      known.mul-3.ensures.value known.mul-4.ensures.value known.sub.ensures.value
+
+pub conj_cmul_f64x4-returns {𝓁} : needs.conj_cmul_f64x4-returns-goal {𝓁}
+conj_cmul_f64x4-returns known l lt =
+    conj_cmul64_simd_lane 4
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.mul.result known.mul-2.result known.add.result
+      known.mul-3.result known.mul-4.result known.sub.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.mul.range-length known.mul-2.range-length known.mul-3.range-length known.mul-4.range-length
+      known.mul.ensures.value known.mul-2.ensures.value known.add.ensures.value
+      known.mul-3.ensures.value known.mul-4.ensures.value known.sub.ensures.value
+
+pub cmul_fma_f32x8-returns {𝓁} : needs.cmul_fma_f32x8-returns-goal {𝓁}
+cmul_fma_f32x8-returns known l lt =
+    cmul_fma_lane 8
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.mul.result known.neg-neg_aibi.result known.mul_add-re.result
+      known.mul-aibr.result known.mul_add-im.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.mul.range-length known.neg-neg_aibi.range-length known.mul-aibr.range-length
+      known.mul.ensures.value known.neg-neg_aibi.ensures.value known.mul_add-re.ensures.value
+      known.mul-aibr.ensures.value known.mul_add-im.ensures.value
+
+pub cmul_fma_f32x4-returns {𝓁} : needs.cmul_fma_f32x4-returns-goal {𝓁}
+cmul_fma_f32x4-returns known l lt =
+    cmul_fma_lane 4
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.mul.result known.neg-neg_aibi.result known.mul_add-re.result
+      known.mul-aibr.result known.mul_add-im.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.mul.range-length known.neg-neg_aibi.range-length known.mul-aibr.range-length
+      known.mul.ensures.value known.neg-neg_aibi.ensures.value known.mul_add-re.ensures.value
+      known.mul-aibr.ensures.value known.mul_add-im.ensures.value
+
+pub cmul_fma_f64x4-returns {𝓁} : needs.cmul_fma_f64x4-returns-goal {𝓁}
+cmul_fma_f64x4-returns known l lt =
+    cmul_fma64_lane 4
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.mul.result known.neg-neg_aibi.result known.mul_add-re.result
+      known.mul-aibr.result known.mul_add-im.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.mul.range-length known.neg-neg_aibi.range-length known.mul-aibr.range-length
+      known.mul.ensures.value known.neg-neg_aibi.ensures.value known.mul_add-re.ensures.value
+      known.mul-aibr.ensures.value known.mul_add-im.ensures.value
+
+pub cmul_dot_fma_f32x8-returns {𝓁} : needs.cmul_dot_fma_f32x8-returns-goal {𝓁}
+cmul_dot_fma_f32x8-returns known l lt =
+    cmul_dot_fma_lane 8
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.mul.result known.neg-neg_aibi.result known.mul_add-re.result
+      known.mul-arbi.result known.mul_add-im.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.mul.range-length known.neg-neg_aibi.range-length known.mul-arbi.range-length
+      known.mul.ensures.value known.neg-neg_aibi.ensures.value known.mul_add-re.ensures.value
+      known.mul-arbi.ensures.value known.mul_add-im.ensures.value
+
+pub cmul_dot_fma_f32x4-returns {𝓁} : needs.cmul_dot_fma_f32x4-returns-goal {𝓁}
+cmul_dot_fma_f32x4-returns known l lt =
+    cmul_dot_fma_lane 4
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.mul.result known.neg-neg_aibi.result known.mul_add-re.result
+      known.mul-arbi.result known.mul_add-im.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.mul.range-length known.neg-neg_aibi.range-length known.mul-arbi.range-length
+      known.mul.ensures.value known.neg-neg_aibi.ensures.value known.mul_add-re.ensures.value
+      known.mul-arbi.ensures.value known.mul_add-im.ensures.value
+
+pub cmul_fnmadd_f32x8-returns {𝓁} : needs.cmul_fnmadd_f32x8-returns-goal {𝓁}
+cmul_fnmadd_f32x8-returns known l lt =
+    cmul_fnmadd_lane 8
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.neg-neg_ai.result known.mul-arbr.result known.mul_add-re.result
+      known.mul-arbi.result known.mul_add-im.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.neg-neg_ai.range-length known.mul-arbr.range-length known.mul-arbi.range-length
+      known.neg-neg_ai.ensures.value known.mul-arbr.ensures.value known.mul_add-re.ensures.value
+      known.mul-arbi.ensures.value known.mul_add-im.ensures.value
+
+pub cmul_fnmadd_f32x4-returns {𝓁} : needs.cmul_fnmadd_f32x4-returns-goal {𝓁}
+cmul_fnmadd_f32x4-returns known l lt =
+    cmul_fnmadd_lane 4
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.neg-neg_ai.result known.mul-arbr.result known.mul_add-re.result
+      known.mul-arbi.result known.mul_add-im.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.neg-neg_ai.range-length known.mul-arbr.range-length known.mul-arbi.range-length
+      known.neg-neg_ai.ensures.value known.mul-arbr.ensures.value known.mul_add-re.ensures.value
+      known.mul-arbi.ensures.value known.mul_add-im.ensures.value
+
+pub cmul_fnmadd_f64x4-returns {𝓁} : needs.cmul_fnmadd_f64x4-returns-goal {𝓁}
+cmul_fnmadd_f64x4-returns known l lt =
+    cmul_fnmadd64_lane 4
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.neg-neg_ai.result known.mul-arbr.result known.mul_add-re.result
+      known.mul-arbi.result known.mul_add-im.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.neg-neg_ai.range-length known.mul-arbr.range-length known.mul-arbi.range-length
+      known.neg-neg_ai.ensures.value known.mul-arbr.ensures.value known.mul_add-re.ensures.value
+      known.mul-arbi.ensures.value known.mul_add-im.ensures.value
+
+pub conj_cmul_fma_f32x8-returns {𝓁} : needs.conj_cmul_fma_f32x8-returns-goal {𝓁}
+conj_cmul_fma_f32x8-returns known l lt =
+    conj_cmul_fma_lane 8
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.mul-aibi.result known.mul_add-re.result
+      known.neg-neg_ar.result known.mul-aibr.result known.mul_add-im.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.mul-aibi.range-length known.neg-neg_ar.range-length known.mul-aibr.range-length
+      known.mul-aibi.ensures.value known.mul_add-re.ensures.value
+      known.neg-neg_ar.ensures.value known.mul-aibr.ensures.value known.mul_add-im.ensures.value
+
+pub conj_cmul_fma_f32x4-returns {𝓁} : needs.conj_cmul_fma_f32x4-returns-goal {𝓁}
+conj_cmul_fma_f32x4-returns known l lt =
+    conj_cmul_fma_lane 4
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.mul-aibi.result known.mul_add-re.result
+      known.neg-neg_ar.result known.mul-aibr.result known.mul_add-im.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.mul-aibi.range-length known.neg-neg_ar.range-length known.mul-aibr.range-length
+      known.mul-aibi.ensures.value known.mul_add-re.ensures.value
+      known.neg-neg_ar.ensures.value known.mul-aibr.ensures.value known.mul_add-im.ensures.value
+
+pub conj_cmul_fma_f64x4-returns {𝓁} : needs.conj_cmul_fma_f64x4-returns-goal {𝓁}
+conj_cmul_fma_f64x4-returns known l lt =
+    conj_cmul_fma64_lane 4
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.mul-aibi.result known.mul_add-re.result
+      known.neg-neg_ar.result known.mul-aibr.result known.mul_add-im.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.mul-aibi.range-length known.neg-neg_ar.range-length known.mul-aibr.range-length
+      known.mul-aibi.ensures.value known.mul_add-re.ensures.value
+      known.neg-neg_ar.ensures.value known.mul-aibr.ensures.value known.mul_add-im.ensures.value
+
+pub magsq_fma_f32x8-returns {𝓁} : needs.magsq_fma_f32x8-returns-goal {𝓁}
+magsq_fma_f32x8-returns known l lt =
+    let hm = simd_mul known.args.im known.args.im known.mul-im2.result l known.mul-im2.ensures.value omega omega in
+    let hf = simd_fma known.args.re known.args.re known.mul-im2.result known.mul_add.result l known.mul_add.ensures.value omega omega omega in
+    let hc = fma-canon-c binary32 (lane_f32 known.args.re l) (lane_f32 known.args.re l) (lane_f32 known.mul-im2.result l) in
+    grind_qf only (hm, hf, hc)
+
+pub mag_fma_f32x8-returns {𝓁} : needs.mag_fma_f32x8-returns-goal {𝓁}
+mag_fma_f32x8-returns known l lt =
+    let hmsq = known.magsq_fma_f32x8.ensures.value l lt in
+    let hsq = simd_sqrt known.magsq_fma_f32x8.result known.sqrt.result l known.sqrt.ensures.value omega in
+    let hc = sqrt-canon binary32 (lane_f32 known.magsq_fma_f32x8.result l) in
+    grind_qf only (hmsq, hsq, hc)
+
+pub biquad_df1_f32x8-returns {𝓁} : needs.biquad_df1_f32x8-returns-goal {𝓁}
+biquad_df1_f32x8-returns known l lt =
+    biquad_df1_f32_lane 8
+      known.args.b0 known.args.b1 known.args.b2 known.args.a1 known.args.a2
+      known.args.x known.args.x1 known.args.x2 known.args.y1 known.args.y2
+      known.mul-p0.result known.mul-p1.result known.add-s01.result
+      known.mul-p2.result known.add-s012.result
+      known.mul-q1.result known.sub-d1.result known.mul-q2.result known.sub.result
+      l lt
+      known.ranges.b0-length known.ranges.b1-length known.ranges.b2-length known.ranges.a1-length known.ranges.a2-length
+      known.ranges.x-length known.ranges.x1-length known.ranges.x2-length known.ranges.y1-length known.ranges.y2-length
+      known.mul-p0.range-length known.mul-p1.range-length known.add-s01.range-length
+      known.mul-p2.range-length known.add-s012.range-length
+      known.mul-q1.range-length known.sub-d1.range-length known.mul-q2.range-length
+      known.mul-p0.ensures.value known.mul-p1.ensures.value known.add-s01.ensures.value
+      known.mul-p2.ensures.value known.add-s012.ensures.value
+      known.mul-q1.ensures.value known.sub-d1.ensures.value known.mul-q2.ensures.value known.sub.ensures.value
+
+pub biquad_df1_f64x4-returns {𝓁} : needs.biquad_df1_f64x4-returns-goal {𝓁}
+biquad_df1_f64x4-returns known l lt =
+    biquad_df1_f64_lane 4
+      known.args.b0 known.args.b1 known.args.b2 known.args.a1 known.args.a2
+      known.args.x known.args.x1 known.args.x2 known.args.y1 known.args.y2
+      known.mul-p0.result known.mul-p1.result known.add-s01.result
+      known.mul-p2.result known.add-s012.result
+      known.mul-q1.result known.sub-d1.result known.mul-q2.result known.sub.result
+      l lt
+      known.ranges.b0-length known.ranges.b1-length known.ranges.b2-length known.ranges.a1-length known.ranges.a2-length
+      known.ranges.x-length known.ranges.x1-length known.ranges.x2-length known.ranges.y1-length known.ranges.y2-length
+      known.mul-p0.range-length known.mul-p1.range-length known.add-s01.range-length
+      known.mul-p2.range-length known.add-s012.range-length
+      known.mul-q1.range-length known.sub-d1.range-length known.mul-q2.range-length
+      known.mul-p0.ensures.value known.mul-p1.ensures.value known.add-s01.ensures.value
+      known.mul-p2.ensures.value known.add-s012.ensures.value
+      known.mul-q1.ensures.value known.sub-d1.ensures.value known.mul-q2.ensures.value known.sub.ensures.value
+
+pub biquad_df2t_f32x8-returns {𝓁} : needs.biquad_df2t_f32x8-returns-goal {𝓁}
+biquad_df2t_f32x8-returns known l lt =
+    biquad_df2t_f32_lane 8
+      known.args.b0 known.args.b1 known.args.b2 known.args.a1 known.args.a2
+      known.args.x known.args.s1 known.args.s2
+      known.mul-p0.result known.add-y.result
+      known.mul-p1.result known.add-t1.result known.mul-q1.result known.sub-ns1.result
+      known.mul-p2.result known.mul-q2.result known.sub-ns2.result
+      l lt
+      known.ranges.b0-length known.ranges.b1-length known.ranges.b2-length known.ranges.a1-length known.ranges.a2-length
+      known.ranges.x-length known.ranges.s1-length known.ranges.s2-length
+      known.mul-p0.range-length known.add-y.range-length
+      known.mul-p1.range-length known.add-t1.range-length known.mul-q1.range-length
+      known.mul-p2.range-length known.mul-q2.range-length
+      known.mul-p0.ensures.value known.add-y.ensures.value
+      known.mul-p1.ensures.value known.add-t1.ensures.value known.mul-q1.ensures.value known.sub-ns1.ensures.value
+      known.mul-p2.ensures.value known.mul-q2.ensures.value known.sub-ns2.ensures.value
+
+pub biquad_df2t_f64x4-returns {𝓁} : needs.biquad_df2t_f64x4-returns-goal {𝓁}
+biquad_df2t_f64x4-returns known l lt =
+    biquad_df2t_f64_lane 4
+      known.args.b0 known.args.b1 known.args.b2 known.args.a1 known.args.a2
+      known.args.x known.args.s1 known.args.s2
+      known.mul-p0.result known.add-y.result
+      known.mul-p1.result known.add-t1.result known.mul-q1.result known.sub-ns1.result
+      known.mul-p2.result known.mul-q2.result known.sub-ns2.result
+      l lt
+      known.ranges.b0-length known.ranges.b1-length known.ranges.b2-length known.ranges.a1-length known.ranges.a2-length
+      known.ranges.x-length known.ranges.s1-length known.ranges.s2-length
+      known.mul-p0.range-length known.add-y.range-length
+      known.mul-p1.range-length known.add-t1.range-length known.mul-q1.range-length
+      known.mul-p2.range-length known.mul-q2.range-length
+      known.mul-p0.ensures.value known.add-y.ensures.value
+      known.mul-p1.ensures.value known.add-t1.ensures.value known.mul-q1.ensures.value known.sub-ns1.ensures.value
+      known.mul-p2.ensures.value known.mul-q2.ensures.value known.sub-ns2.ensures.value
+
+pub biquad_df2t_ma_f32x8-returns {𝓁} : needs.biquad_df2t_ma_f32x8-returns-goal {𝓁}
+biquad_df2t_ma_f32x8-returns known l lt =
+    biquad_df2t_ma_f32_lane 8
+      known.args.b0 known.args.b1 known.args.b2 known.args.a1 known.args.a2
+      known.args.x known.args.r1 known.args.r2
+      known.mul-p0.result known.add-y.result
+      known.mul-p1.result known.mul-q1.result known.sub-d1.result known.add-nr1.result
+      known.mul-p2.result known.mul-q2.result known.sub-nr2.result
+      l lt
+      known.ranges.b0-length known.ranges.b1-length known.ranges.b2-length known.ranges.a1-length known.ranges.a2-length
+      known.ranges.x-length known.ranges.r1-length known.ranges.r2-length
+      known.mul-p0.range-length known.add-y.range-length
+      known.mul-p1.range-length known.mul-q1.range-length known.sub-d1.range-length
+      known.mul-p2.range-length known.mul-q2.range-length
+      known.mul-p0.ensures.value known.add-y.ensures.value
+      known.mul-p1.ensures.value known.mul-q1.ensures.value known.sub-d1.ensures.value known.add-nr1.ensures.value
+      known.mul-p2.ensures.value known.mul-q2.ensures.value known.sub-nr2.ensures.value
+
+pub biquad_df2t_ma_f64x4-returns {𝓁} : needs.biquad_df2t_ma_f64x4-returns-goal {𝓁}
+biquad_df2t_ma_f64x4-returns known l lt =
+    biquad_df2t_ma_f64_lane 4
+      known.args.b0 known.args.b1 known.args.b2 known.args.a1 known.args.a2
+      known.args.x known.args.r1 known.args.r2
+      known.mul-p0.result known.add-y.result
+      known.mul-p1.result known.mul-q1.result known.sub-d1.result known.add-nr1.result
+      known.mul-p2.result known.mul-q2.result known.sub-nr2.result
+      l lt
+      known.ranges.b0-length known.ranges.b1-length known.ranges.b2-length known.ranges.a1-length known.ranges.a2-length
+      known.ranges.x-length known.ranges.r1-length known.ranges.r2-length
+      known.mul-p0.range-length known.add-y.range-length
+      known.mul-p1.range-length known.mul-q1.range-length known.sub-d1.range-length
+      known.mul-p2.range-length known.mul-q2.range-length
+      known.mul-p0.ensures.value known.add-y.ensures.value
+      known.mul-p1.ensures.value known.mul-q1.ensures.value known.sub-d1.ensures.value known.add-nr1.ensures.value
+      known.mul-p2.ensures.value known.mul-q2.ensures.value known.sub-nr2.ensures.value
+
+pub fir_mac_f32x8-returns {𝓁} : needs.fir_mac_f32x8-returns-goal {𝓁}
+fir_mac_f32x8-returns known l lt =
+    let hp = simd_mul known.args.x known.args.h known.mul-prod.result l known.mul-prod.ensures.value omega omega in
+    let ha = simd_add_rc known.args.acc known.mul-prod.result known.add.result l known.add.ensures.value omega omega in
+    grind_qf only (hp, ha)
+
+pub fir_mac_f64x4-returns {𝓁} : needs.fir_mac_f64x4-returns-goal {𝓁}
+fir_mac_f64x4-returns known l lt =
+    let hp = simd_mul64 known.args.x known.args.h known.mul-prod.result l known.mul-prod.ensures.value omega omega in
+    let ha = simd_add64_rc known.args.acc known.mul-prod.result known.add.result l known.add.ensures.value omega omega in
+    grind_qf only (hp, ha)

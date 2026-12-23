@@ -1,0 +1,54 @@
+-- IEEE-754 operations ignore the payload of a NaN input, so canonicalizing an operand changes
+-- nothing. These close the gap between a SIMD lane (canonicalized) and a scalar spec.
+-- `canon` is the rule set: add it to a crate's `default_tactic`.
+
+from RattleIeee.Arithmetic use add, div, mul, mul_add, sqrt, sub
+from RattleIeee.Float use Float, Format, canonicalize, neg
+from std.Path use ◌≡◌
+
+pub add-canon-l : (fmt : Format) (x y : Float) → add fmt (canonicalize x) y ≡ add fmt x y
+add-canon-l fmt x y = grind
+
+pub add-canon-r : (fmt : Format) (x y : Float) → add fmt x (canonicalize y) ≡ add fmt x y
+add-canon-r fmt x y = grind
+
+pub sub-canon-l : (fmt : Format) (x y : Float) → sub fmt (canonicalize x) y ≡ sub fmt x y
+sub-canon-l fmt x y = grind
+
+pub sub-canon-r : (fmt : Format) (x y : Float) → sub fmt x (canonicalize y) ≡ sub fmt x y
+sub-canon-r fmt x y = grind
+
+pub mul-canon-l : (fmt : Format) (x y : Float) → mul fmt (canonicalize x) y ≡ mul fmt x y
+mul-canon-l fmt x y = grind
+
+pub mul-canon-r : (fmt : Format) (x y : Float) → mul fmt x (canonicalize y) ≡ mul fmt x y
+mul-canon-r fmt x y = grind
+
+pub add-neg-canon-l : (fmt : Format) (x y : Float) → add fmt (neg (canonicalize x)) y ≡ add fmt (neg x) y
+add-neg-canon-l fmt x y = grind
+
+pub sub-neg-canon-l : (fmt : Format) (x y : Float) → sub fmt (neg (canonicalize x)) y ≡ sub fmt (neg x) y
+sub-neg-canon-l fmt x y = grind
+
+pub fma-canon-c : (fmt : Format) (a b c : Float) → mul_add fmt a b (canonicalize c) ≡ mul_add fmt a b c
+fma-canon-c fmt a b c = grind
+
+pub fma-neg-canon-c : (fmt : Format) (a b c : Float)
+    → mul_add fmt a b (neg (canonicalize c)) ≡ mul_add fmt a b (neg c)
+fma-neg-canon-c fmt a b c = grind
+
+pub sqrt-canon : (fmt : Format) (x : Float) → sqrt fmt (canonicalize x) ≡ sqrt fmt x
+sqrt-canon fmt x = grind
+
+pub div-canon-l : (fmt : Format) (x y : Float) → div fmt (canonicalize x) y ≡ div fmt x y
+div-canon-l fmt x y = grind
+
+pub div-canon-r : (fmt : Format) (x y : Float) → div fmt x (canonicalize y) ≡ div fmt x y
+div-canon-r fmt x y = grind
+
+pub fma-canon-a : (fmt : Format) (a b c : Float) → mul_add fmt (canonicalize a) b c ≡ mul_add fmt a b c
+fma-canon-a fmt a b c = grind
+
+pub ruleset canon =
+    ( add-canon-l, add-canon-r, sub-canon-l, sub-canon-r, mul-canon-l, mul-canon-r
+    , add-neg-canon-l, sub-neg-canon-l, fma-canon-c, fma-neg-canon-c, sqrt-canon, div-canon-l, div-canon-r, fma-canon-a )

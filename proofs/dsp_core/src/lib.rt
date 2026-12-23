@@ -1,0 +1,1028 @@
+#![targets("x86_64-linux")]
+#![total]
+
+//! dsp_core: proved DSP primitives that other crates call instead of reproving.
+//!
+//! Every function carries an exact IEEE-754 binary32/binary64 contract (Regime B, 0 ULP) that
+//! names the operation order it performs, so a caller's proof cites `known.<call>.ensures` and
+//! is done. All are `#[inline(always)]`: under `rattle_join(o3 = True, whole_program = True)`
+//! they cost nothing at the call site.
+
+use core::ops::{Add, Div, Mul, Neg, Sub};
+use core::simd::StdFloat;
+use core::simd::prelude::*;
+
+ghost { from RattleIeee.Arithmetic use add, div, mul, sub };
+ghost { from RattleIeee.Float use binary32, binary64, canonicalize, neg };
+
+// ============================================================================
+// Scalar binary32
+// ============================================================================
+
+#[inline(always)]
+pub fn add32(a: f32, b: f32) -> f32
+    ensures { canonicalize result ≡ add binary32 a b }
+{
+    a.add(b)
+}
+
+#[inline(always)]
+pub fn sub32(a: f32, b: f32) -> f32
+    ensures { canonicalize result ≡ sub binary32 a b }
+{
+    a.sub(b)
+}
+
+#[inline(always)]
+pub fn mul32(a: f32, b: f32) -> f32
+    ensures { canonicalize result ≡ mul binary32 a b }
+{
+    a.mul(b)
+}
+
+#[inline(always)]
+pub fn neg32(a: f32) -> f32
+    ensures { result ≡ neg a }
+{
+    a.neg()
+}
+
+#[inline(always)]
+pub fn div32(a: f32, b: f32) -> f32
+    ensures { canonicalize result ≡ div binary32 a b }
+{
+    a.div(b)
+}
+
+// ============================================================================
+// Scalar binary64
+// ============================================================================
+
+#[inline(always)]
+pub fn add64(a: f64, b: f64) -> f64
+    ensures { canonicalize result ≡ add binary64 a b }
+{
+    a.add(b)
+}
+
+#[inline(always)]
+pub fn sub64(a: f64, b: f64) -> f64
+    ensures { canonicalize result ≡ sub binary64 a b }
+{
+    a.sub(b)
+}
+
+#[inline(always)]
+pub fn mul64(a: f64, b: f64) -> f64
+    ensures { canonicalize result ≡ mul binary64 a b }
+{
+    a.mul(b)
+}
+
+#[inline(always)]
+pub fn div64(a: f64, b: f64) -> f64
+    ensures { canonicalize result ≡ div binary64 a b }
+{
+    a.div(b)
+}
+
+#[inline(always)]
+pub fn neg64(a: f64) -> f64
+    ensures { result ≡ neg a }
+{
+    a.neg()
+}
+
+// ============================================================================
+// Scalar complex multiply (normal & conjugate, binary32 & binary64)
+// ============================================================================
+
+/// a * b without FMA, binary32.
+#[inline(always)]
+pub fn cmul32(ar: f32, ai: f32, br: f32, bi: f32) -> (f32, f32)
+    ensures { (canonicalize result.0, canonicalize result.1) ≡ specs.cmul32 ar ai br bi }
+{
+    (
+        sub32(mul32(ar, br), mul32(ai, bi)),
+        add32(mul32(ar, bi), mul32(ai, br)),
+    )
+}
+
+/// a * b without FMA, binary64.
+#[inline(always)]
+pub fn cmul64(ar: f64, ai: f64, br: f64, bi: f64) -> (f64, f64)
+    ensures { (canonicalize result.0, canonicalize result.1) ≡ specs.cmul64 ar ai br bi }
+{
+    (
+        sub64(mul64(ar, br), mul64(ai, bi)),
+        add64(mul64(ar, bi), mul64(ai, br)),
+    )
+}
+
+/// a * conj(b) without FMA, binary32: (ar*br + ai*bi, ai*br - ar*bi).
+#[inline(always)]
+pub fn conj_cmul32(ar: f32, ai: f32, br: f32, bi: f32) -> (f32, f32)
+    ensures { (canonicalize result.0, canonicalize result.1) ≡ specs.conj_cmul32 ar ai br bi }
+{
+    (
+        add32(mul32(ar, br), mul32(ai, bi)),
+        sub32(mul32(ai, br), mul32(ar, bi)),
+    )
+}
+
+/// a * conj(b) without FMA, binary64: (ar*br + ai*bi, ai*br - ar*bi).
+#[inline(always)]
+pub fn conj_cmul64(ar: f64, ai: f64, br: f64, bi: f64) -> (f64, f64)
+    ensures { (canonicalize result.0, canonicalize result.1) ≡ specs.conj_cmul64 ar ai br bi }
+{
+    (
+        add64(mul64(ar, br), mul64(ai, bi)),
+        sub64(mul64(ai, br), mul64(ar, bi)),
+    )
+}
+
+// ============================================================================
+// SIMD complex multiply, split re/im vectors (normal & conjugate, non-FMA & FMA)
+// ============================================================================
+
+/// a * b without FMA, 8 binary32 lanes.
+#[inline(always)]
+pub fn cmul_f32x8(ar: f32x8, ai: f32x8, br: f32x8, bi: f32x8) -> (f32x8, f32x8)
+    ensures {
+        (l : ℕ) → l < 8 →
+            (specs.clane_f32 result.0 l, specs.clane_f32 result.1 l)
+            ≡ specs.cmul32
+                (specs.lane_f32 ar l) (specs.lane_f32 ai l)
+                (specs.lane_f32 br l) (specs.lane_f32 bi l)
+    }
+{
+    (ar * br - ai * bi, ar * bi + ai * br)
+}
+
+/// a * b without FMA, 4 binary32 lanes.
+#[inline(always)]
+pub fn cmul_f32x4(ar: f32x4, ai: f32x4, br: f32x4, bi: f32x4) -> (f32x4, f32x4)
+    ensures {
+        (l : ℕ) → l < 4 →
+            (specs.clane_f32 result.0 l, specs.clane_f32 result.1 l)
+            ≡ specs.cmul32
+                (specs.lane_f32 ar l) (specs.lane_f32 ai l)
+                (specs.lane_f32 br l) (specs.lane_f32 bi l)
+    }
+{
+    (ar * br - ai * bi, ar * bi + ai * br)
+}
+
+/// a * b without FMA, 4 binary64 lanes.
+#[inline(always)]
+pub fn cmul_f64x4(ar: f64x4, ai: f64x4, br: f64x4, bi: f64x4) -> (f64x4, f64x4)
+    ensures {
+        (l : ℕ) → l < 4 →
+            (specs.clane_f64 result.0 l, specs.clane_f64 result.1 l)
+            ≡ specs.cmul64
+                (specs.lane_f64 ar l) (specs.lane_f64 ai l)
+                (specs.lane_f64 br l) (specs.lane_f64 bi l)
+    }
+{
+    (ar * br - ai * bi, ar * bi + ai * br)
+}
+
+/// a * conj(b) without FMA, 8 binary32 lanes: (ar*br + ai*bi, ai*br - ar*bi).
+#[inline(always)]
+pub fn conj_cmul_f32x8(ar: f32x8, ai: f32x8, br: f32x8, bi: f32x8) -> (f32x8, f32x8)
+    ensures {
+        (l : ℕ) → l < 8 →
+            (specs.clane_f32 result.0 l, specs.clane_f32 result.1 l)
+            ≡ specs.conj_cmul32
+                (specs.lane_f32 ar l) (specs.lane_f32 ai l)
+                (specs.lane_f32 br l) (specs.lane_f32 bi l)
+    }
+{
+    (ar * br + ai * bi, ai * br - ar * bi)
+}
+
+/// a * conj(b) without FMA, 4 binary32 lanes: (ar*br + ai*bi, ai*br - ar*bi).
+#[inline(always)]
+pub fn conj_cmul_f32x4(ar: f32x4, ai: f32x4, br: f32x4, bi: f32x4) -> (f32x4, f32x4)
+    ensures {
+        (l : ℕ) → l < 4 →
+            (specs.clane_f32 result.0 l, specs.clane_f32 result.1 l)
+            ≡ specs.conj_cmul32
+                (specs.lane_f32 ar l) (specs.lane_f32 ai l)
+                (specs.lane_f32 br l) (specs.lane_f32 bi l)
+    }
+{
+    (ar * br + ai * bi, ai * br - ar * bi)
+}
+
+/// a * conj(b) without FMA, 4 binary64 lanes: (ar*br + ai*bi, ai*br - ar*bi).
+#[inline(always)]
+pub fn conj_cmul_f64x4(ar: f64x4, ai: f64x4, br: f64x4, bi: f64x4) -> (f64x4, f64x4)
+    ensures {
+        (l : ℕ) → l < 4 →
+            (specs.clane_f64 result.0 l, specs.clane_f64 result.1 l)
+            ≡ specs.conj_cmul64
+                (specs.lane_f64 ar l) (specs.lane_f64 ai l)
+                (specs.lane_f64 br l) (specs.lane_f64 bi l)
+    }
+{
+    (ar * br + ai * bi, ai * br - ar * bi)
+}
+
+/// a * b with FMA: re = fma(ar, br, -(ai*bi)), im = fma(ar, bi, ai*br), 8 binary32 lanes.
+#[inline(always)]
+pub fn cmul_fma_f32x8(ar: f32x8, ai: f32x8, br: f32x8, bi: f32x8) -> (f32x8, f32x8)
+    ensures {
+        (l : ℕ) → l < 8 →
+            (specs.clane_f32 result.0 l, specs.clane_f32 result.1 l)
+            ≡ specs.cmul_fma32
+                (specs.lane_f32 ar l) (specs.lane_f32 ai l)
+                (specs.lane_f32 br l) (specs.lane_f32 bi l)
+    }
+{
+    let neg_aibi = -(ai * bi);
+    let re = ar.mul_add(br, neg_aibi);
+    let aibr = ai * br;
+    let im = ar.mul_add(bi, aibr);
+    (re, im)
+}
+
+/// a * b with FMA: re = fma(ar, br, -(ai*bi)), im = fma(ar, bi, ai*br), 4 binary32 lanes.
+#[inline(always)]
+pub fn cmul_fma_f32x4(ar: f32x4, ai: f32x4, br: f32x4, bi: f32x4) -> (f32x4, f32x4)
+    ensures {
+        (l : ℕ) → l < 4 →
+            (specs.clane_f32 result.0 l, specs.clane_f32 result.1 l)
+            ≡ specs.cmul_fma32
+                (specs.lane_f32 ar l) (specs.lane_f32 ai l)
+                (specs.lane_f32 br l) (specs.lane_f32 bi l)
+    }
+{
+    let neg_aibi = -(ai * bi);
+    let re = ar.mul_add(br, neg_aibi);
+    let aibr = ai * br;
+    let im = ar.mul_add(bi, aibr);
+    (re, im)
+}
+
+/// a * b with FMA: re = fma(ar, br, -(ai*bi)), im = fma(ar, bi, ai*br), 4 binary64 lanes.
+#[inline(always)]
+pub fn cmul_fma_f64x4(ar: f64x4, ai: f64x4, br: f64x4, bi: f64x4) -> (f64x4, f64x4)
+    ensures {
+        (l : ℕ) → l < 4 →
+            (specs.clane_f64 result.0 l, specs.clane_f64 result.1 l)
+            ≡ specs.cmul_fma64
+                (specs.lane_f64 ar l) (specs.lane_f64 ai l)
+                (specs.lane_f64 br l) (specs.lane_f64 bi l)
+    }
+{
+    let neg_aibi = -(ai * bi);
+    let re = ar.mul_add(br, neg_aibi);
+    let aibr = ai * br;
+    let im = ar.mul_add(bi, aibr);
+    (re, im)
+}
+
+/// a * b with FMA, imaginary part fused as im = fma(ai, br, ar*bi), 8 binary32 lanes.
+#[inline(always)]
+pub fn cmul_dot_fma_f32x8(ar: f32x8, ai: f32x8, br: f32x8, bi: f32x8) -> (f32x8, f32x8)
+    ensures {
+        (l : ℕ) → l < 8 →
+            (specs.clane_f32 result.0 l, specs.clane_f32 result.1 l)
+            ≡ specs.cmul_dot_fma32
+                (specs.lane_f32 ar l) (specs.lane_f32 ai l)
+                (specs.lane_f32 br l) (specs.lane_f32 bi l)
+    }
+{
+    let neg_aibi = -(ai * bi);
+    let re = ar.mul_add(br, neg_aibi);
+    let arbi = ar * bi;
+    let im = ai.mul_add(br, arbi);
+    (re, im)
+}
+
+/// a * b with FMA, imaginary part fused as im = fma(ai, br, ar*bi), 4 binary32 lanes.
+#[inline(always)]
+pub fn cmul_dot_fma_f32x4(ar: f32x4, ai: f32x4, br: f32x4, bi: f32x4) -> (f32x4, f32x4)
+    ensures {
+        (l : ℕ) → l < 4 →
+            (specs.clane_f32 result.0 l, specs.clane_f32 result.1 l)
+            ≡ specs.cmul_dot_fma32
+                (specs.lane_f32 ar l) (specs.lane_f32 ai l)
+                (specs.lane_f32 br l) (specs.lane_f32 bi l)
+    }
+{
+    let neg_aibi = -(ai * bi);
+    let re = ar.mul_add(br, neg_aibi);
+    let arbi = ar * bi;
+    let im = ai.mul_add(br, arbi);
+    (re, im)
+}
+
+/// a * b with pffft fnmadd FMA order: re = fma(-ai, bi, ar*br), im = fma(ai, br, ar*bi), 8 binary32 lanes.
+#[inline(always)]
+pub fn cmul_fnmadd_f32x8(ar: f32x8, ai: f32x8, br: f32x8, bi: f32x8) -> (f32x8, f32x8)
+    ensures {
+        (l : ℕ) → l < 8 →
+            (specs.clane_f32 result.0 l, specs.clane_f32 result.1 l)
+            ≡ specs.cmul_fnmadd32
+                (specs.lane_f32 ar l) (specs.lane_f32 ai l)
+                (specs.lane_f32 br l) (specs.lane_f32 bi l)
+    }
+{
+    let neg_ai = -ai;
+    let arbr = ar * br;
+    let re = neg_ai.mul_add(bi, arbr);
+    let arbi = ar * bi;
+    let im = ai.mul_add(br, arbi);
+    (re, im)
+}
+
+/// a * b with pffft fnmadd FMA order: re = fma(-ai, bi, ar*br), im = fma(ai, br, ar*bi), 4 binary32 lanes.
+#[inline(always)]
+pub fn cmul_fnmadd_f32x4(ar: f32x4, ai: f32x4, br: f32x4, bi: f32x4) -> (f32x4, f32x4)
+    ensures {
+        (l : ℕ) → l < 4 →
+            (specs.clane_f32 result.0 l, specs.clane_f32 result.1 l)
+            ≡ specs.cmul_fnmadd32
+                (specs.lane_f32 ar l) (specs.lane_f32 ai l)
+                (specs.lane_f32 br l) (specs.lane_f32 bi l)
+    }
+{
+    let neg_ai = -ai;
+    let arbr = ar * br;
+    let re = neg_ai.mul_add(bi, arbr);
+    let arbi = ar * bi;
+    let im = ai.mul_add(br, arbi);
+    (re, im)
+}
+
+/// a * b with pffft fnmadd FMA order: re = fma(-ai, bi, ar*br), im = fma(ai, br, ar*bi), 4 binary64 lanes.
+#[inline(always)]
+pub fn cmul_fnmadd_f64x4(ar: f64x4, ai: f64x4, br: f64x4, bi: f64x4) -> (f64x4, f64x4)
+    ensures {
+        (l : ℕ) → l < 4 →
+            (specs.clane_f64 result.0 l, specs.clane_f64 result.1 l)
+            ≡ specs.cmul_fnmadd64
+                (specs.lane_f64 ar l) (specs.lane_f64 ai l)
+                (specs.lane_f64 br l) (specs.lane_f64 bi l)
+    }
+{
+    let neg_ai = -ai;
+    let arbr = ar * br;
+    let re = neg_ai.mul_add(bi, arbr);
+    let arbi = ar * bi;
+    let im = ai.mul_add(br, arbi);
+    (re, im)
+}
+
+/// a * conj(b) with pffft FMA order: re = fma(ar, br, ai*bi), im = fma(-ar, bi, ai*br), 8 binary32 lanes.
+#[inline(always)]
+pub fn conj_cmul_fma_f32x8(ar: f32x8, ai: f32x8, br: f32x8, bi: f32x8) -> (f32x8, f32x8)
+    ensures {
+        (l : ℕ) → l < 8 →
+            (specs.clane_f32 result.0 l, specs.clane_f32 result.1 l)
+            ≡ specs.conj_cmul_fma32
+                (specs.lane_f32 ar l) (specs.lane_f32 ai l)
+                (specs.lane_f32 br l) (specs.lane_f32 bi l)
+    }
+{
+    let aibi = ai * bi;
+    let re = ar.mul_add(br, aibi);
+    let neg_ar = -ar;
+    let aibr = ai * br;
+    let im = neg_ar.mul_add(bi, aibr);
+    (re, im)
+}
+
+/// a * conj(b) with pffft FMA order: re = fma(ar, br, ai*bi), im = fma(-ar, bi, ai*br), 4 binary32 lanes.
+#[inline(always)]
+pub fn conj_cmul_fma_f32x4(ar: f32x4, ai: f32x4, br: f32x4, bi: f32x4) -> (f32x4, f32x4)
+    ensures {
+        (l : ℕ) → l < 4 →
+            (specs.clane_f32 result.0 l, specs.clane_f32 result.1 l)
+            ≡ specs.conj_cmul_fma32
+                (specs.lane_f32 ar l) (specs.lane_f32 ai l)
+                (specs.lane_f32 br l) (specs.lane_f32 bi l)
+    }
+{
+    let aibi = ai * bi;
+    let re = ar.mul_add(br, aibi);
+    let neg_ar = -ar;
+    let aibr = ai * br;
+    let im = neg_ar.mul_add(bi, aibr);
+    (re, im)
+}
+
+/// a * conj(b) with pffft FMA order: re = fma(ar, br, ai*bi), im = fma(-ar, bi, ai*br), 4 binary64 lanes.
+#[inline(always)]
+pub fn conj_cmul_fma_f64x4(ar: f64x4, ai: f64x4, br: f64x4, bi: f64x4) -> (f64x4, f64x4)
+    ensures {
+        (l : ℕ) → l < 4 →
+            (specs.clane_f64 result.0 l, specs.clane_f64 result.1 l)
+            ≡ specs.conj_cmul_fma64
+                (specs.lane_f64 ar l) (specs.lane_f64 ai l)
+                (specs.lane_f64 br l) (specs.lane_f64 bi l)
+    }
+{
+    let aibi = ai * bi;
+    let re = ar.mul_add(br, aibi);
+    let neg_ar = -ar;
+    let aibr = ai * br;
+    let im = neg_ar.mul_add(bi, aibr);
+    (re, im)
+}
+
+/// |z|^2 = fma(re, re, im*im), 8 lanes.
+#[inline(always)]
+pub fn magsq_fma_f32x8(re: f32x8, im: f32x8) -> f32x8
+    ensures {
+        (l : ℕ) → l < 8 →
+            specs.clane_f32 result l ≡ specs.magsq_fma32 (specs.lane_f32 re l) (specs.lane_f32 im l)
+    }
+{
+    let im2 = im * im;
+    re.mul_add(re, im2)
+}
+
+/// |z| = sqrt(fma(re, re, im*im)), 8 lanes.
+#[inline(always)]
+pub fn mag_fma_f32x8(re: f32x8, im: f32x8) -> f32x8
+    ensures {
+        (l : ℕ) → l < 8 →
+            specs.clane_f32 result l ≡ specs.mag_fma32 (specs.lane_f32 re l) (specs.lane_f32 im l)
+    }
+{
+    magsq_fma_f32x8(re, im).sqrt()
+}
+
+// ============================================================================
+// Biquad step kernels (DF1 & DF2T, scalar & SIMD, binary32 & binary64)
+// ============================================================================
+
+/// Direct Form I biquad step, binary32: (((b0*x + b1*x1) + b2*x2) - a1*y1) - a2*y2.
+#[inline(always)]
+pub fn biquad_df1_step32(
+    b0: f32,
+    b1: f32,
+    b2: f32,
+    a1: f32,
+    a2: f32,
+    x: f32,
+    x1: f32,
+    x2: f32,
+    y1: f32,
+    y2: f32,
+) -> f32
+    ensures { canonicalize result ≡ specs.biquad_df1_32 b0 b1 b2 a1 a2 x x1 x2 y1 y2 }
+{
+    let p0 = mul32(b0, x);
+    let p1 = mul32(b1, x1);
+    let s01 = add32(p0, p1);
+    let p2 = mul32(b2, x2);
+    let s012 = add32(s01, p2);
+    let q1 = mul32(a1, y1);
+    let d1 = sub32(s012, q1);
+    let q2 = mul32(a2, y2);
+    sub32(d1, q2)
+}
+
+/// Direct Form I biquad step, binary64: (((b0*x + b1*x1) + b2*x2) - a1*y1) - a2*y2.
+#[inline(always)]
+pub fn biquad_df1_step64(
+    b0: f64,
+    b1: f64,
+    b2: f64,
+    a1: f64,
+    a2: f64,
+    x: f64,
+    x1: f64,
+    x2: f64,
+    y1: f64,
+    y2: f64,
+) -> f64
+    ensures { canonicalize result ≡ specs.biquad_df1_64 b0 b1 b2 a1 a2 x x1 x2 y1 y2 }
+{
+    let p0 = mul64(b0, x);
+    let p1 = mul64(b1, x1);
+    let s01 = add64(p0, p1);
+    let p2 = mul64(b2, x2);
+    let s012 = add64(s01, p2);
+    let q1 = mul64(a1, y1);
+    let d1 = sub64(s012, q1);
+    let q2 = mul64(a2, y2);
+    sub64(d1, q2)
+}
+
+/// Transposed Direct Form II biquad step (biquad-rs / iir1 order), binary32.
+#[inline(always)]
+pub fn biquad_df2t_step32(
+    b0: f32,
+    b1: f32,
+    b2: f32,
+    a1: f32,
+    a2: f32,
+    x: f32,
+    s1: f32,
+    s2: f32,
+) -> (f32, f32, f32)
+    ensures {
+        (canonicalize result.0, canonicalize result.1, canonicalize result.2)
+            ≡ specs.biquad_df2t_32 b0 b1 b2 a1 a2 x s1 s2
+    }
+{
+    let y = add32(s1, mul32(b0, x));
+    let ns1 = sub32(add32(s2, mul32(b1, x)), mul32(a1, y));
+    let ns2 = sub32(mul32(b2, x), mul32(a2, y));
+    (y, ns1, ns2)
+}
+
+/// Transposed Direct Form II biquad step (biquad-rs / iir1 order), binary64.
+#[inline(always)]
+pub fn biquad_df2t_step64(
+    b0: f64,
+    b1: f64,
+    b2: f64,
+    a1: f64,
+    a2: f64,
+    x: f64,
+    s1: f64,
+    s2: f64,
+) -> (f64, f64, f64)
+    ensures {
+        (canonicalize result.0, canonicalize result.1, canonicalize result.2)
+            ≡ specs.biquad_df2t_64 b0 b1 b2 a1 a2 x s1 s2
+    }
+{
+    let y = add64(s1, mul64(b0, x));
+    let ns1 = sub64(add64(s2, mul64(b1, x)), mul64(a1, y));
+    let ns2 = sub64(mul64(b2, x), mul64(a2, y));
+    (y, ns1, ns2)
+}
+
+/// Transposed Direct Form II biquad step (miniaudio / SciPy _sosfilt order), binary32.
+#[inline(always)]
+pub fn biquad_df2t_ma_step32(
+    b0: f32,
+    b1: f32,
+    b2: f32,
+    a1: f32,
+    a2: f32,
+    x: f32,
+    r1: f32,
+    r2: f32,
+) -> (f32, f32, f32)
+    ensures {
+        (canonicalize result.0, canonicalize result.1, canonicalize result.2)
+            ≡ specs.biquad_df2t_ma32 b0 b1 b2 a1 a2 x r1 r2
+    }
+{
+    let y = add32(mul32(b0, x), r1);
+    let nr1 = add32(sub32(mul32(b1, x), mul32(a1, y)), r2);
+    let nr2 = sub32(mul32(b2, x), mul32(a2, y));
+    (y, nr1, nr2)
+}
+
+/// Transposed Direct Form II biquad step (miniaudio / SciPy _sosfilt order), binary64.
+#[inline(always)]
+pub fn biquad_df2t_ma_step64(
+    b0: f64,
+    b1: f64,
+    b2: f64,
+    a1: f64,
+    a2: f64,
+    x: f64,
+    r1: f64,
+    r2: f64,
+) -> (f64, f64, f64)
+    ensures {
+        (canonicalize result.0, canonicalize result.1, canonicalize result.2)
+            ≡ specs.biquad_df2t_ma64 b0 b1 b2 a1 a2 x r1 r2
+    }
+{
+    let y = add64(mul64(b0, x), r1);
+    let nr1 = add64(sub64(mul64(b1, x), mul64(a1, y)), r2);
+    let nr2 = sub64(mul64(b2, x), mul64(a2, y));
+    (y, nr1, nr2)
+}
+
+/// Direct Form I biquad step, 8 binary32 lanes.
+#[inline(always)]
+pub fn biquad_df1_f32x8(
+    b0: f32x8,
+    b1: f32x8,
+    b2: f32x8,
+    a1: f32x8,
+    a2: f32x8,
+    x: f32x8,
+    x1: f32x8,
+    x2: f32x8,
+    y1: f32x8,
+    y2: f32x8,
+) -> f32x8
+    ensures {
+        (l : ℕ) → l < 8 →
+            specs.clane_f32 result l
+            ≡ specs.biquad_df1_32
+                (specs.lane_f32 b0 l) (specs.lane_f32 b1 l) (specs.lane_f32 b2 l)
+                (specs.lane_f32 a1 l) (specs.lane_f32 a2 l)
+                (specs.lane_f32 x l) (specs.lane_f32 x1 l) (specs.lane_f32 x2 l)
+                (specs.lane_f32 y1 l) (specs.lane_f32 y2 l)
+    }
+{
+    let p0 = b0 * x;
+    let p1 = b1 * x1;
+    let s01 = p0 + p1;
+    let p2 = b2 * x2;
+    let s012 = s01 + p2;
+    let q1 = a1 * y1;
+    let d1 = s012 - q1;
+    let q2 = a2 * y2;
+    d1 - q2
+}
+
+/// Direct Form I biquad step, 4 binary64 lanes.
+#[inline(always)]
+pub fn biquad_df1_f64x4(
+    b0: f64x4,
+    b1: f64x4,
+    b2: f64x4,
+    a1: f64x4,
+    a2: f64x4,
+    x: f64x4,
+    x1: f64x4,
+    x2: f64x4,
+    y1: f64x4,
+    y2: f64x4,
+) -> f64x4
+    ensures {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result l
+            ≡ specs.biquad_df1_64
+                (specs.lane_f64 b0 l) (specs.lane_f64 b1 l) (specs.lane_f64 b2 l)
+                (specs.lane_f64 a1 l) (specs.lane_f64 a2 l)
+                (specs.lane_f64 x l) (specs.lane_f64 x1 l) (specs.lane_f64 x2 l)
+                (specs.lane_f64 y1 l) (specs.lane_f64 y2 l)
+    }
+{
+    let p0 = b0 * x;
+    let p1 = b1 * x1;
+    let s01 = p0 + p1;
+    let p2 = b2 * x2;
+    let s012 = s01 + p2;
+    let q1 = a1 * y1;
+    let d1 = s012 - q1;
+    let q2 = a2 * y2;
+    d1 - q2
+}
+
+/// Transposed Direct Form II biquad step (biquad-rs / iir1 order), 8 binary32 lanes.
+#[inline(always)]
+pub fn biquad_df2t_f32x8(
+    b0: f32x8,
+    b1: f32x8,
+    b2: f32x8,
+    a1: f32x8,
+    a2: f32x8,
+    x: f32x8,
+    s1: f32x8,
+    s2: f32x8,
+) -> (f32x8, f32x8, f32x8)
+    ensures {
+        (l : ℕ) → l < 8 →
+            (specs.clane_f32 result.0 l, specs.clane_f32 result.1 l, specs.clane_f32 result.2 l)
+            ≡ specs.biquad_df2t_32
+                (specs.lane_f32 b0 l) (specs.lane_f32 b1 l) (specs.lane_f32 b2 l)
+                (specs.lane_f32 a1 l) (specs.lane_f32 a2 l)
+                (specs.lane_f32 x l) (specs.lane_f32 s1 l) (specs.lane_f32 s2 l)
+    }
+{
+    let p0 = b0 * x;
+    let y = s1 + p0;
+    let p1 = b1 * x;
+    let t1 = s2 + p1;
+    let q1 = a1 * y;
+    let ns1 = t1 - q1;
+    let p2 = b2 * x;
+    let q2 = a2 * y;
+    let ns2 = p2 - q2;
+    (y, ns1, ns2)
+}
+
+/// Transposed Direct Form II biquad step (biquad-rs / iir1 order), 4 binary64 lanes.
+#[inline(always)]
+pub fn biquad_df2t_f64x4(
+    b0: f64x4,
+    b1: f64x4,
+    b2: f64x4,
+    a1: f64x4,
+    a2: f64x4,
+    x: f64x4,
+    s1: f64x4,
+    s2: f64x4,
+) -> (f64x4, f64x4, f64x4)
+    ensures {
+        (l : ℕ) → l < 4 →
+            (specs.clane_f64 result.0 l, specs.clane_f64 result.1 l, specs.clane_f64 result.2 l)
+            ≡ specs.biquad_df2t_64
+                (specs.lane_f64 b0 l) (specs.lane_f64 b1 l) (specs.lane_f64 b2 l)
+                (specs.lane_f64 a1 l) (specs.lane_f64 a2 l)
+                (specs.lane_f64 x l) (specs.lane_f64 s1 l) (specs.lane_f64 s2 l)
+    }
+{
+    let p0 = b0 * x;
+    let y = s1 + p0;
+    let p1 = b1 * x;
+    let t1 = s2 + p1;
+    let q1 = a1 * y;
+    let ns1 = t1 - q1;
+    let p2 = b2 * x;
+    let q2 = a2 * y;
+    let ns2 = p2 - q2;
+    (y, ns1, ns2)
+}
+
+/// Transposed Direct Form II biquad step (miniaudio / SciPy _sosfilt order), 8 binary32 lanes.
+#[inline(always)]
+pub fn biquad_df2t_ma_f32x8(
+    b0: f32x8,
+    b1: f32x8,
+    b2: f32x8,
+    a1: f32x8,
+    a2: f32x8,
+    x: f32x8,
+    r1: f32x8,
+    r2: f32x8,
+) -> (f32x8, f32x8, f32x8)
+    ensures {
+        (l : ℕ) → l < 8 →
+            (specs.clane_f32 result.0 l, specs.clane_f32 result.1 l, specs.clane_f32 result.2 l)
+            ≡ specs.biquad_df2t_ma32
+                (specs.lane_f32 b0 l) (specs.lane_f32 b1 l) (specs.lane_f32 b2 l)
+                (specs.lane_f32 a1 l) (specs.lane_f32 a2 l)
+                (specs.lane_f32 x l) (specs.lane_f32 r1 l) (specs.lane_f32 r2 l)
+    }
+{
+    let p0 = b0 * x;
+    let y = p0 + r1;
+    let p1 = b1 * x;
+    let q1 = a1 * y;
+    let d1 = p1 - q1;
+    let nr1 = d1 + r2;
+    let p2 = b2 * x;
+    let q2 = a2 * y;
+    let nr2 = p2 - q2;
+    (y, nr1, nr2)
+}
+
+/// Transposed Direct Form II biquad step (miniaudio / SciPy _sosfilt order), 4 binary64 lanes.
+#[inline(always)]
+pub fn biquad_df2t_ma_f64x4(
+    b0: f64x4,
+    b1: f64x4,
+    b2: f64x4,
+    a1: f64x4,
+    a2: f64x4,
+    x: f64x4,
+    r1: f64x4,
+    r2: f64x4,
+) -> (f64x4, f64x4, f64x4)
+    ensures {
+        (l : ℕ) → l < 4 →
+            (specs.clane_f64 result.0 l, specs.clane_f64 result.1 l, specs.clane_f64 result.2 l)
+            ≡ specs.biquad_df2t_ma64
+                (specs.lane_f64 b0 l) (specs.lane_f64 b1 l) (specs.lane_f64 b2 l)
+                (specs.lane_f64 a1 l) (specs.lane_f64 a2 l)
+                (specs.lane_f64 x l) (specs.lane_f64 r1 l) (specs.lane_f64 r2 l)
+    }
+{
+    let p0 = b0 * x;
+    let y = p0 + r1;
+    let p1 = b1 * x;
+    let q1 = a1 * y;
+    let d1 = p1 - q1;
+    let nr1 = d1 + r2;
+    let p2 = b2 * x;
+    let q2 = a2 * y;
+    let nr2 = p2 - q2;
+    (y, nr1, nr2)
+}
+
+// ============================================================================
+// Non-FMA FIR multiply-accumulate steps (binary32 & binary64, scalar & AVX2)
+// ============================================================================
+
+/// Non-FMA FIR multiply-accumulate `acc + (x * h)`, binary32.
+#[inline(always)]
+pub fn fir_mac32(acc: f32, x: f32, h: f32) -> f32
+    ensures { canonicalize result ≡ add binary32 acc (mul binary32 x h) }
+{
+    add32(acc, mul32(x, h))
+}
+
+/// Non-FMA FIR multiply-accumulate `acc + (x * h)`, binary64.
+#[inline(always)]
+pub fn fir_mac64(acc: f64, x: f64, h: f64) -> f64
+    ensures { canonicalize result ≡ add binary64 acc (mul binary64 x h) }
+{
+    add64(acc, mul64(x, h))
+}
+
+/// Non-FMA FIR multiply-accumulate `acc + (x * h)`, 8 binary32 lanes.
+#[inline(always)]
+pub fn fir_mac_f32x8(acc: f32x8, x: f32x8, h: f32x8) -> f32x8
+    ensures {
+        (l : ℕ) → l < 8 →
+            specs.clane_f32 result l
+            ≡ add binary32 (specs.lane_f32 acc l) (mul binary32 (specs.lane_f32 x l) (specs.lane_f32 h l))
+    }
+{
+    let prod = x * h;
+    acc + prod
+}
+
+/// Non-FMA FIR multiply-accumulate `acc + (x * h)`, 4 binary64 lanes.
+#[inline(always)]
+pub fn fir_mac_f64x4(acc: f64x4, x: f64x4, h: f64x4) -> f64x4
+    ensures {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result l
+            ≡ add binary64 (specs.lane_f64 acc l) (mul binary64 (specs.lane_f64 x l) (specs.lane_f64 h l))
+    }
+{
+    let prod = x * h;
+    acc + prod
+}
+
+#[test]
+fn test_dsp_core_kernels()
+    panics_only_if { ⊤ }
+{
+    let (re, im) = cmul32(3.0, 4.0, 1.0, -2.0);
+    assert_eq!(re, 11.0);
+    assert_eq!(im, -2.0);
+    let (re64, im64) = cmul64(3.0, 4.0, 1.0, -2.0);
+    assert_eq!(re64, 11.0);
+    assert_eq!(im64, -2.0);
+    let (cre, cim) = conj_cmul32(3.0, 4.0, 1.0, -2.0);
+    assert_eq!(cre, -5.0);
+    assert_eq!(cim, 10.0);
+    let (cre64, cim64) = conj_cmul64(3.0, 4.0, 1.0, -2.0);
+    assert_eq!(cre64, -5.0);
+    assert_eq!(cim64, 10.0);
+
+    let ar = f32x8::from_array([3.0, 0.0, 1.0, 0.0, 3.0, -3.0, 6.0, 0.0]);
+    let ai = f32x8::from_array([4.0, 5.0, 0.0, 1.0, -4.0, 4.0, 8.0, 0.0]);
+    let br = f32x8::from_array([1.0, 0.0, 2.0, 0.0, 1.0, 1.0, 0.5, 1.0]);
+    let bi = f32x8::from_array([0.0, -1.0, 3.0, 1.0, 0.0, 0.0, 0.0, 1.0]);
+    let (pr, pi) = cmul_f32x8(ar, ai, br, bi);
+    let (fr, fi) = cmul_fma_f32x8(ar, ai, br, bi);
+    let (dr, di) = cmul_dot_fma_f32x8(ar, ai, br, bi);
+    let (nr, ni) = cmul_fnmadd_f32x8(ar, ai, br, bi);
+    let (cr, ci) = conj_cmul_f32x8(ar, ai, br, bi);
+    let (cfr, cfi) = conj_cmul_fma_f32x8(ar, ai, br, bi);
+    assert_eq!(pr.to_array()[1], 5.0);
+    assert_eq!(pi.to_array()[1], 0.0);
+    assert_eq!(fr.to_array()[2], 2.0);
+    assert_eq!(fi.to_array()[2], 3.0);
+    assert_eq!(dr.to_array()[3], -1.0);
+    assert_eq!(di.to_array()[3], 0.0);
+    assert_eq!(nr.to_array()[1], 5.0);
+    assert_eq!(ni.to_array()[2], 3.0);
+    assert_eq!(cr.to_array()[1], -5.0);
+    assert_eq!(ci.to_array()[2], -3.0);
+    assert_eq!(cfr.to_array()[1], -5.0);
+    assert_eq!(cfi.to_array()[2], -3.0);
+
+    let ar4 = f32x4::from_array([1.0, 2.0, 3.0, 4.0]);
+    let ai4 = f32x4::splat(1.0);
+    let br4 = f32x4::splat(0.0);
+    let bi4 = f32x4::splat(1.0);
+    let (qr, qi) = cmul_f32x4(ar4, ai4, br4, bi4);
+    let (qfr, qfi) = cmul_fma_f32x4(ar4, ai4, br4, bi4);
+    let (qdr, qdi) = cmul_dot_fma_f32x4(ar4, ai4, br4, bi4);
+    let (qnr, qni) = cmul_fnmadd_f32x4(ar4, ai4, br4, bi4);
+    let (qcr, qci) = conj_cmul_f32x4(ar4, ai4, br4, bi4);
+    let (qcfr, qcfi) = conj_cmul_fma_f32x4(ar4, ai4, br4, bi4);
+    assert_eq!(qr.to_array()[0], -1.0);
+    assert_eq!(qi.to_array()[3], 4.0);
+    assert_eq!(qfr.to_array()[0], -1.0);
+    assert_eq!(qfi.to_array()[3], 4.0);
+    assert_eq!(qdr.to_array()[0], -1.0);
+    assert_eq!(qdi.to_array()[3], 4.0);
+    assert_eq!(qnr.to_array()[0], -1.0);
+    assert_eq!(qni.to_array()[3], 4.0);
+    assert_eq!(qcr.to_array()[0], 1.0);
+    assert_eq!(qci.to_array()[3], -4.0);
+    assert_eq!(qcfr.to_array()[0], 1.0);
+    assert_eq!(qcfi.to_array()[3], -4.0);
+
+    let d_ar = f64x4::from_array([3.0, 0.0, 1.0, 2.0]);
+    let d_ai = f64x4::from_array([4.0, 5.0, 0.0, -1.0]);
+    let d_br = f64x4::from_array([1.0, 0.0, 2.0, 3.0]);
+    let d_bi = f64x4::from_array([-2.0, -1.0, 3.0, 4.0]);
+    let (d0r, d0i) = cmul_f64x4(d_ar, d_ai, d_br, d_bi);
+    let (d1r, d1i) = cmul_fma_f64x4(d_ar, d_ai, d_br, d_bi);
+    let (d2r, d2i) = cmul_fnmadd_f64x4(d_ar, d_ai, d_br, d_bi);
+    let (d3r, d3i) = conj_cmul_f64x4(d_ar, d_ai, d_br, d_bi);
+    let (d4r, d4i) = conj_cmul_fma_f64x4(d_ar, d_ai, d_br, d_bi);
+    assert_eq!(d0r.to_array()[0], 11.0);
+    assert_eq!(d0i.to_array()[0], -2.0);
+    assert_eq!(d1r.to_array()[0], 11.0);
+    assert_eq!(d1i.to_array()[0], -2.0);
+    assert_eq!(d2r.to_array()[0], 11.0);
+    assert_eq!(d2i.to_array()[0], -2.0);
+    assert_eq!(d3r.to_array()[0], -5.0);
+    assert_eq!(d3i.to_array()[0], 10.0);
+    assert_eq!(d4r.to_array()[0], -5.0);
+    assert_eq!(d4i.to_array()[0], 10.0);
+
+    let m = mag_fma_f32x8(ar, ai).to_array();
+    let s = magsq_fma_f32x8(ar, ai).to_array();
+    assert_eq!(m[0], 5.0);
+    assert_eq!(m[6], 10.0);
+    assert_eq!(s[1], 25.0);
+    assert_eq!(add32(1.5, 2.5), 4.0);
+    assert_eq!(sub32(1.5, 2.5), -1.0);
+    assert_eq!(mul32(1.5, 2.0), 3.0);
+    assert_eq!(neg32(1.5), -1.5);
+    assert_eq!(div32(3.0, 2.0), 1.5);
+    assert_eq!(add64(1.5, 2.5), 4.0);
+    assert_eq!(sub64(1.5, 2.5), -1.0);
+    assert_eq!(mul64(1.5, 2.0), 3.0);
+    assert_eq!(div64(3.0, 2.0), 1.5);
+    assert_eq!(neg64(1.5), -1.5);
+
+    // Biquad step checks
+    assert_eq!(biquad_df1_step32(0.5, 0.25, 0.125, -0.5, 0.25, 2.0, 4.0, 8.0, 2.0, 4.0), 3.0);
+    assert_eq!(biquad_df1_step64(0.5, 0.25, 0.125, -0.5, 0.25, 2.0, 4.0, 8.0, 2.0, 4.0), 3.0);
+    let (y32, ns1_32, ns2_32) = biquad_df2t_step32(0.5, 0.25, 0.125, -0.5, 0.25, 2.0, 1.0, 0.5);
+    assert_eq!(y32, 2.0);
+    assert_eq!(ns1_32, 2.0);
+    assert_eq!(ns2_32, -0.25);
+    let (y64, ns1_64, ns2_64) = biquad_df2t_step64(0.5, 0.25, 0.125, -0.5, 0.25, 2.0, 1.0, 0.5);
+    assert_eq!(y64, 2.0);
+    assert_eq!(ns1_64, 2.0);
+    assert_eq!(ns2_64, -0.25);
+    let (yma, r1ma, r2ma) = biquad_df2t_ma_step32(0.5, 0.25, 0.125, -0.5, 0.25, 2.0, 1.0, 0.5);
+    assert_eq!(yma, 2.0);
+    assert_eq!(r1ma, 2.0);
+    assert_eq!(r2ma, -0.25);
+
+    let yv1 = biquad_df1_f32x8(
+        f32x8::splat(0.5), f32x8::splat(0.25), f32x8::splat(0.125),
+        f32x8::splat(-0.5), f32x8::splat(0.25),
+        f32x8::splat(2.0), f32x8::splat(4.0), f32x8::splat(8.0),
+        f32x8::splat(2.0), f32x8::splat(4.0),
+    );
+    assert_eq!(yv1.to_array()[0], 3.0);
+    let yv1d = biquad_df1_f64x4(
+        f64x4::splat(0.5), f64x4::splat(0.25), f64x4::splat(0.125),
+        f64x4::splat(-0.5), f64x4::splat(0.25),
+        f64x4::splat(2.0), f64x4::splat(4.0), f64x4::splat(8.0),
+        f64x4::splat(2.0), f64x4::splat(4.0),
+    );
+    assert_eq!(yv1d.to_array()[0], 3.0);
+    let (yv2, s1v2, s2v2) = biquad_df2t_f32x8(
+        f32x8::splat(0.5), f32x8::splat(0.25), f32x8::splat(0.125),
+        f32x8::splat(-0.5), f32x8::splat(0.25),
+        f32x8::splat(2.0), f32x8::splat(1.0), f32x8::splat(0.5),
+    );
+    assert_eq!(yv2.to_array()[0], 2.0);
+    assert_eq!(s1v2.to_array()[0], 2.0);
+    assert_eq!(s2v2.to_array()[0], -0.25);
+    let (yv2d, s1v2d, s2v2d) = biquad_df2t_f64x4(
+        f64x4::splat(0.5), f64x4::splat(0.25), f64x4::splat(0.125),
+        f64x4::splat(-0.5), f64x4::splat(0.25),
+        f64x4::splat(2.0), f64x4::splat(1.0), f64x4::splat(0.5),
+    );
+    assert_eq!(yv2d.to_array()[0], 2.0);
+    assert_eq!(s1v2d.to_array()[0], 2.0);
+    assert_eq!(s2v2d.to_array()[0], -0.25);
+    let (yvma, r1vma, r2vma) = biquad_df2t_ma_f32x8(
+        f32x8::splat(0.5), f32x8::splat(0.25), f32x8::splat(0.125),
+        f32x8::splat(-0.5), f32x8::splat(0.25),
+        f32x8::splat(2.0), f32x8::splat(1.0), f32x8::splat(0.5),
+    );
+    assert_eq!(yvma.to_array()[0], 2.0);
+    assert_eq!(r1vma.to_array()[0], 2.0);
+    assert_eq!(r2vma.to_array()[0], -0.25);
+    let (yma64, r1ma64, r2ma64) = biquad_df2t_ma_step64(0.5, 0.25, 0.125, -0.5, 0.25, 2.0, 1.0, 0.5);
+    assert_eq!(yma64, 2.0);
+    assert_eq!(r1ma64, 2.0);
+    assert_eq!(r2ma64, -0.25);
+    let (yvmad, r1vmad, r2vmad) = biquad_df2t_ma_f64x4(
+        f64x4::splat(0.5), f64x4::splat(0.25), f64x4::splat(0.125),
+        f64x4::splat(-0.5), f64x4::splat(0.25),
+        f64x4::splat(2.0), f64x4::splat(1.0), f64x4::splat(0.5),
+    );
+    assert_eq!(yvmad.to_array()[0], 2.0);
+    assert_eq!(r1vmad.to_array()[0], 2.0);
+    assert_eq!(r2vmad.to_array()[0], -0.25);
+
+    // FIR multiply-accumulate checks
+    assert_eq!(fir_mac32(1.0, 2.0, 3.0), 7.0);
+    assert_eq!(fir_mac64(1.0, 2.0, 3.0), 7.0);
+    assert_eq!(fir_mac_f32x8(f32x8::splat(1.0), f32x8::splat(2.0), f32x8::splat(3.0)).to_array()[0], 7.0);
+    assert_eq!(fir_mac_f64x4(f64x4::splat(1.0), f64x4::splat(2.0), f64x4::splat(3.0)).to_array()[0], 7.0);
+}

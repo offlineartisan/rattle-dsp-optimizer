@@ -1,0 +1,5 @@
+interface:
+  display_name: "rattlecage synth"
+  short_description: "Create a playable synth or port DSP to Rust with GEDK"
+policy:
+  allow_implicit_invocation: true
