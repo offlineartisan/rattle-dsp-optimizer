@@ -1,26 +1,18 @@
 # rattlecage
 
-DSP toolkit and optimizer utilizing rattle and jev.
+dsp toolkit and optimizer utilizing rattle and jev.
 
-[Install the skills](#install-the-skills) · [Build Rattle](#building-the-toolchain)
+in alpha i guess
 
-## Try it offline
+## install
 
 ```sh
 git clone --depth 1 https://github.com/offlineartisan/rattlecage.git
 cd rattlecage
 ./start
-```
-
-## Install the skills
-
-```sh
 ./start install
 ```
-
 Optional but recommended [Jev scoring](docs/dsp/JEV_PROOF_MATCH.md) 
-
-This creates five symlinks in `~/.agents/skills/`. Keep the checkout in place. You can run the command again safely. It leaves unrelated files, directories and links alone.
 
 **Open a fresh session in your project and ask in plain language.** Agents that support automatic skill selection can choose the workflow from your request.
 
@@ -46,20 +38,7 @@ For a first look, try the scout in a local checkout. It needs no compiler. Profi
 
 </details>
 
-## When to use it
-
-Use the scout when a filter becomes unstable, a conversion produces surprising values, or profiling points to an expensive loop. First check whether your build runs that loop. In [MRTKLIB #817](https://github.com/h-shiono/MRTKLIB/pull/817), an internal matrix routine mattered on some targets while Apple Accelerate handled that work on others.
-
-1. **Record** the shipped backends, compiler flags, representative inputs, original outputs and timings. Decide whether results must match exactly or within a stated error bound.
-2. **Prove** the Rattle kernel on x86-64 Linux with AVX2. Reuse the [shared proofs](proofs/README.md) and call the kernel from the project through a C interface.
-3. **Test** the native patch on the targets that ship it. The proof covers the Rattle kernel only. Check the native implementation separately against the original outputs, edge cases and benchmarks.
-
-
-
-> [!WARNING]
-> [Anthropic’s Rattle](https://github.com/anthropics/rattle), which these skills use, is research software with [known holes](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md). Do not rely on it for production or use it to check untrusted code. Rattlecage is a separate project that Anthropic does not maintain.
-
-## What is in here
+## what are all these things nicholas?
 
 | Path | Contents |
 |---|---|
@@ -70,9 +49,7 @@ Use the scout when a filter becomes unstable, a conversion produces surprising v
 | [`demo/`](demo/README.md) | Offline example, film source, and four upstream bug reproductions |
 | [`toolchain/`](toolchain/README.md) | The pinned [Rattle](https://github.com/anthropics/rattle) commit, and our one change to it, which adds AVX-512 float masking, broadcast and exception-suppression forms |
 
-Library-specific ports and proofs are kept outside this repository, on a `rattle-opt` branch in a fork of each library.
-
-## Results so far
+## some stuff it did
 
 Each result links to a public pull request with its measurements and tests.
 
@@ -83,7 +60,10 @@ Each result links to a public pull request with its measurements and tests.
 | [cycfi/q #110](https://github.com/cycfi/q/pull/110) (merged) | Envelope followers stay stable at very short attack and release times |
 | [rubato #156](https://github.com/HEnquist/rubato/pull/156) (open) | The maintainer adopted our idea for faster stereo resampling in their own design |
 
-Some libraries came out slower with Rattle and we left them alone. `pffft` and `libblur`, for example, already ship well-tuned SIMD.
+## some rough edges
+need a plan for evaluating proofs for reuse from contributors
+the wanton hoovering up of proofs from rewrites can get a little sticky with gpl, see the copyleft skill.
+
 
 ## Building the toolchain
 
