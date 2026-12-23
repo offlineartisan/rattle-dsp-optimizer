@@ -13,5 +13,6 @@ pub from Rattle.dsp_core.specs.Complex use
     cmul_q_im, cmul_q_re, conj_cmul32, conj_cmul64, conj_cmul_fma32, conj_cmul_fma64,
     conj_mul_q_im, conj_mul_q_re, mag_fma32, magsq_fma32, magsq_q
 pub from Rattle.dsp_core.specs.Biquad use
-    biquad_df1_32, biquad_df1_64, biquad_df1_q, biquad_df2t_32, biquad_df2t_64, biquad_df2t_ma32,
-    biquad_df2t_ma64, biquad_jury_p1, biquad_jury_pm1, biquad_lyapunov_det
+    biquad_df1_32, biquad_df1_64, biquad_df1_q, biquad_df2_32, biquad_df2_64, biquad_df2t_32,
+    biquad_df2t_64, biquad_df2t_ma32, biquad_df2t_ma64, biquad_jury_p1, biquad_jury_pm1,
+    biquad_lyapunov_det

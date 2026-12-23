@@ -7,8 +7,8 @@ from Rattle.core.specs.Lemmas.Numbers.Simd use lanes
 use Rattle.dsp_core.crate.needs
 from Rattle.dsp_core.specs.Lanes use lane_f32
 from Rattle.dsp_core.specs.Lemmas.BiquadLanes use
-    biquad_df1_f32_lane, biquad_df1_f64_lane, biquad_df2t_f32_lane, biquad_df2t_f64_lane,
-    biquad_df2t_ma_f32_lane, biquad_df2t_ma_f64_lane
+    biquad_df1_f32_lane, biquad_df1_f64_lane, biquad_df2_f32_lane, biquad_df2_f64_lane,
+    biquad_df2t_f32_lane, biquad_df2t_f64_lane, biquad_df2t_ma_f32_lane, biquad_df2t_ma_f64_lane
 from Rattle.dsp_core.specs.Lemmas.Canon use
     add-canon-l, add-canon-r, canon, div-canon-l, div-canon-r, fma-canon-c, mul-canon-l,
     mul-canon-r, sqrt-canon, sub-canon-l, sub-canon-r
@@ -332,6 +332,40 @@ biquad_df1_f64x4-returns known l lt =
       known.mul-p0.ensures.value known.mul-p1.ensures.value known.add-s01.ensures.value
       known.mul-p2.ensures.value known.add-s012.ensures.value
       known.mul-q1.ensures.value known.sub-d1.ensures.value known.mul-q2.ensures.value known.sub.ensures.value
+
+pub biquad_df2_f32x8-returns {𝓁} : needs.biquad_df2_f32x8-returns-goal {𝓁}
+biquad_df2_f32x8-returns known l lt =
+    biquad_df2_f32_lane 8
+      known.args.b0 known.args.b1 known.args.b2 known.args.a1 known.args.a2
+      known.args.x known.args.d1 known.args.d2
+      known.mul-p1.result known.sub-t1.result known.mul-p2.result known.sub-w.result
+      known.mul-q0.result known.mul-q1.result known.add-s01.result known.mul-q2.result
+      known.add-y.result
+      l lt
+      known.ranges.b0-length known.ranges.b1-length known.ranges.b2-length known.ranges.a1-length known.ranges.a2-length
+      known.ranges.x-length known.ranges.d1-length known.ranges.d2-length
+      known.mul-p1.range-length known.sub-t1.range-length known.mul-p2.range-length known.sub-w.range-length
+      known.mul-q0.range-length known.mul-q1.range-length known.add-s01.range-length known.mul-q2.range-length
+      known.mul-p1.ensures.value known.sub-t1.ensures.value known.mul-p2.ensures.value known.sub-w.ensures.value
+      known.mul-q0.ensures.value known.mul-q1.ensures.value known.add-s01.ensures.value known.mul-q2.ensures.value
+      known.add-y.ensures.value
+
+pub biquad_df2_f64x4-returns {𝓁} : needs.biquad_df2_f64x4-returns-goal {𝓁}
+biquad_df2_f64x4-returns known l lt =
+    biquad_df2_f64_lane 4
+      known.args.b0 known.args.b1 known.args.b2 known.args.a1 known.args.a2
+      known.args.x known.args.d1 known.args.d2
+      known.mul-p1.result known.sub-t1.result known.mul-p2.result known.sub-w.result
+      known.mul-q0.result known.mul-q1.result known.add-s01.result known.mul-q2.result
+      known.add-y.result
+      l lt
+      known.ranges.b0-length known.ranges.b1-length known.ranges.b2-length known.ranges.a1-length known.ranges.a2-length
+      known.ranges.x-length known.ranges.d1-length known.ranges.d2-length
+      known.mul-p1.range-length known.sub-t1.range-length known.mul-p2.range-length known.sub-w.range-length
+      known.mul-q0.range-length known.mul-q1.range-length known.add-s01.range-length known.mul-q2.range-length
+      known.mul-p1.ensures.value known.sub-t1.ensures.value known.mul-p2.ensures.value known.sub-w.ensures.value
+      known.mul-q0.ensures.value known.mul-q1.ensures.value known.add-s01.ensures.value known.mul-q2.ensures.value
+      known.add-y.ensures.value
 
 pub biquad_df2t_f32x8-returns {𝓁} : needs.biquad_df2t_f32x8-returns-goal {𝓁}
 biquad_df2t_f32x8-returns known l lt =

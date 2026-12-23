@@ -457,7 +457,7 @@ pub fn mag_fma_f32x8(re: f32x8, im: f32x8) -> f32x8
 }
 
 // ============================================================================
-// Biquad step kernels (DF1 & DF2T, scalar & SIMD, binary32 & binary64)
+// Biquad step kernels (DF1, DF2 & DF2T, scalar & SIMD, binary32 & binary64)
 // ============================================================================
 
 /// Direct Form I biquad step, binary32: (((b0*x + b1*x1) + b2*x2) - a1*y1) - a2*y2.
@@ -512,6 +512,56 @@ pub fn biquad_df1_step64(
     let d1 = sub64(s012, q1);
     let q2 = mul64(a2, y2);
     sub64(d1, q2)
+}
+
+/// Direct Form II biquad step (textbook Oppenheim & Schafer order), binary32:
+///   w = (x - a1*d1) - a2*d2; y = (b0*w + b1*d1) + b2*d2; (y, w, d1).
+/// `d1` is passed through unmodified (not canonicalized).
+/// Matches PX4 `LowPassFilter2p::apply` evaluation tree (PX4 reverses `mul` operands,
+/// bit-identical on all non-NaN IEEE-754 inputs).
+#[inline(always)]
+pub fn biquad_df2_step32(
+    b0: f32,
+    b1: f32,
+    b2: f32,
+    a1: f32,
+    a2: f32,
+    x: f32,
+    d1: f32,
+    d2: f32,
+) -> (f32, f32, f32)
+    ensures {
+        (canonicalize result.0, canonicalize result.1, result.2)
+            ≡ specs.biquad_df2_32 b0 b1 b2 a1 a2 x d1 d2
+    }
+{
+    let w = sub32(sub32(x, mul32(a1, d1)), mul32(a2, d2));
+    let y = add32(add32(mul32(b0, w), mul32(b1, d1)), mul32(b2, d2));
+    (y, w, d1)
+}
+
+/// Direct Form II biquad step (textbook Oppenheim & Schafer order), binary64:
+///   w = (x - a1*d1) - a2*d2; y = (b0*w + b1*d1) + b2*d2; (y, w, d1).
+/// `d1` is passed through unmodified (not canonicalized).
+#[inline(always)]
+pub fn biquad_df2_step64(
+    b0: f64,
+    b1: f64,
+    b2: f64,
+    a1: f64,
+    a2: f64,
+    x: f64,
+    d1: f64,
+    d2: f64,
+) -> (f64, f64, f64)
+    ensures {
+        (canonicalize result.0, canonicalize result.1, result.2)
+            ≡ specs.biquad_df2_64 b0 b1 b2 a1 a2 x d1 d2
+    }
+{
+    let w = sub64(sub64(x, mul64(a1, d1)), mul64(a2, d2));
+    let y = add64(add64(mul64(b0, w), mul64(b1, d1)), mul64(b2, d2));
+    (y, w, d1)
 }
 
 /// Transposed Direct Form II biquad step (biquad-rs / iir1 order), binary32.
@@ -674,6 +724,72 @@ pub fn biquad_df1_f64x4(
     let d1 = s012 - q1;
     let q2 = a2 * y2;
     d1 - q2
+}
+
+/// Direct Form II biquad step (textbook Oppenheim & Schafer order), 8 binary32 lanes.
+#[inline(always)]
+pub fn biquad_df2_f32x8(
+    b0: f32x8,
+    b1: f32x8,
+    b2: f32x8,
+    a1: f32x8,
+    a2: f32x8,
+    x: f32x8,
+    d1: f32x8,
+    d2: f32x8,
+) -> (f32x8, f32x8, f32x8)
+    ensures {
+        (l : ℕ) → l < 8 →
+            (specs.clane_f32 result.0 l, specs.clane_f32 result.1 l, specs.lane_f32 result.2 l)
+            ≡ specs.biquad_df2_32
+                (specs.lane_f32 b0 l) (specs.lane_f32 b1 l) (specs.lane_f32 b2 l)
+                (specs.lane_f32 a1 l) (specs.lane_f32 a2 l)
+                (specs.lane_f32 x l) (specs.lane_f32 d1 l) (specs.lane_f32 d2 l)
+    }
+{
+    let p1 = a1 * d1;
+    let t1 = x - p1;
+    let p2 = a2 * d2;
+    let w = t1 - p2;
+    let q0 = b0 * w;
+    let q1 = b1 * d1;
+    let s01 = q0 + q1;
+    let q2 = b2 * d2;
+    let y = s01 + q2;
+    (y, w, d1)
+}
+
+/// Direct Form II biquad step (textbook Oppenheim & Schafer order), 4 binary64 lanes.
+#[inline(always)]
+pub fn biquad_df2_f64x4(
+    b0: f64x4,
+    b1: f64x4,
+    b2: f64x4,
+    a1: f64x4,
+    a2: f64x4,
+    x: f64x4,
+    d1: f64x4,
+    d2: f64x4,
+) -> (f64x4, f64x4, f64x4)
+    ensures {
+        (l : ℕ) → l < 4 →
+            (specs.clane_f64 result.0 l, specs.clane_f64 result.1 l, specs.lane_f64 result.2 l)
+            ≡ specs.biquad_df2_64
+                (specs.lane_f64 b0 l) (specs.lane_f64 b1 l) (specs.lane_f64 b2 l)
+                (specs.lane_f64 a1 l) (specs.lane_f64 a2 l)
+                (specs.lane_f64 x l) (specs.lane_f64 d1 l) (specs.lane_f64 d2 l)
+    }
+{
+    let p1 = a1 * d1;
+    let t1 = x - p1;
+    let p2 = a2 * d2;
+    let w = t1 - p2;
+    let q0 = b0 * w;
+    let q1 = b1 * d1;
+    let s01 = q0 + q1;
+    let q2 = b2 * d2;
+    let y = s01 + q2;
+    (y, w, d1)
 }
 
 /// Transposed Direct Form II biquad step (biquad-rs / iir1 order), 8 binary32 lanes.
@@ -968,6 +1084,35 @@ fn test_dsp_core_kernels()
     assert_eq!(yma, 2.0);
     assert_eq!(r1ma, 2.0);
     assert_eq!(r2ma, -0.25);
+
+    // Textbook DF2 checks:
+    //   w = (2.0 - (-0.5)*4.0) - 0.25*8.0 = (2.0 + 2.0) - 2.0 = 2.0
+    //   y = (0.5*2.0 + 0.25*4.0) + 0.125*8.0 = (1.0 + 1.0) + 1.0 = 3.0
+    //   (y, w, d1) = (3.0, 2.0, 4.0)
+    let (ydf2_32, wdf2_32, d1df2_32) = biquad_df2_step32(0.5, 0.25, 0.125, -0.5, 0.25, 2.0, 4.0, 8.0);
+    assert_eq!(ydf2_32, 3.0);
+    assert_eq!(wdf2_32, 2.0);
+    assert_eq!(d1df2_32, 4.0);
+    let (ydf2_64, wdf2_64, d1df2_64) = biquad_df2_step64(0.5, 0.25, 0.125, -0.5, 0.25, 2.0, 4.0, 8.0);
+    assert_eq!(ydf2_64, 3.0);
+    assert_eq!(wdf2_64, 2.0);
+    assert_eq!(d1df2_64, 4.0);
+    let (yvdf2, wvdf2, d1vdf2) = biquad_df2_f32x8(
+        f32x8::splat(0.5), f32x8::splat(0.25), f32x8::splat(0.125),
+        f32x8::splat(-0.5), f32x8::splat(0.25),
+        f32x8::splat(2.0), f32x8::splat(4.0), f32x8::splat(8.0),
+    );
+    assert_eq!(yvdf2.to_array()[0], 3.0);
+    assert_eq!(wvdf2.to_array()[0], 2.0);
+    assert_eq!(d1vdf2.to_array()[0], 4.0);
+    let (yvdf2d, wvdf2d, d1vdf2d) = biquad_df2_f64x4(
+        f64x4::splat(0.5), f64x4::splat(0.25), f64x4::splat(0.125),
+        f64x4::splat(-0.5), f64x4::splat(0.25),
+        f64x4::splat(2.0), f64x4::splat(4.0), f64x4::splat(8.0),
+    );
+    assert_eq!(yvdf2d.to_array()[0], 3.0);
+    assert_eq!(wvdf2d.to_array()[0], 2.0);
+    assert_eq!(d1vdf2d.to_array()[0], 4.0);
 
     let yv1 = biquad_df1_f32x8(
         f32x8::splat(0.5), f32x8::splat(0.25), f32x8::splat(0.125),

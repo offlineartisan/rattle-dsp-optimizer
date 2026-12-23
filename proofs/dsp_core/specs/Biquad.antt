@@ -27,6 +27,27 @@ biquad_df1_64 b0 b1 b2 a1 a2 x x1 x2 y1 y2 =
             (mul binary64 a1 y1))
         (mul binary64 a2 y2)
 
+-- Direct Form II (non-transposed, textbook Oppenheim & Schafer order):
+--   w = (x - a1*d1) - a2*d2
+--   y = (b0*w + b1*d1) + b2*d2
+--   (new_d1, new_d2) = (w, d1)
+-- Note: PX4 `LowPassFilter2p::apply` (BSD-3) uses the same left-to-right tree with reversed mul
+-- operands (`d1*a1`, `d2*a2`, `w*b0`, `d1*b1`, `d2*b2`), bit-identical for all non-NaN IEEE-754 inputs.
+-- Note: `d1` is passed through uncanonicalized; `y` and `w` are canonicalized outputs.
+abbrev pub biquad_df2_32 :
+    Float → Float → Float → Float → Float → Float → Float → Float → Float × Float × Float
+biquad_df2_32 b0 b1 b2 a1 a2 x d1 d2 =
+    let w = sub binary32 (sub binary32 x (mul binary32 a1 d1)) (mul binary32 a2 d2) in
+    let y = add binary32 (add binary32 (mul binary32 b0 w) (mul binary32 b1 d1)) (mul binary32 b2 d2) in
+    (y, w, d1)
+
+abbrev pub biquad_df2_64 :
+    Float → Float → Float → Float → Float → Float → Float → Float → Float × Float × Float
+biquad_df2_64 b0 b1 b2 a1 a2 x d1 d2 =
+    let w = sub binary64 (sub binary64 x (mul binary64 a1 d1)) (mul binary64 a2 d2) in
+    let y = add binary64 (add binary64 (mul binary64 b0 w) (mul binary64 b1 d1)) (mul binary64 b2 d2) in
+    (y, w, d1)
+
 -- Transposed Direct Form II (biquad-rs / iir1 order):
 --   y   = s1 + b0*x
 --   ns1 = (s2 + b1*x) - a1*y
