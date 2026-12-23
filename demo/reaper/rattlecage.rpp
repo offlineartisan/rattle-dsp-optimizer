@@ -1,0 +1,6709 @@
+<REAPER_PROJECT 0.1 "7.0" 0 0
+  RIPPLE 0 0
+  AUTOXFADE 129
+  PANLAW 1
+  PROJOFFS 0 0 0
+  GRID 3199 8 1 8 1 0 0 0
+  TIMEMODE 1 5 -1 60 0 0 -1 0
+  PANMODE 3
+  CURSOR 0
+  ZOOM 6 0 0
+  VZOOMEX 2 0
+  SAMPLERATE 48000 1 0
+  RENDER_FILE ""
+  RENDER_PATTERN "rattlecage-mix"
+  RENDER_FMT 0 2 48000
+  RENDER_RANGE 1 0 0 0 0
+  RENDER_ADDTOPROJ 0
+  RENDER_STEMS 0
+  <RENDER_CFG
+    ZXZhdxgAAQ==
+  >
+  TEMPO 120 4 4 0
+  PLAYRATE 1 0 0.25 4
+  MASTER_NCH 2 2
+  MASTER_VOLUME 1 0 -1 -1 1
+  MARKER 1 0 "The repo" 1
+  MARKER 1 30.2786666667 "" 1
+  MARKER 2 30.2786666667 "Find the loop" 1
+  MARKER 2 43.8618333333 "" 1
+  MARKER 3 43.8618333333 "What the loop does" 1
+  MARKER 3 69.9467916667 "" 1
+  MARKER 4 69.9467916667 "Why it checks" 1
+  MARKER 4 96.2039583333 "" 1
+  MARKER 5 96.2039583333 "The idea" 1
+  MARKER 5 125.607625 "" 1
+  MARKER 6 125.607625 "The proof" 1
+  MARKER 6 148.0195 "" 1
+  MARKER 7 148.0195 "The bug" 1
+  MARKER 7 176.626 "" 1
+  MARKER 8 176.626 "The fix" 1
+  MARKER 8 196.0119166667 "" 1
+  MARKER 9 196.0119166667 "Back to C" 1
+  MARKER 9 217.8 "" 1
+  MARKER 10 217.8 "The race" 1
+  MARKER 10 234.3 "" 1
+  MARKER 11 234.3 "Merged" 1
+  MARKER 11 244.4 "" 1
+  MARKER 12 244.4 "Your turn" 1
+  MARKER 12 260 "" 1
+  MARKER 1 22.1 "Title" 0
+  MARKER 2 39.69625 "Hot loop" 0
+  MARKER 3 73.8837916667 "First wrap" 0
+  MARKER 4 91.2545833333 "Answer key" 0
+  MARKER 5 110.45775 "Four at once" 0
+  MARKER 6 130.164 "Cage shut" 0
+  MARKER 7 161.0784166667 "Bug hits the wall" 0
+  MARKER 8 180.584 "Proved" 0
+  MARKER 9 191.5735416667 "All match" 0
+  MARKER 10 207.5 "Tests" 0
+  MARKER 11 220.6209583333 "Go" 0
+  MARKER 12 229.6209583333 "Finish" 0
+  MARKER 13 253.96275 "Cage shut again" 0
+  <TRACK {EFD9ED29-B2C9-50C6-A88B-F6EADCFA6DE2}
+    NAME "Film (its own sound is not sent)"
+    PEAKCOL 26646166
+    BEAT -1
+    AUTOMODE 0
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 0 0 0
+    ISBUS 0 0
+    NCHAN 2
+    FX 1
+    TRACKID {EFD9ED29-B2C9-50C6-A88B-F6EADCFA6DE2}
+    MAINSEND 0 0
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 260
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {9B3D79A7-0DDF-531C-BDBF-DF58EB4A9D40}
+      NAME "rattlecage.mp4"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {362769B3-14DE-5AB8-949C-8F615373A471}
+      <SOURCE VIDEO
+        FILE "../rattlecage.mp4"
+      >
+    >
+  >
+  <TRACK {B458BE29-8177-5F59-8D29-6CD45746CF2B}
+    NAME "Narrator"
+    PEAKCOL 20748001
+    BEAT -1
+    AUTOMODE 0
+    VOLPAN 1.15 0 -1 -1 1
+    MUTESOLO 0 0 0
+    ISBUS 0 0
+    NCHAN 2
+    FX 1
+    TRACKID {B458BE29-8177-5F59-8D29-6CD45746CF2B}
+    MAINSEND 1 0
+    <ITEM
+      POSITION 1.2
+      SNAPOFFS 0
+      LENGTH 5.045125
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {E6D96D1B-D65A-5488-AB60-B48516DAB89C}
+      NAME "This is wavelib, a C library that splits signals into coarse and fine detail."
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {E8CD7CD0-FFE0-5258-9E2B-27B8247AEEA2}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 6.945125
+      SNAPOFFS 0
+      LENGTH 4.681375
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {D6456C25-0C37-52C9-A77B-9844E00362B6}
+      NAME "Each block is one of its functions. The bigger the block, the more code it holds."
+      VOLPAN 1 0 1 -1
+      SOFFS 5.045125
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {EBD00A53-571B-53ED-B14F-B598BD016343}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 12.4265
+      SNAPOFFS 0
+      LENGTH 2.6116666667
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {025A3C9C-AD37-53FD-983D-ECC473E3DB7B}
+      NAME "We want it to run faster, without breaking it."
+      VOLPAN 1 0 1 -1
+      SOFFS 9.7265
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {6E5F4FFF-4432-5E4D-9ABE-32D0B92706AC}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 15.8381666667
+      SNAPOFFS 0
+      LENGTH 3.575875
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {C0C14845-5278-5D5C-83E5-22AB812427A5}
+      NAME "So you ask your coding agent to put the repo in a rattlecage."
+      VOLPAN 1 0 1 -1
+      SOFFS 12.3381666667
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {6E9ACCCD-8E72-5338-95F4-45910785D195}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 22.8140416667
+      SNAPOFFS 0
+      LENGTH 6.164625
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {176C6D2C-FBEC-583A-A911-229664702A29}
+      NAME "Rattlecage teaches your agent to speed up code like this, and to prove that the risky part is safe."
+      VOLPAN 1 0 1 -1
+      SOFFS 15.9140416667
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {C072E253-BA74-53F5-961F-40BA6F627EA1}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 30.5786666667
+      SNAPOFFS 0
+      LENGTH 2.8665833333
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {C3AB8504-0113-5E9A-9040-25D44F4C4F61}
+      NAME "The first job is to find out where the time goes."
+      VOLPAN 1 0 1 -1
+      SOFFS 22.0786666667
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {E4D53C00-71DA-5D97-81DF-32B62DF17795}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 34.64525
+      SNAPOFFS 0
+      LENGTH 7.8735833333
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {D7D0F595-A6BE-5F81-8C5E-BA708DA78B9A}
+      NAME "In programs like this, a few lines often do most of the work. Here, one function takes 88% of the time."
+      VOLPAN 1 0 1 -1
+      SOFFS 24.94525
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {EF17AF82-2907-5D65-918F-10948A172155}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 43.5188333333
+      SNAPOFFS 0
+      LENGTH 1.172375
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {01CD3C58-7876-5113-84B9-56A2EE82BC24}
+      NAME "Let's open it up."
+      VOLPAN 1 0 1 -1
+      SOFFS 32.8188333333
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {AFE3D028-DD39-5C54-8C83-5E6EF3508F6A}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 47.0912083333
+      SNAPOFFS 0
+      LENGTH 7.776625
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {F127E2EB-EC4C-53CC-A94A-133C754075CE}
+      NAME "Inside is a loop. The back row is the input signal, one number after another. The front row will hold the output."
+      VOLPAN 1 0 1 -1
+      SOFFS 33.9912083333
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {B476F89F-4E0E-5186-8435-B1CEF0DFE9E0}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 55.8678333333
+      SNAPOFFS 0
+      LENGTH 5.331875
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {0594A7D0-694E-58B2-8180-3A8320F09A5D}
+      NAME "To make one output, the loop reads eight inputs: the current one, and the seven before it."
+      VOLPAN 1 0 1 -1
+      SOFFS 41.7678333333
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {908CA38B-638E-59B0-8ECC-C8E944184CD7}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 61.6997083333
+      SNAPOFFS 0
+      LENGTH 2.6172916667
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {C5FEE429-74FD-5820-8685-423EE9CBB2EB}
+      NAME "It gives each one a weight, and adds them all up."
+      VOLPAN 1 0 1 -1
+      SOFFS 47.0997083333
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {2ED22A37-DF76-5D69-B09E-42B2D4E7F401}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 65.117
+      SNAPOFFS 0
+      LENGTH 2.6767916667
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {F75E7FD3-38CF-52F5-BF40-9BC924582BAF}
+      NAME "Then it moves along one step, and does it again."
+      VOLPAN 1 0 1 -1
+      SOFFS 49.717
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {7F31FD1C-FCE0-5FB5-9610-A6CAD3133358}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 69.3937916667
+      SNAPOFFS 0
+      LENGTH 6.1793333333
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {14BFDFF2-A2B0-577E-B63A-EE769B0583AF}
+      NAME "But look at the very first output. There's nothing before it, so the next read wraps around to the far end."
+      VOLPAN 1 0 1 -1
+      SOFFS 52.3937916667
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {3A5CAFE9-6184-5D99-89F6-7ECA7E390CB6}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 76.473125
+      SNAPOFFS 0
+      LENGTH 4.7302916667
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {38CF6CA4-0A61-532B-B685-50812512AD12}
+      NAME "To handle that, the code checks for wraparound twice, after every step back."
+      VOLPAN 1 0 1 -1
+      SOFFS 58.573125
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {4489A59B-EF64-5B52-BA2B-5BDBAC8F8E6D}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 82.4034166667
+      SNAPOFFS 0
+      LENGTH 5.1781666667
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {CEBB0270-F141-5B45-B86F-7E7BEB7059FB}
+      NAME "Over the whole signal, that's 455 checks, to catch just seven wraps."
+      VOLPAN 1 0 1 -1
+      SOFFS 63.3034166667
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {E15F3557-DF24-5E41-9C93-38C0DDB5698F}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 89.3815833333
+      SNAPOFFS 0
+      LENGTH 5.822375
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {241E6FB5-4407-5E3D-89E4-461912013410}
+      NAME "We'll keep this output. It's our answer key. Whatever we build next has to match it exactly."
+      VOLPAN 1 0 1 -1
+      SOFFS 68.4815833333
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {397D0139-3BE2-579D-AA05-12EF47D26DF3}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 96.4039583333
+      SNAPOFFS 0
+      LENGTH 5.0110833333
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {B544F95B-508D-5482-9C53-36C2E9C5D143}
+      NAME "Now look again. Only the first seven outputs can ever reach back past the start."
+      VOLPAN 1 0 1 -1
+      SOFFS 74.3039583333
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {6B8500EF-9EEC-52E0-B76E-064D9BD71E6D}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 102.2150416667
+      SNAPOFFS 0
+      LENGTH 4.3517083333
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {7FE6E8EA-7B4F-5FE0-887C-B646FB738E5A}
+      NAME "Every output after that has all the inputs it needs right behind it."
+      VOLPAN 1 0 1 -1
+      SOFFS 79.3150416667
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {244DA61E-8500-59C1-817F-8EAC27AB8399}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 107.36675
+      SNAPOFFS 0
+      LENGTH 7.7261666667
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {26EBDB8C-E125-5885-82AE-B7A3311C5CD4}
+      NAME "So from there on, we can drop the checks, and work out four outputs at once. Modern processors are built for exactly that."
+      VOLPAN 1 0 1 -1
+      SOFFS 83.66675
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {0ED332B2-4B05-556B-8366-2DAC79A87A9D}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 116.0929166667
+      SNAPOFFS 0
+      LENGTH 6.5377083333
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {3D3B7180-9C2D-5733-ACC9-DE35741BD4C4}
+      NAME "But there's a catch. Without the checks, starting one step too early means reading memory that isn't ours."
+      VOLPAN 1 0 1 -1
+      SOFFS 91.3929166667
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {D2F21FD0-C8C1-57CC-82C7-1B8E240733C5}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 123.830625
+      SNAPOFFS 0
+      LENGTH 4.933375
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {58EAA955-42F9-59DB-8281-5E15A226D532}
+      NAME "So the agent rebuilds the loop in Rattle, a language where the code carries a proof."
+      VOLPAN 1 0 1 -1
+      SOFFS 97.930625
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {71013502-7562-547E-9FE5-A91190F78DCF}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 130.364
+      SNAPOFFS 0
+      LENGTH 4.827875
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {D0C2DFF5-2133-5AE0-AA23-AD110848B4EC}
+      NAME "A test tries a few inputs. A proof covers every input the loop accepts."
+      VOLPAN 1 0 1 -1
+      SOFFS 102.864
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {E711C928-BE88-5DA9-B8A3-43E1C24C8956}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 136.091875
+      SNAPOFFS 0
+      LENGTH 7.214625
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {BDF09F82-32CB-5F57-8132-13BDF5BBD0B9}
+      NAME "This one says that every read stays in bounds, the arithmetic never overflows, and the loop always finishes."
+      VOLPAN 1 0 1 -1
+      SOFFS 107.691875
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {EE5700AC-3FD6-5368-A5A5-379D63E3AD78}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 144.7065
+      SNAPOFFS 0
+      LENGTH 7.8229166667
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {F75AACB2-36BB-5A5D-86C0-4709A92A8A4C}
+      NAME "Does it really catch mistakes? Let's plant one. We change a single character, so the fast part starts one output too early."
+      VOLPAN 1 0 1 -1
+      SOFFS 114.9065
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {43FA6AD3-C38B-591C-8ADB-48BCE570AAC4}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 153.5294166667
+      SNAPOFFS 0
+      LENGTH 8.721375
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {68B7BB2A-738A-5BAD-9904-84598D39BE28}
+      NAME "The first six outputs are fine. Then it takes four at once, and reaches back, one step at a time, until the last read falls off the front."
+      VOLPAN 1 0 1 -1
+      SOFFS 122.7294166667
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {308E8D07-D51B-550F-ABD6-C4AC8C47305B}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 164.0507916667
+      SNAPOFFS 0
+      LENGTH 7.7835416667
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {35BB967C-6336-5FF6-972A-B75B18A2489F}
+      NAME "That read goes back seven places, but it started from position six. There's nothing there, so the checker refuses the proof."
+      VOLPAN 1 0 1 -1
+      SOFFS 131.4507916667
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {132B2E5A-83CF-5E30-8BBD-59E9ACC308A1}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 172.6343333333
+      SNAPOFFS 0
+      LENGTH 2.7916666667
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {92D0A913-6540-5C3C-A563-6A01D7021E6C}
+      NAME "And nobody had to run the code to find out."
+      VOLPAN 1 0 1 -1
+      SOFFS 139.2343333333
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {B0AB1C60-CE40-519A-BD4D-2AE22D72A2B9}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 176.626
+      SNAPOFFS 0
+      LENGTH 5.0092083333
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {7E07AE90-2A78-5DF2-A4C9-13BD8DBBD5EA}
+      NAME "Put the character back, and the last read just fits. This time, the proof goes through."
+      VOLPAN 1 0 1 -1
+      SOFFS 142.026
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {CB0DD78A-E1F6-554B-96C6-C2C0748E076D}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 183.1352083333
+      SNAPOFFS 0
+      LENGTH 3.9963333333
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {3F590A96-F88F-5BE7-9441-3F71DF9562EE}
+      NAME "Now the rest can run, four outputs at a time, with no checks at all."
+      VOLPAN 1 0 1 -1
+      SOFFS 147.0352083333
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {E580CBC9-4A48-5BA1-B9DC-132F26624077}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 188.7315416667
+      SNAPOFFS 0
+      LENGTH 3.343375
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {EB2A3F8C-740C-5BF4-B81C-DADF515ADF60}
+      NAME "The proof says it's safe. The answer key says it's right."
+      VOLPAN 1 0 1 -1
+      SOFFS 151.0315416667
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {58742537-F5FD-544B-BF15-D029DD905BF5}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 193.6749166667
+      SNAPOFFS 0
+      LENGTH 5.7586666667
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {EC2CA868-E14E-518C-933F-EC7036DC9060}
+      NAME "But wavelib is a C library. So the agent carries the same idea back into plain C."
+      VOLPAN 1 0 1 -1
+      SOFFS 154.3749166667
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {E9F52322-6062-527B-AD14-CB64613F6550}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 200.4335833333
+      SNAPOFFS 0
+      LENGTH 6.2815833333
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {F62C74B5-8588-5E8F-9DF1-C1878BC43E21}
+      NAME "The proof can't come along. It only covers the Rattle version, so the new C needs tests of its own."
+      VOLPAN 1 0 1 -1
+      SOFFS 160.1335833333
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {26FA6EB7-46BE-5D01-97BF-38A61745D598}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 207.9151666667
+      SNAPOFFS 0
+      LENGTH 6.3509583333
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {1942A0BE-E33D-5C9E-96EB-E807337BA78C}
+      NAME "We compare it with the original 4,887 times, and look for any difference at all."
+      VOLPAN 1 0 1 -1
+      SOFFS 166.4151666667
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {E2DA96FA-905B-5AFD-8260-99D7579B5F07}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 215.666125
+      SNAPOFFS 0
+      LENGTH 1.0317916667
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {5B5C7EFD-BE26-5CD1-9396-F7F13BC2161F}
+      NAME "There isn't one."
+      VOLPAN 1 0 1 -1
+      SOFFS 172.766125
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {0EB23ED0-8E69-520D-833E-92C2EE13CB8C}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 218.2979166667
+      SNAPOFFS 0
+      LENGTH 4.2475833333
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {D29506B8-6091-5690-9136-43A23C792A04}
+      NAME "Here are both versions, slowed down about 45,000 times."
+      VOLPAN 1 0 1 -1
+      SOFFS 173.7979166667
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {7BE63E4D-740D-59CA-934F-6DB9A3492577}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 223.3455
+      SNAPOFFS 0
+      LENGTH 3.8324583333
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {0CF8FD4A-84D8-5F31-BA16-2E1D94C13CD9}
+      NAME "Every row that fills up in front is the whole job, done again."
+      VOLPAN 1 0 1 -1
+      SOFFS 178.0455
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {CB6F1189-6A61-5319-936E-7E97A81867B1}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 227.9779583333
+      SNAPOFFS 0
+      LENGTH 5.0665833333
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {0CFD985D-025C-5287-A1DA-A7681B58D37E}
+      NAME "By the time the original finishes once, the new code has done it more than eight times."
+      VOLPAN 1 0 1 -1
+      SOFFS 181.8779583333
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {853878C9-35B5-5578-BA0D-5BACCDFA7DAF}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 234.8445416667
+      SNAPOFFS 0
+      LENGTH 8.081375
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {D8D8F225-8077-5E77-9B0E-F9AB497514BA}
+      NAME "That change is now part of wavelib. Two more went upstream the same way: one for satellite positioning, and one for audio."
+      VOLPAN 1 0 1 -1
+      SOFFS 186.9445416667
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {33285F35-F35B-58D3-A6BF-87159EDD9787}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 244.9259166667
+      SNAPOFFS 0
+      LENGTH 3.1908333333
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {B7D4FE26-3CF7-5E9D-A668-11AEAEF58AF2}
+      NAME "Find the loop. Prove the risky part. Test the rest."
+      VOLPAN 1 0 1 -1
+      SOFFS 195.0259166667
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {B740B81B-0593-52A4-A333-4B5369DDD4B8}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+    <ITEM
+      POSITION 249.11675
+      SNAPOFFS 0
+      LENGTH 1.91875
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {1B75B4D9-209A-5A51-AC47-9B2F7730F261}
+      NAME "To try it, just ask your agent."
+      VOLPAN 1 0 1 -1
+      SOFFS 198.21675
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {56EC71ED-25FB-5EED-8CA1-D3A57A91C639}
+      <SOURCE FLAC
+        FILE "../film/voice.flac"
+      >
+    >
+  >
+  <TRACK {790827EE-C669-5E43-8279-DA96E0590E1B}
+    NAME "Music"
+    PEAKCOL 31233626
+    BEAT -1
+    AUTOMODE 0
+    VOLPAN 0.95 0 -1 -1 1
+    MUTESOLO 0 0 0
+    ISBUS 1 1
+    NCHAN 2
+    FX 1
+    TRACKID {790827EE-C669-5E43-8279-DA96E0590E1B}
+    MAINSEND 1 0
+    <VOLENV2
+      EGUID {667C2634-9EF2-59B2-BCB7-B1DFE6765275}
+      ACT 1 -1
+      VIS 1 1 1
+      LANEHEIGHT 0 0
+      ARM 0
+      DEFSHAPE 0 -1 -1
+      PT 0 0.8 0
+      PT 0.7 0.8 0
+      PT 1.2 0.34 0
+      PT 19.5140416667 0.34 0
+      PT 20.3140416667 0.8 0
+      PT 22.3140416667 0.8 0
+      PT 22.8140416667 0.34 0
+      PT 44.7912083333 0.34 0
+      PT 45.5912083333 0.8 0
+      PT 46.5912083333 0.8 0
+      PT 47.0912083333 0.34 0
+      PT 251.1355 0.34 0
+      PT 251.9355 0.8 0
+      PT 257 0.8 0
+      PT 260 0 0
+    >
+  >
+  <TRACK {291406A2-03CD-50C9-83D3-04EAF9435DBE}
+    NAME "Pad"
+    PEAKCOL 31233626
+    BEAT -1
+    AUTOMODE 0
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 0 0 0
+    ISBUS 0 0
+    NCHAN 2
+    FX 1
+    TRACKID {291406A2-03CD-50C9-83D3-04EAF9435DBE}
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <JS "<Project>/pad.jsfx" ""
+        0.03 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+      >
+      FXID {9E96AD35-1642-5E9B-9F6F-A8838FB10A28}
+      WAK 0 0
+    >
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 260
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {527E637B-52AD-5106-B9B1-F8AB86AA6FE2}
+      NAME "Pad"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {ED43A784-AA1D-58DD-A515-F3F4EFCE99A5}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 0 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 34 7f
+        E 0 91 3b 7f
+        E 0 92 3d 7f
+        E 0 93 40 7f
+        E 95200 80 34 00
+        E 0 81 3b 00
+        E 0 82 3d 00
+        E 0 83 40 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 36 7f
+        E 0 91 39 7f
+        E 0 92 3d 7f
+        E 0 93 42 7f
+        E 95200 80 36 00
+        E 0 81 39 00
+        E 0 82 3d 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 32 7f
+        E 0 91 39 7f
+        E 0 92 3b 7f
+        E 0 93 42 7f
+        E 95200 80 32 00
+        E 0 81 39 00
+        E 0 82 3b 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 0a 1a
+        E 0 b1 0a 58
+        E 0 b2 0a 30
+        E 0 b3 0a 68
+        E 0 90 39 7f
+        E 0 91 3d 7f
+        E 0 92 40 7f
+        E 0 93 42 7f
+        E 95200 80 39 00
+        E 0 81 3d 00
+        E 0 82 40 00
+        E 0 83 42 00
+        E 800 b0 7b 00
+        GUID {3E4F2E46-7C52-5201-BFB8-01B76FD62E90}
+      >
+    >
+  >
+  <TRACK {37E0F4DD-AAB4-5D33-A4CE-828F104991C3}
+    NAME "Bass"
+    PEAKCOL 31233626
+    BEAT -1
+    AUTOMODE 0
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 0 0 0
+    ISBUS 0 0
+    NCHAN 2
+    FX 1
+    TRACKID {37E0F4DD-AAB4-5D33-A4CE-828F104991C3}
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <JS "<Project>/bass.jsfx" ""
+        0.2 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+      >
+      FXID {3D295654-D1A3-5233-808A-9534A72F1721}
+      WAK 0 0
+    >
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 260
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {569F5219-B897-538A-9B1D-4B4CB9B067A2}
+      NAME "Bass"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {9B16B5E3-39A5-5B97-B0A4-D13DC38F0B10}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 0 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 6240 b0 0a 40
+        E 0 90 1a 7f
+        E 36000 b0 0a 40
+        E 0 90 21 7f
+        E 17760 80 1a 00
+        E 36000 80 21 00
+        E 6240 b0 0a 40
+        E 0 90 21 7f
+        E 36000 b0 0a 40
+        E 0 90 23 7f
+        E 17760 80 21 00
+        E 36000 80 23 00
+        E 6240 b0 0a 40
+        E 0 90 23 7f
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 17760 80 23 00
+        E 36000 80 1f 00
+        E 6240 b0 0a 40
+        E 0 90 1f 7f
+        E 36000 b0 0a 40
+        E 0 90 1a 7f
+        E 17760 80 1f 00
+        E 36000 80 1a 00
+        E 6240 b0 0a 40
+        E 0 90 1a 7f
+        E 36000 b0 0a 40
+        E 0 90 21 7f
+        E 17760 80 1a 00
+        E 36000 80 21 00
+        E 6240 b0 0a 40
+        E 0 90 21 7f
+        E 36000 b0 0a 40
+        E 0 90 23 7f
+        E 17760 80 21 00
+        E 36000 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 6240 b0 0a 40
+        E 0 90 21 7f
+        E 36000 b0 0a 40
+        E 0 90 23 7f
+        E 17760 80 21 00
+        E 36000 80 23 00
+        E 6240 b0 0a 40
+        E 0 90 23 7f
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 17760 80 23 00
+        E 36000 80 1f 00
+        E 6240 b0 0a 40
+        E 0 90 1f 7f
+        E 36000 b0 0a 40
+        E 0 90 1a 7f
+        E 17760 80 1f 00
+        E 36000 80 1a 00
+        E 6240 b0 0a 40
+        E 0 90 1a 7f
+        E 36000 b0 0a 40
+        E 0 90 21 7f
+        E 17760 80 1a 00
+        E 36000 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 6240 b0 0a 40
+        E 0 90 1f 7f
+        E 36000 b0 0a 40
+        E 0 90 1a 7f
+        E 17760 80 1f 00
+        E 36000 80 1a 00
+        E 6240 b0 0a 40
+        E 0 90 1a 7f
+        E 36000 b0 0a 40
+        E 0 90 21 7f
+        E 17760 80 1a 00
+        E 36000 80 21 00
+        E 6240 b0 0a 40
+        E 0 90 21 7f
+        E 36000 b0 0a 40
+        E 0 90 23 7f
+        E 17760 80 21 00
+        E 36000 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 6240 b0 0a 40
+        E 0 90 23 7f
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 17760 80 23 00
+        E 36000 80 1f 00
+        E 6240 b0 0a 40
+        E 0 90 1f 7f
+        E 36000 b0 0a 40
+        E 0 90 1a 7f
+        E 17760 80 1f 00
+        E 36000 80 1a 00
+        E 6240 b0 0a 40
+        E 0 90 1a 7f
+        E 36000 b0 0a 40
+        E 0 90 21 7f
+        E 17760 80 1a 00
+        E 36000 80 21 00
+        E 6240 b0 0a 40
+        E 0 90 21 7f
+        E 36000 b0 0a 40
+        E 0 90 23 7f
+        E 17760 80 21 00
+        E 36000 80 23 00
+        E 6240 b0 0a 40
+        E 0 90 23 7f
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 17760 80 23 00
+        E 36000 80 1f 00
+        E 6240 b0 0a 40
+        E 0 90 1f 7f
+        E 36000 b0 0a 40
+        E 0 90 1a 7f
+        E 17760 80 1f 00
+        E 36000 80 1a 00
+        E 6240 b0 0a 40
+        E 0 90 1a 7f
+        E 36000 b0 0a 40
+        E 0 90 21 7f
+        E 17760 80 1a 00
+        E 36000 80 21 00
+        E 6240 b0 0a 40
+        E 0 90 21 7f
+        E 36000 b0 0a 40
+        E 0 90 23 7f
+        E 17760 80 21 00
+        E 36000 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 21 7f
+        E 53760 80 21 00
+        E 42240 b0 0a 40
+        E 0 90 23 7f
+        E 53760 80 23 00
+        E 42240 b0 0a 40
+        E 0 90 1f 7f
+        E 53760 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 6240 b0 0a 40
+        E 0 90 1a 7f
+        E 36000 b0 0a 40
+        E 0 90 21 7f
+        E 17760 80 1a 00
+        E 36000 80 21 00
+        E 6240 b0 0a 40
+        E 0 90 21 7f
+        E 36000 b0 0a 40
+        E 0 90 23 7f
+        E 17760 80 21 00
+        E 36000 80 23 00
+        E 6240 b0 0a 40
+        E 0 90 23 7f
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 17760 80 23 00
+        E 36000 80 1f 00
+        E 6240 b0 0a 40
+        E 0 90 1f 7f
+        E 36000 b0 0a 40
+        E 0 90 1a 7f
+        E 17760 80 1f 00
+        E 36000 80 1a 00
+        E 6240 b0 0a 40
+        E 0 90 1a 7f
+        E 36000 b0 0a 40
+        E 0 90 21 7f
+        E 17760 80 1a 00
+        E 36000 80 21 00
+        E 6240 b0 0a 40
+        E 0 90 21 7f
+        E 36000 b0 0a 40
+        E 0 90 23 7f
+        E 17760 80 21 00
+        E 36000 80 23 00
+        E 6240 b0 0a 40
+        E 0 90 23 7f
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 17760 80 23 00
+        E 36000 80 1f 00
+        E 6240 b0 0a 40
+        E 0 90 1f 7f
+        E 36000 b0 0a 40
+        E 0 90 1a 7f
+        E 17760 80 1f 00
+        E 36000 80 1a 00
+        E 6240 b0 0a 40
+        E 0 90 1a 7f
+        E 36000 b0 0a 40
+        E 0 90 21 7f
+        E 17760 80 1a 00
+        E 36000 80 21 00
+        E 6240 b0 0a 40
+        E 0 90 21 7f
+        E 36000 b0 0a 40
+        E 0 90 23 7f
+        E 17760 80 21 00
+        E 36000 80 23 00
+        E 6240 b0 0a 40
+        E 0 90 23 7f
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 17760 80 23 00
+        E 36000 80 1f 00
+        E 6240 b0 0a 40
+        E 0 90 1f 7f
+        E 36000 b0 0a 40
+        E 0 90 1a 7f
+        E 17760 80 1f 00
+        E 36000 80 1a 00
+        E 6240 b0 0a 40
+        E 0 90 1a 7f
+        E 36000 b0 0a 40
+        E 0 90 21 7f
+        E 17760 80 1a 00
+        E 36000 80 21 00
+        E 6240 b0 0a 40
+        E 0 90 21 7f
+        E 36000 b0 0a 40
+        E 0 90 23 7f
+        E 17760 80 21 00
+        E 36000 80 23 00
+        E 6240 b0 0a 40
+        E 0 90 23 7f
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 17760 80 23 00
+        E 36000 80 1f 00
+        E 6240 b0 0a 40
+        E 0 90 1f 7f
+        E 36000 b0 0a 40
+        E 0 90 1a 7f
+        E 17760 80 1f 00
+        E 36000 80 1a 00
+        E 6240 b0 0a 40
+        E 0 90 1a 7f
+        E 36000 b0 0a 40
+        E 0 90 21 7f
+        E 17760 80 1a 00
+        E 36000 80 21 00
+        E 6240 b0 0a 40
+        E 0 90 21 7f
+        E 36000 b0 0a 40
+        E 0 90 23 7f
+        E 17760 80 21 00
+        E 36000 80 23 00
+        E 6240 b0 0a 40
+        E 0 90 23 7f
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 17760 80 23 00
+        E 36000 80 1f 00
+        E 6240 b0 0a 40
+        E 0 90 1f 7f
+        E 36000 b0 0a 40
+        E 0 90 1a 7f
+        E 17760 80 1f 00
+        E 36000 80 1a 00
+        E 6240 b0 0a 40
+        E 0 90 1a 7f
+        E 36000 b0 0a 40
+        E 0 90 21 7f
+        E 17760 80 1a 00
+        E 36000 80 21 00
+        E 6240 b0 0a 40
+        E 0 90 21 7f
+        E 36000 b0 0a 40
+        E 0 90 23 7f
+        E 17760 80 21 00
+        E 36000 80 23 00
+        E 6240 b0 0a 40
+        E 0 90 23 7f
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 17760 80 23 00
+        E 36000 80 1f 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 0a 40
+        E 0 90 1a 7f
+        E 53760 80 1a 00
+        E 42240 b0 7b 00
+        GUID {702C0D2D-EFDC-5D48-9FB4-7B595DE95306}
+      >
+    >
+  >
+  <TRACK {6BCDFE6C-B48A-5798-B0C2-543493DE4E29}
+    NAME "Kick"
+    PEAKCOL 31233626
+    BEAT -1
+    AUTOMODE 0
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 0 0 0
+    ISBUS 0 0
+    NCHAN 2
+    FX 1
+    TRACKID {6BCDFE6C-B48A-5798-B0C2-543493DE4E29}
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <JS "<Project>/thud.jsfx" ""
+        0.25 10 0.48 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+      >
+      FXID {ABA64412-70FA-5314-B15B-10C4938ECD22}
+      WAK 0 0
+    >
+    <ITEM
+      POSITION 32
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {6310A93C-963C-563B-9E00-FC746D04969B}
+      NAME "Kick"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {4AEE9D0E-45FA-5024-A791-8BE48F3DBCDD}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 60000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 12000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 7b 00
+        GUID {BF73D5EB-A110-5733-8183-FA39C52944F0}
+      >
+    >
+    <ITEM
+      POSITION 82
+      SNAPOFFS 0
+      LENGTH 8
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {4A3CD7AE-1B2E-52F8-BC31-FB2537CA6F5E}
+      NAME "Kick"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {8137B656-E433-5D09-86BE-0A7AE74EEF34}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 60000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 12000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 7b 00
+        GUID {88FFB086-7642-5C89-97F2-AEF653D77C0D}
+      >
+    >
+    <ITEM
+      POSITION 110
+      SNAPOFFS 0
+      LENGTH 6
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {3EB52EA4-7BE9-5BAA-87FE-4FC25DCAFA92}
+      NAME "Kick"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {E5D46EE3-355A-5EDC-8F6F-A49506C5E70D}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 60000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 12000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 7b 00
+        GUID {5F102632-7079-5B03-B430-99390F36FF1F}
+      >
+    >
+    <ITEM
+      POSITION 180
+      SNAPOFFS 0
+      LENGTH 16
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {EC7CDC8A-6F28-5BB4-987D-FF359AE50B6A}
+      NAME "Kick"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {001CCEEA-3DAA-52B0-9D4C-04983C7C6A34}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 60000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 12000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 60000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 12000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 7b 00
+        GUID {09D1AC89-6326-58BA-A09A-C0E9998DE784}
+      >
+    >
+    <ITEM
+      POSITION 208
+      SNAPOFFS 0
+      LENGTH 46
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {0BEA40F9-7281-5F79-BBB4-7D3C575C29CF}
+      NAME "Kick"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {40E6F361-6C79-5400-9025-A49F5D2C4B4C}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 60000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 12000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 60000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 12000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 60000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 12000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 60000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 12000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 60000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 12000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 36000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 24000 b0 0a 40
+        E 0 90 1f 7f
+        E 12000 80 1f 00
+        E 0 b0 7b 00
+        GUID {401263D4-7BEB-5B7A-8DE1-093BD38642A4}
+      >
+    >
+  >
+  <TRACK {09DC5E3C-B0A7-52CC-98B9-5C024ABDCF5D}
+    NAME "Hats"
+    PEAKCOL 31233626
+    BEAT -1
+    AUTOMODE 0
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 0 0 0
+    ISBUS 0 0
+    NCHAN 2
+    FX 1
+    TRACKID {09DC5E3C-B0A7-52CC-98B9-5C024ABDCF5D}
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <JS "<Project>/brush.jsfx" ""
+        0.02 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+      >
+      FXID {BE8F5529-432B-5165-A3BB-CC89FABB8DFF}
+      WAK 0 0
+    >
+    <ITEM
+      POSITION 32
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {2EC63A1F-80B1-5CFB-86A6-359B22AEC98B}
+      NAME "Hats"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {0119B102-D449-58C3-B4B8-652C88E02AF5}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 0 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 7b 00
+        GUID {CEA84FA9-299C-54BC-91C7-1B0E6D1AA979}
+      >
+    >
+    <ITEM
+      POSITION 82
+      SNAPOFFS 0
+      LENGTH 8
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {693A81D9-4760-5C42-B24A-6B5256E945A4}
+      NAME "Hats"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {6912105E-37B9-5827-8366-DA2DCE5A90D9}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 0 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 7b 00
+        GUID {7CE8E69C-3797-51E3-A59A-8063CD020743}
+      >
+    >
+    <ITEM
+      POSITION 110
+      SNAPOFFS 0
+      LENGTH 6
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {BC6C2CC1-97EA-581B-8C17-688D3FE2693D}
+      NAME "Hats"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {A1D9EF3D-4206-5FBA-A59C-AACB3DBC2608}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 0 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 7b 00
+        GUID {447D57F1-7268-5A4F-B179-982745C63498}
+      >
+    >
+    <ITEM
+      POSITION 180
+      SNAPOFFS 0
+      LENGTH 16
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {CF03352E-D440-51BE-B5D3-7B5D41D28FAB}
+      NAME "Hats"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {B172EE79-086D-5EC3-A45A-C311B94E24BF}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 0 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 7b 00
+        GUID {9D834D10-A203-5870-9E5B-902049EAAEDF}
+      >
+    >
+    <ITEM
+      POSITION 208
+      SNAPOFFS 0
+      LENGTH 46
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {13DEC252-AC8E-5A59-B43C-C071A62F9A6F}
+      NAME "Hats"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {3B5488B9-B56A-56B4-B566-F1C974AACE0F}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 0 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 0a 55
+        E 0 b0 48 1a
+        E 0 90 2a 33
+        E 2496 80 2a 00
+        E 9504 b0 0a 2b
+        E 0 b0 48 41
+        E 0 90 2e 7f
+        E 6240 80 2e 00
+        E 5760 b0 7b 00
+        GUID {A9324D90-C2B2-57B3-B069-7F030AF7EFFD}
+      >
+    >
+  >
+  <TRACK {1208D10A-CACB-5D60-BE16-004320C66E2A}
+    NAME "Snare"
+    PEAKCOL 31233626
+    BEAT -1
+    AUTOMODE 0
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 0 0 0
+    ISBUS 0 0
+    NCHAN 2
+    FX 1
+    TRACKID {1208D10A-CACB-5D60-BE16-004320C66E2A}
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <JS "<Project>/brush.jsfx" ""
+        0.036 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+      >
+      FXID {3E5A1AD6-8691-5DF7-98AD-093F01A62168}
+      WAK 0 0
+    >
+    <ITEM
+      POSITION 32
+      SNAPOFFS 0
+      LENGTH 12
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {41039424-92EB-56C4-9334-B0AE07604FE7}
+      NAME "Snare"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {97AA3D6A-BFC6-5857-A2D9-EA2F61BBD7F8}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 24000 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 16320 b0 7b 00
+        GUID {00FE07A7-DB13-53DD-8541-A2828D8E2E1E}
+      >
+    >
+    <ITEM
+      POSITION 82
+      SNAPOFFS 0
+      LENGTH 8
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {0FE6431B-19F0-5001-8796-8F8E7DC1712C}
+      NAME "Snare"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {BE661F07-A44F-5CFA-A5E2-DAB1C3B8A25A}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 24000 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 16320 b0 7b 00
+        GUID {8D66E7A5-FAAA-5FC9-8D11-0239589A392C}
+      >
+    >
+    <ITEM
+      POSITION 110
+      SNAPOFFS 0
+      LENGTH 6
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {C116D30B-C831-5F46-9A0F-144C1E00F296}
+      NAME "Snare"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {E22E6459-D8DB-5B15-A65D-DC670DF17508}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 24000 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 16320 b0 7b 00
+        GUID {5E603B34-C0CF-52CF-9B07-0261344A0F84}
+      >
+    >
+    <ITEM
+      POSITION 180
+      SNAPOFFS 0
+      LENGTH 16
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {F729EAC8-9475-55B0-9532-F025F4CAD69F}
+      NAME "Snare"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {7C51DE51-6076-5207-9527-AD8169867F2F}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 24000 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 16320 b0 7b 00
+        GUID {AD0148AE-62B3-592F-81E7-3BF3240687BD}
+      >
+    >
+    <ITEM
+      POSITION 208
+      SNAPOFFS 0
+      LENGTH 46
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {4B206D58-D6EE-5B72-ADAF-48864FF3F148}
+      NAME "Snare"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {29226C50-E811-5257-830E-1C32D07B7C10}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 24000 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 40320 b0 0a 33
+        E 0 b0 48 50
+        E 0 90 26 7f
+        E 672 b0 0a 50
+        E 0 b0 48 3c
+        E 0 90 28 6a
+        E 5760 80 28 00
+        E 1248 80 26 00
+        E 16320 b0 7b 00
+        GUID {A9CA6CE0-3FA8-5350-8A7B-AA07D1818A9E}
+      >
+    >
+  >
+  <TRACK {5367B4F2-7332-5B6D-B86A-0572475A81D4}
+    NAME "Melody"
+    PEAKCOL 31233626
+    BEAT -1
+    AUTOMODE 0
+    VOLPAN 1 0 -1 -1 1
+    MUTESOLO 0 0 0
+    ISBUS 2 -1
+    NCHAN 2
+    FX 1
+    TRACKID {5367B4F2-7332-5B6D-B86A-0572475A81D4}
+    MAINSEND 1 0
+    <FXCHAIN
+      SHOW 0
+      LASTSEL 0
+      DOCKED 0
+      BYPASS 0 0 0
+      <JS "<Project>/mallet.jsfx" ""
+        0.08 - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+      >
+      FXID {7B2C8613-5BE8-5252-9B28-1FDE210CD80D}
+      WAK 0 0
+    >
+    <ITEM
+      POSITION 0
+      SNAPOFFS 0
+      LENGTH 32
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {6D1CBA91-8E69-55E8-89A4-784431227EFF}
+      NAME "Melody"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {49D5B274-964D-52B3-9872-D7315ECC25D4}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 0 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 4c 5c
+        E 12000 80 4c 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 47 5c
+        E 12000 80 47 00
+        E 18000 b0 0a 58
+        E 0 90 40 5c
+        E 12000 80 40 00
+        E 24000 b0 0a 58
+        E 0 90 45 7f
+        E 12000 80 45 00
+        E 6000 b0 0a 28
+        E 0 90 49 5c
+        E 12000 80 49 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 42 5c
+        E 12000 80 42 00
+        E 24000 b0 0a 58
+        E 0 90 47 7f
+        E 12000 80 47 00
+        E 6000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 18000 b0 0a 58
+        E 0 90 3e 5c
+        E 12000 80 3e 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 4c 5c
+        E 12000 80 4c 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 47 5c
+        E 12000 80 47 00
+        E 18000 b0 0a 58
+        E 0 90 40 5c
+        E 12000 80 40 00
+        E 24000 b0 0a 58
+        E 0 90 45 7f
+        E 12000 80 45 00
+        E 6000 b0 0a 28
+        E 0 90 49 5c
+        E 12000 80 49 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 42 5c
+        E 12000 80 42 00
+        E 24000 b0 0a 58
+        E 0 90 47 7f
+        E 12000 80 47 00
+        E 6000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 18000 b0 0a 58
+        E 0 90 3e 5c
+        E 12000 80 3e 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 4c 5c
+        E 12000 80 4c 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 47 5c
+        E 12000 80 47 00
+        E 18000 b0 0a 58
+        E 0 90 40 5c
+        E 12000 80 40 00
+        E 24000 b0 0a 58
+        E 0 90 45 7f
+        E 12000 80 45 00
+        E 6000 b0 0a 28
+        E 0 90 49 5c
+        E 12000 80 49 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 42 5c
+        E 12000 80 42 00
+        E 24000 b0 0a 58
+        E 0 90 47 7f
+        E 12000 80 47 00
+        E 6000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 18000 b0 0a 58
+        E 0 90 3e 5c
+        E 12000 80 3e 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 4c 5c
+        E 12000 80 4c 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 47 5c
+        E 12000 80 47 00
+        E 18000 b0 0a 58
+        E 0 90 40 5c
+        E 12000 80 40 00
+        E 24000 b0 0a 58
+        E 0 90 45 7f
+        E 12000 80 45 00
+        E 6000 b0 0a 28
+        E 0 90 49 5c
+        E 12000 80 49 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 42 5c
+        E 12000 80 42 00
+        E 24000 b0 0a 58
+        E 0 90 47 7f
+        E 12000 80 47 00
+        E 6000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 18000 b0 0a 58
+        E 0 90 3e 5c
+        E 12000 80 3e 00
+        E 24000 b0 7b 00
+        GUID {676EA4A1-54B6-5A99-AF6E-4B9CBEB26FA8}
+      >
+    >
+    <ITEM
+      POSITION 92
+      SNAPOFFS 0
+      LENGTH 6
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {67C405BD-D6D6-5A5B-924E-BC46F9007592}
+      NAME "Melody"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {F93AA086-849E-50D9-9977-87379719FCF2}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 0 b0 0a 58
+        E 0 90 45 7f
+        E 12000 80 45 00
+        E 6000 b0 0a 28
+        E 0 90 49 5c
+        E 12000 80 49 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 42 5c
+        E 12000 80 42 00
+        E 24000 b0 0a 58
+        E 0 90 47 7f
+        E 12000 80 47 00
+        E 6000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 18000 b0 0a 58
+        E 0 90 3e 5c
+        E 12000 80 3e 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 4c 5c
+        E 12000 80 4c 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 12000 b0 7b 00
+        GUID {69A9B00A-B9E9-5E51-98BA-00C17BB18C00}
+      >
+    >
+    <ITEM
+      POSITION 102
+      SNAPOFFS 0
+      LENGTH 14
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {6DB6A47D-7065-597E-AAB4-C3C441298030}
+      NAME "Melody"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {1C4C73EF-8F83-5500-B945-41E312D39CD2}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 12000 b0 0a 58
+        E 0 90 47 7f
+        E 12000 80 47 00
+        E 6000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 18000 b0 0a 58
+        E 0 90 3e 5c
+        E 12000 80 3e 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 4c 5c
+        E 12000 80 4c 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 47 5c
+        E 12000 80 47 00
+        E 18000 b0 0a 58
+        E 0 90 40 5c
+        E 12000 80 40 00
+        E 24000 b0 0a 58
+        E 0 90 45 7f
+        E 12000 80 45 00
+        E 6000 b0 0a 28
+        E 0 90 49 5c
+        E 12000 80 49 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 42 5c
+        E 12000 80 42 00
+        E 24000 b0 0a 58
+        E 0 90 47 7f
+        E 12000 80 47 00
+        E 6000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 18000 b0 0a 58
+        E 0 90 3e 5c
+        E 12000 80 3e 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 4c 5c
+        E 12000 80 4c 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 47 5c
+        E 12000 80 47 00
+        E 18000 b0 0a 58
+        E 0 90 40 5c
+        E 12000 80 40 00
+        E 24000 b0 7b 00
+        GUID {E2D86FC1-14DF-55C2-BCE5-63D9D0979E5C}
+      >
+    >
+    <ITEM
+      POSITION 130
+      SNAPOFFS 0
+      LENGTH 18
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {3672E81A-068C-5D9C-909D-FA16BD74CDD2}
+      NAME "Melody"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {E37F0559-5A3D-531E-9294-0EF96BF7286A}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 12000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 47 5c
+        E 12000 80 47 00
+        E 18000 b0 0a 58
+        E 0 90 40 5c
+        E 12000 80 40 00
+        E 24000 b0 0a 58
+        E 0 90 45 7f
+        E 12000 80 45 00
+        E 6000 b0 0a 28
+        E 0 90 49 5c
+        E 12000 80 49 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 42 5c
+        E 12000 80 42 00
+        E 24000 b0 0a 58
+        E 0 90 47 7f
+        E 12000 80 47 00
+        E 6000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 18000 b0 0a 58
+        E 0 90 3e 5c
+        E 12000 80 3e 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 4c 5c
+        E 12000 80 4c 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 47 5c
+        E 12000 80 47 00
+        E 18000 b0 0a 58
+        E 0 90 40 5c
+        E 12000 80 40 00
+        E 24000 b0 0a 58
+        E 0 90 45 7f
+        E 12000 80 45 00
+        E 6000 b0 0a 28
+        E 0 90 49 5c
+        E 12000 80 49 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 42 5c
+        E 12000 80 42 00
+        E 24000 b0 0a 58
+        E 0 90 47 7f
+        E 12000 80 47 00
+        E 6000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 18000 b0 0a 58
+        E 0 90 3e 5c
+        E 12000 80 3e 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 4c 5c
+        E 12000 80 4c 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 47 5c
+        E 12000 80 47 00
+        E 18000 b0 0a 58
+        E 0 90 40 5c
+        E 12000 80 40 00
+        E 24000 b0 7b 00
+        GUID {F00D778E-5F4C-5D29-8FA2-2676E5C4BF3D}
+      >
+    >
+    <ITEM
+      POSITION 180
+      SNAPOFFS 0
+      LENGTH 28
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {1D03825F-69A5-5BC5-8EB2-580C188BD2C4}
+      NAME "Melody"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {BC4BE836-3434-5743-91D5-E3C590C521C3}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 0 b0 0a 58
+        E 0 90 45 7f
+        E 12000 80 45 00
+        E 6000 b0 0a 28
+        E 0 90 49 5c
+        E 12000 80 49 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 42 5c
+        E 12000 80 42 00
+        E 24000 b0 0a 58
+        E 0 90 47 7f
+        E 12000 80 47 00
+        E 6000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 18000 b0 0a 58
+        E 0 90 3e 5c
+        E 12000 80 3e 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 4c 5c
+        E 12000 80 4c 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 47 5c
+        E 12000 80 47 00
+        E 18000 b0 0a 58
+        E 0 90 40 5c
+        E 12000 80 40 00
+        E 24000 b0 0a 58
+        E 0 90 45 7f
+        E 12000 80 45 00
+        E 6000 b0 0a 28
+        E 0 90 49 5c
+        E 12000 80 49 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 42 5c
+        E 12000 80 42 00
+        E 24000 b0 0a 58
+        E 0 90 47 7f
+        E 12000 80 47 00
+        E 6000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 18000 b0 0a 58
+        E 0 90 3e 5c
+        E 12000 80 3e 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 4c 5c
+        E 12000 80 4c 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 47 5c
+        E 12000 80 47 00
+        E 18000 b0 0a 58
+        E 0 90 40 5c
+        E 12000 80 40 00
+        E 24000 b0 0a 58
+        E 0 90 45 7f
+        E 12000 80 45 00
+        E 6000 b0 0a 28
+        E 0 90 49 5c
+        E 12000 80 49 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 42 5c
+        E 12000 80 42 00
+        E 24000 b0 0a 58
+        E 0 90 47 7f
+        E 12000 80 47 00
+        E 6000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 18000 b0 0a 58
+        E 0 90 3e 5c
+        E 12000 80 3e 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 4c 5c
+        E 12000 80 4c 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 47 5c
+        E 12000 80 47 00
+        E 18000 b0 0a 58
+        E 0 90 40 5c
+        E 12000 80 40 00
+        E 24000 b0 0a 58
+        E 0 90 45 7f
+        E 12000 80 45 00
+        E 6000 b0 0a 28
+        E 0 90 49 5c
+        E 12000 80 49 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 42 5c
+        E 12000 80 42 00
+        E 24000 b0 0a 58
+        E 0 90 47 7f
+        E 12000 80 47 00
+        E 6000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 18000 b0 0a 58
+        E 0 90 3e 5c
+        E 12000 80 3e 00
+        E 24000 b0 7b 00
+        GUID {C329C168-852F-599D-96E4-D52A4B3771A1}
+      >
+    >
+    <ITEM
+      POSITION 234
+      SNAPOFFS 0
+      LENGTH 20
+      LOOP 0
+      ALLTAKES 0
+      FADEIN 0 0 0
+      FADEOUT 0 0 0
+      MUTE 0 0
+      IGUID {DB59C41D-DB97-59F2-A21A-7776038D05B4}
+      NAME "Melody"
+      VOLPAN 1 0 1 -1
+      SOFFS 0
+      PLAYRATE 1 1 0 -1 0 0.0025
+      GUID {71F9DE15-8B97-52C2-AC00-A07B851BD51B}
+      <SOURCE MIDI
+        HASDATA 1 24000 QN
+        E 12000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 47 5c
+        E 12000 80 47 00
+        E 18000 b0 0a 58
+        E 0 90 40 5c
+        E 12000 80 40 00
+        E 24000 b0 0a 58
+        E 0 90 45 7f
+        E 12000 80 45 00
+        E 6000 b0 0a 28
+        E 0 90 49 5c
+        E 12000 80 49 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 42 5c
+        E 12000 80 42 00
+        E 24000 b0 0a 58
+        E 0 90 47 7f
+        E 12000 80 47 00
+        E 6000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 18000 b0 0a 58
+        E 0 90 3e 5c
+        E 12000 80 3e 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 4c 5c
+        E 12000 80 4c 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 47 5c
+        E 12000 80 47 00
+        E 18000 b0 0a 58
+        E 0 90 40 5c
+        E 12000 80 40 00
+        E 24000 b0 0a 58
+        E 0 90 45 7f
+        E 12000 80 45 00
+        E 6000 b0 0a 28
+        E 0 90 49 5c
+        E 12000 80 49 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 42 5c
+        E 12000 80 42 00
+        E 24000 b0 0a 58
+        E 0 90 47 7f
+        E 12000 80 47 00
+        E 6000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 18000 b0 0a 58
+        E 0 90 3e 5c
+        E 12000 80 3e 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 4c 5c
+        E 12000 80 4c 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 45 5c
+        E 12000 80 45 00
+        E 24000 b0 0a 58
+        E 0 90 49 7f
+        E 12000 80 49 00
+        E 6000 b0 0a 28
+        E 0 90 47 5c
+        E 12000 80 47 00
+        E 18000 b0 0a 58
+        E 0 90 40 5c
+        E 12000 80 40 00
+        E 24000 b0 0a 58
+        E 0 90 45 7f
+        E 12000 80 45 00
+        E 6000 b0 0a 28
+        E 0 90 49 5c
+        E 12000 80 49 00
+        E 6000 b0 0a 58
+        E 0 90 4e 5c
+        E 12000 80 4e 00
+        E 24000 b0 0a 28
+        E 0 90 42 5c
+        E 12000 80 42 00
+        E 12000 b0 7b 00
+        GUID {FA49BD31-2159-57D8-AC12-C78004A74965}
+      >
+    >
+  >
+>

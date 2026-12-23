@@ -20,3 +20,8 @@ bazel-*
 # Rendered from demo/film. Keep the video out of Git.
 /demo/*.mp4
 /demo/poster.png
+
+# Written by REAPER beside demo/reaper/rattlecage.rpp
+*.reapeaks
+*.rpp-bak
+/demo/reaper/*.wav

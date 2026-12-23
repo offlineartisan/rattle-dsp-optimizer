@@ -1,27 +1,29 @@
 # rattlecage demo
 
-The film follows one real loop from the scan to the merge. This repository holds its source and not the video, so [render it](#where-the-details-come-from) to watch it.
+The film takes about four minutes. It follows one real loop from the scan to the merge and explains each step. A synthetic voice narrates it over an original soundtrack. This repository holds the source, the voice and the [subtitles](rattlecage.srt), but not the video. To watch the film, [render it](#change-the-film).
 
 ## What the film shows
 
-The loop is `modwt_per` from [wavelib](https://github.com/rafat/wavelib), which [pull request #42](https://github.com/rafat/wavelib/pull/42) made faster.
+The loop is `modwt_per`, which wavelib's [pull request #42](https://github.com/rafat/wavelib/pull/42) made faster.
 
 | Time | What happens |
 |---|---|
-| 00:00 | You ask your agent to put a repo in a rattlecage. |
-| 00:07 | Each block is a wavelib function, sized by its line count. The scan finds the one that takes 88% of the time. |
-| 00:13 | The original reads one sample at a time and checks for wraparound twice on every read. |
-| 00:19 | Its output becomes the answer key. |
-| 00:22 | The cage is the proof. Every read must stay in bounds, the arithmetic can't overflow and the loop must finish. |
-| 00:25 | One changed character makes the new loop read one sample too early. The proof checker refuses it. |
-| 00:31 | With the bug removed, the proof passes. The kernel then computes four outputs at a time, and each one matches the answer key. |
-| 00:38 | The change goes back into plain C. The proof covers the Rattle kernel only, so the C gets 4,887 checks of its own. |
-| 00:46 | Both versions of the C run at their measured speeds, slowed about 22,000 times. |
-| 00:52 | Three maintainers merged the work. The raised blocks are the functions each pull request changed. |
+| 00:00 | Each block is one function in [wavelib](https://github.com/rafat/wavelib), sized by its line count. You ask your agent to put the repo in a rattlecage. |
+| 00:30 | A scan finds the function that takes 88% of the time. |
+| 00:43 | Inside is a loop. Each output is a weighted sum of eight inputs. |
+| 01:09 | The first outputs reach back past the start of the signal, so the original checks for wraparound after every step. Its output becomes the answer key. |
+| 01:36 | Only the first seven outputs can wrap. The rest need no checks, so four can go at once. |
+| 02:05 | The cage is the proof. Every read must stay in bounds, the arithmetic can't overflow and the loop must finish. |
+| 02:28 | One changed character makes the new loop read one sample too early. The proof checker refuses it. |
+| 02:56 | With the bug removed, the proof passes, and all 32 outputs match the answer key. |
+| 03:16 | The change goes back into plain C. The proof covers the Rattle kernel only, so the C gets 4,887 checks of its own. |
+| 03:37 | Both versions of the C run at their measured speeds, slowed about 45,000 times. |
+| 03:54 | Three maintainers merged the work. The raised blocks are the functions each pull request changed. |
+| 04:04 | A recap, and the prompt to try it yourself. |
 
 ### Where the details come from
 
-- **Sample values and check count:** [`kernel.py`](film/kernel.py) runs both versions of the loop on 32 samples and records every read. It stops the render if any output differs. The sounds in the loop scenes play the same samples.
+- **Sample values and check count:** [`kernel.py`](film/kernel.py) runs both versions of the loop on 32 samples and records every read. It stops the render if any output differs. The weights on screen are the loop's real filter, rounded to two decimals.
 - **Code on screen:** The windows shorten the real source. wavelib computes a second output, `cD`, in the same loop, and the film leaves it out.
 - **Planted bug:** We changed `len_avg - 1` to `len_avg - 2` in the Rattle kernel and ran `bazel test`. The window shows the goal it printed. The line `7 ≤ 6` is that goal with this example's numbers filled in.
 - **88% of the time:** `gprof` on wavelib before the patch. The run was `modwt` with db4, N=1024 and J=4, built with GCC 16.2.1 at `-O1`.
@@ -31,11 +33,31 @@ The loop is `modwt_per` from [wavelib](https://github.com/rafat/wavelib), which 
 
 The other two merges are [MRTKLIB #817](https://github.com/h-shiono/MRTKLIB/pull/817) and [cycfi/q #110](https://github.com/cycfi/q/pull/110). The [benchmark tables](../docs/announcement/ANNOUNCEMENT.md#merged-upstream-case-studies) give their results.
 
-To render the film again, you need ffmpeg, the JuliaMono font and a GPU with OpenGL 3.3. Run this from the repository root:
+### Change the film
+
+The narration sets the timing. Each animation starts on a word, so a new script moves the pictures with it.
+
+1. Edit the words in [`narration.py`](film/narration.py). If you remove a word that [`timeline.py`](film/timeline.py) waits for, choose another one there.
+2. Record the voice with `uv run --no-project --python 3.12 demo/film/voice.py`. It uses [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M), an open model that runs on your machine. The first run downloads the model.
+3. Render the film from the repository root. You need ffmpeg, the JuliaMono font and a GPU with OpenGL 3.3.
 
 ```sh
 uv run --with moderngl --with pycairo --with numpy python -m demo.film.render
 ```
+
+To check single frames, add their times in seconds to that command. The frames go to `demo/film/stills/`.
+
+The film borrows its look from the [offlineartisan website](https://github.com/offlineartisan/offlineartisan.github.io/tree/89f277da1c7708316538e856e23765e2c91f42a7/app). The [feedback shader](film/mosh.frag) draws the same background.
+
+### Open the soundtrack in REAPER
+
+Open [`reaper/rattlecage.rpp`](reaper/rattlecage.rpp) and press play. The narrator has a track with one clip for each line. Each of the six instruments has a track with its MIDI notes and a small JSFX synth. The film sits on the first track, and REAPER's video window shows it.
+
+- **Keep the files together:** The project reads `reaper/Effects`, `film/voice.flac` and `rattlecage.mp4` from this folder. Render the film first, or that track stays empty.
+- **Music level:** A volume envelope on the Music folder turns the music down under the voice.
+- **Film sound:** The film track doesn't feed the master, so you hear everything only once.
+
+`python3 -m demo.film.reaper` writes the project again and replaces any edits you saved in that file.
 
 ## Recorded samples
 
@@ -79,13 +101,3 @@ The script creates a temporary work directory, clones each upstream repository a
 ## Check the first run
 
 Run `./demo/test_start.sh` from the root to exercise the offline example, environment report and installer with isolated temporary homes. These tests need filesystem symlink support.
-
-## Rebuild the video
-
-The film adapts the [offlineartisan website](https://github.com/offlineartisan/offlineartisan.github.io/tree/89f277da1c7708316538e856e23765e2c91f42a7/app) at revision `89f277d`. The [feedback shader](film/mosh.frag) and [compositor](film/field.py) reproduce its LimboMosh background at 10 updates per second. The [renderer](film/render.py) draws the JuliaMono titles, article cards and plots at 30 fps. The timing charts use the recorded benchmarks linked above. The envelope chart evaluates both coefficient formulas over 10–150 µs and pairs them with samples 0 and 47 from the Bash demo’s C++ recording.
-
-Only video production needs the dependencies below. Playback and the first-run demo work without them.
-
-1. Install JuliaMono, FFmpeg with libx264 and AAC, and an EGL driver supporting OpenGL 3.3. The render was tested on Linux.
-2. In a Python environment with NumPy, Pycairo and ModernGL installed, run `python3 -m demo.film.render` from the repo root to regenerate the poster and 1080p MP4.
-3. To inspect individual frames without encoding a movie, run `python3 -m demo.film.render 3 15 33` and look in `/tmp/check-*.png`.

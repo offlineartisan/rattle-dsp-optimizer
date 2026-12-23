@@ -1,0 +1,299 @@
+1
+00:00:01,219 --> 00:00:06,245
+This is wavelib, a C library that splits signals into coarse and fine detail.
+
+2
+00:00:06,947 --> 00:00:09,259
+Each block is one of its functions.
+
+3
+00:00:09,259 --> 00:00:11,626
+The bigger the block, the more code it holds.
+
+4
+00:00:12,434 --> 00:00:15,038
+We want it to run faster, without breaking it.
+
+5
+00:00:15,871 --> 00:00:19,414
+So you ask your coding agent to put the repo in a rattlecage.
+
+6
+00:00:22,851 --> 00:00:26,651
+Rattlecage teaches your agent to speed up code like this,
+
+7
+00:00:26,651 --> 00:00:28,979
+and to prove that the risky part is safe.
+
+8
+00:00:30,579 --> 00:00:33,445
+The first job is to find out where the time goes.
+
+9
+00:00:34,659 --> 00:00:39,009
+In programs like this, a few lines often do most of the work.
+
+10
+00:00:39,009 --> 00:00:42,519
+Here, one function takes 88% of the time.
+
+11
+00:00:43,587 --> 00:00:44,691
+Let's open it up.
+
+12
+00:00:47,136 --> 00:00:48,836
+Inside is a loop.
+
+13
+00:00:48,836 --> 00:00:52,874
+The back row is the input signal, one number after another.
+
+14
+00:00:52,874 --> 00:00:54,868
+The front row will hold the output.
+
+15
+00:00:55,882 --> 00:00:59,007
+To make one output, the loop reads eight inputs:
+
+16
+00:00:59,007 --> 00:01:01,200
+the current one, and the seven before it.
+
+17
+00:01:01,700 --> 00:01:04,317
+It gives each one a weight, and adds them all up.
+
+18
+00:01:05,135 --> 00:01:07,794
+Then it moves along one step, and does it again.
+
+19
+00:01:09,394 --> 00:01:11,722
+But look at the very first output.
+
+20
+00:01:11,722 --> 00:01:15,573
+There's nothing before it, so the next read wraps around to the far end.
+
+21
+00:01:16,482 --> 00:01:19,757
+To handle that, the code checks for wraparound twice,
+
+22
+00:01:19,757 --> 00:01:21,203
+after every step back.
+
+23
+00:01:22,403 --> 00:01:25,848
+Over the whole signal, that's 455 checks,
+
+24
+00:01:25,848 --> 00:01:27,582
+to catch just seven wraps.
+
+25
+00:01:29,382 --> 00:01:30,880
+We'll keep this output.
+
+26
+00:01:30,880 --> 00:01:32,430
+It's our answer key.
+
+27
+00:01:32,430 --> 00:01:35,204
+Whatever we build next has to match it exactly.
+
+28
+00:01:36,451 --> 00:01:37,689
+Now look again.
+
+29
+00:01:37,689 --> 00:01:41,415
+Only the first seven outputs can ever reach back past the start.
+
+30
+00:01:42,216 --> 00:01:46,567
+Every output after that has all the inputs it needs right behind it.
+
+31
+00:01:47,408 --> 00:01:49,883
+So from there on, we can drop the checks,
+
+32
+00:01:49,883 --> 00:01:52,283
+and work out four outputs at once.
+
+33
+00:01:52,283 --> 00:01:55,093
+Modern processors are built for exactly that.
+
+34
+00:01:56,093 --> 00:01:57,501
+But there's a catch.
+
+35
+00:01:57,501 --> 00:02:02,631
+Without the checks, starting one step too early means reading memory that isn't ours.
+
+36
+00:02:03,858 --> 00:02:06,445
+So the agent rebuilds the loop in Rattle,
+
+37
+00:02:06,445 --> 00:02:08,764
+a language where the code carries a proof.
+
+38
+00:02:10,384 --> 00:02:12,447
+A test tries a few inputs.
+
+39
+00:02:12,447 --> 00:02:15,192
+A proof covers every input the loop accepts.
+
+40
+00:02:16,112 --> 00:02:19,287
+This one says that every read stays in bounds,
+
+41
+00:02:19,287 --> 00:02:23,307
+the arithmetic never overflows, and the loop always finishes.
+
+42
+00:02:24,706 --> 00:02:26,606
+Does it really catch mistakes?
+
+43
+00:02:26,606 --> 00:02:28,020
+Let's plant one.
+
+44
+00:02:28,020 --> 00:02:32,529
+We change a single character, so the fast part starts one output too early.
+
+45
+00:02:33,541 --> 00:02:35,928
+The first six outputs are fine.
+
+46
+00:02:35,928 --> 00:02:38,528
+Then it takes four at once, and reaches back,
+
+47
+00:02:38,528 --> 00:02:42,251
+one step at a time, until the last read falls off the front.
+
+48
+00:02:44,081 --> 00:02:48,768
+That read goes back seven places, but it started from position six.
+
+49
+00:02:48,768 --> 00:02:51,834
+There's nothing there, so the checker refuses the proof.
+
+50
+00:02:52,634 --> 00:02:55,426
+And nobody had to run the code to find out.
+
+51
+00:02:56,626 --> 00:02:59,822
+Put the character back, and the last read just fits.
+
+52
+00:02:59,822 --> 00:03:01,635
+This time, the proof goes through.
+
+53
+00:03:03,168 --> 00:03:05,943
+Now the rest can run, four outputs at a time,
+
+54
+00:03:05,943 --> 00:03:07,132
+with no checks at all.
+
+55
+00:03:08,749 --> 00:03:10,324
+The proof says it's safe.
+
+56
+00:03:10,324 --> 00:03:12,075
+The answer key says it's right.
+
+57
+00:03:13,675 --> 00:03:16,012
+But wavelib is a C library.
+
+58
+00:03:16,012 --> 00:03:19,434
+So the agent carries the same idea back into plain C.
+
+59
+00:03:20,434 --> 00:03:22,290
+The proof can't come along.
+
+60
+00:03:22,290 --> 00:03:26,715
+It only covers the Rattle version, so the new C needs tests of its own.
+
+61
+00:03:27,915 --> 00:03:32,568
+We compare it with the original 4,887 times,
+
+62
+00:03:32,568 --> 00:03:34,266
+and look for any difference at all.
+
+63
+00:03:35,691 --> 00:03:36,698
+There isn't one.
+
+64
+00:03:38,302 --> 00:03:42,545
+Here are both versions, slowed down about 45,000 times.
+
+65
+00:03:43,350 --> 00:03:46,426
+Every row that fills up in front is the whole job,
+
+66
+00:03:46,426 --> 00:03:47,178
+done again.
+
+67
+00:03:47,978 --> 00:03:50,421
+By the time the original finishes once,
+
+68
+00:03:50,421 --> 00:03:53,045
+the new code has done it more than eight times.
+
+69
+00:03:54,866 --> 00:03:57,441
+That change is now part of wavelib.
+
+70
+00:03:57,441 --> 00:04:01,754
+Two more went upstream the same way: one for satellite positioning,
+
+71
+00:04:01,754 --> 00:04:02,926
+and one for audio.
+
+72
+00:04:04,991 --> 00:04:06,004
+Find the loop.
+
+73
+00:04:06,004 --> 00:04:07,154
+Prove the risky part.
+
+74
+00:04:07,154 --> 00:04:08,117
+Test the rest.
+
+75
+00:04:09,126 --> 00:04:11,035
+To try it, just ask your agent.

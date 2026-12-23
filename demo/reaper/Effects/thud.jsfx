@@ -1,0 +1,32 @@
+desc:Rattlecage thud
+// A falling sine: the kick. It always plays to its end.
+
+slider1:0.3<0,1,0.001>Level at full velocity
+slider2:9<1,40,0.1>Decay
+slider3:0.6<0.05,2,0.01>Length (s)
+in_pin:none
+out_pin:Left
+out_pin:Right
+
+import voices.jsfx-inc
+
+@sample
+listen();
+left = right = 0;
+i = 0;
+while (i < count) (
+  v = v_list + i * STRIDE;
+  n = v[my_age];
+  t = n / srate;
+  f = v[my_freq];
+  n >= floor(srate * slider3) ? drop(v) : (
+    s = osc(f * t + 2.05 * (1 - exp(-43 * t))) * exp(-slider2 * t) * min(1, 800 * t);
+    s *= v[my_level];
+    left += s * v[my_left];
+    right += s * v[my_right];
+    v[my_age] = n + 1;
+    i += 1;
+  );
+);
+spl0 += left;
+spl1 += right;

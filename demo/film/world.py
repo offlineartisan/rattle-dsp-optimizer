@@ -97,7 +97,7 @@ class Cage:
         self.bars = np.array(bars).T
         rng = np.random.default_rng(11)
         self.phase = rng.uniform(0, 2 * np.pi, len(bars))
-        self.rate = rng.uniform(8, 13, len(bars))
+        self.rate = rng.uniform(5, 8, len(bars))
 
     def corners(self):
         return [
@@ -111,14 +111,14 @@ class Cage:
         up = fall(since, height)
         show = np.where(since > -0.2, alpha, 0.0)
         if leave is not None and t > leave:
-            k = np.clip((t - leave - order * 0.3) / 0.4, 0, 1)
+            k = np.clip((t - leave - order * 0.5) / 0.9, 0, 1)
             up = up + height * 1.4 * k**2
             show = np.where(k < 1, show, 0.0)
-        tilt, lean = 0.05 * np.sin(since * 60) * np.exp(-14 * np.maximum(since, 0)) * (since > 0), 0.0
+        tilt, lean = 0.05 * np.sin(since * 34) * np.exp(-8 * np.maximum(since, 0)) * (since > 0), 0.0
         if hit is not None:
             near = (x if np.ndim(x) else np.full(len(z), x)) - self.x0
-            tau = t - hit - near / 45
-            force = np.where(tau > 0, np.exp(-2.6 * np.maximum(tau, 0) - near / 16), 0.0)
+            tau = t - hit - near / 26
+            force = np.where(tau > 0, np.exp(-1.7 * np.maximum(tau, 0) - near / 16), 0.0)
             tilt = tilt + 0.17 * force * np.sin(2 * np.pi * self.rate * tau + self.phase * 0.4)
             lean = 0.08 * force * np.sin(2 * np.pi * self.rate * 0.8 * tau + self.phase)
         long = np.maximum(w, d) > 1

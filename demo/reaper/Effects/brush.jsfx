@@ -1,0 +1,32 @@
+desc:Rattlecage brush
+// A burst of bright noise: hats and snare. CC72 x 2 ms is the length. Pitch does nothing.
+
+slider1:0.05<0,1,0.001>Level at full velocity
+in_pin:none
+out_pin:Left
+out_pin:Right
+
+import voices.jsfx-inc
+
+@sample
+listen();
+left = right = 0;
+i = 0;
+while (i < count) (
+  v = v_list + i * STRIDE;
+  n = v[my_age];
+  t = n / srate;
+  f = v[my_freq];
+  n >= floor(srate * (v[my_ring] / 500)) ? drop(v) : (
+    g = gauss();
+    s = (g - v[my_work]) * exp(-7 * t / (v[my_ring] / 500)) * (1 - exp(-1500 * t));
+    v[my_work] = g;
+    s *= v[my_level];
+    left += s * v[my_left];
+    right += s * v[my_right];
+    v[my_age] = n + 1;
+    i += 1;
+  );
+);
+spl0 += left;
+spl1 += right;

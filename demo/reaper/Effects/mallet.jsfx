@@ -1,0 +1,42 @@
+desc:Rattlecage mallet
+// A soft mallet with two echoes. The first echo swaps sides.
+
+slider1:0.1<0,1,0.001>Level at full velocity
+slider2:0.375<0.01,1,0.005>Echo time (s)
+in_pin:none
+out_pin:Left
+out_pin:Right
+
+import voices.jsfx-inc
+
+@sample
+listen();
+left = right = 0;
+i = 0;
+while (i < count) (
+  v = v_list + i * STRIDE;
+  n = v[my_age];
+  t = n / srate;
+  f = v[my_freq];
+  n >= floor(srate * 1.65) ? drop(v) : (
+    s = osc(f * t + 0.12 * osc(2 * f * t) * exp(-12 * t));
+    s += 0.32 * osc(2.006 * f * t) * exp(-5 * t) + 0.16 * osc(3 * f * t) * exp(-10 * t);
+    s *= exp(-4.6 * t) * (1 - exp(-260 * t));
+    s *= v[my_level];
+    left += s * v[my_left];
+    right += s * v[my_right];
+    v[my_age] = n + 1;
+    i += 1;
+  );
+);
+
+echo = v_queue + 100000;
+size = 4 * srate;
+now = echo + 2 * at;
+once = echo + 2 * ((at + size - floor(slider2 * srate + 0.5)) % size);
+twice = echo + 2 * ((at + size - floor(2 * slider2 * srate + 0.5)) % size);
+now[0] = left;
+now[1] = right;
+spl0 += left + 0.24 * once[1] + 0.095 * twice[0];
+spl1 += right + 0.24 * once[0] + 0.095 * twice[1];
+at = (at + 1) % size;

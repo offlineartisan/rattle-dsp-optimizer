@@ -1,0 +1,80 @@
+// Shared by every instrument here: takes MIDI in and keeps a list of sounding voices.
+// CC10 pans the next note on its channel. CC72 sets how long that burst of noise lasts.
+
+@init
+my_age = 1; my_freq = 2; my_level = 3; my_left = 4; my_right = 5; my_ring = 6; my_key = 7; my_chan = 8; my_held = 9; my_work = 10;
+STRIDE = 32;
+MOST = 256;
+v_list = 0;
+v_pan = MOST * STRIDE;
+v_ring = v_pan + 16;
+v_queue = v_ring + 16;
+count = 0;
+memset(v_pan, 64, 16);
+memset(v_ring, 25, 16);
+ext_tail_size = 3 * srate;
+
+function osc(x) (sin(2 * $pi * x));
+function gauss() (sqrt(-2 * log(max(rand(1), 0.0000001))) * cos(2 * $pi * rand(1)));
+
+function strike(chan, key, vel) local(v, pan) (
+  count < MOST ? (
+    v = v_list + count * STRIDE;
+    count += 1;
+    memset(v, 0, STRIDE);
+    v[my_freq] = 440 * 2 ^ ((key - 69) / 12);
+    v[my_level] = slider1 * vel / 127;
+    pan = max(-1, min(1, (v_pan[chan] - 64) / 63));
+    v[my_left] = sqrt(1 - pan);
+    v[my_right] = sqrt(1 + pan);
+    v[my_ring] = v_ring[chan];
+    v[my_key] = key;
+    v[my_chan] = chan;
+    v[my_held] = 1;
+  );
+);
+
+function let_go(chan, key) local(v, i) (
+  i = 0;
+  loop(count,
+    v = v_list + i * STRIDE;
+    chan < 0 || (v[my_chan] == chan && v[my_key] == key) ? v[my_held] = 0;
+    i += 1;
+  );
+);
+
+// Forget a finished voice. The last one takes its place in the list.
+function drop(v) (
+  count -= 1;
+  memcpy(v, v_list + count * STRIDE, STRIDE);
+);
+
+// Play the events that fall on this sample.
+function listen() local(kind, chan, a, b) (
+  while (v_read < v_write && v_queue[v_read * 4] <= v_now) (
+    kind = v_queue[v_read * 4 + 1] & 0xF0;
+    chan = v_queue[v_read * 4 + 1] & 0x0F;
+    a = v_queue[v_read * 4 + 2];
+    b = v_queue[v_read * 4 + 3];
+    kind == 0x90 && b > 0 ? strike(chan, a, b) :
+    kind == 0x80 || kind == 0x90 ? let_go(chan, a) :
+    kind == 0xB0 ? (
+      a == 10 ? v_pan[chan] = b :
+      a == 72 ? v_ring[chan] = b :
+      a == 120 ? count = 0 :
+      a == 123 ? let_go(-1, 0);
+    );
+    v_read += 1;
+  );
+  v_now += 1;
+);
+
+@block
+v_now = v_read = v_write = 0;
+while (midirecv(v_offset, v_1, v_2, v_3)) (
+  v_queue[v_write * 4] = v_offset;
+  v_queue[v_write * 4 + 1] = v_1;
+  v_queue[v_write * 4 + 2] = v_2;
+  v_queue[v_write * 4 + 3] = v_3;
+  v_write += 1;
+);

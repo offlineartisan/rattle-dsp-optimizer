@@ -1,0 +1,32 @@
+desc:Rattlecage pad
+// Three detuned sines. A note fades out over two thirds of a second after it ends.
+
+slider1:0.03<0,1,0.001>Level at full velocity
+in_pin:none
+out_pin:Left
+out_pin:Right
+
+import voices.jsfx-inc
+
+@sample
+listen();
+left = right = 0;
+i = 0;
+while (i < count) (
+  v = v_list + i * STRIDE;
+  n = v[my_age];
+  t = n / srate;
+  f = v[my_freq];
+  n >= floor(srate * (v[my_held] || t - v[my_work] < 0.7 ? 60 : 0)) ? drop(v) : (
+    v[my_held] ? v[my_work] = t;
+    s = osc(f * t) + 0.55 * osc(1.003 * f * t) + 0.25 * osc(1.997 * f * t);
+    s *= (1 - exp(-5 * t)) * max(0, 1 - 1.5 * (t - v[my_work]));
+    s *= v[my_level];
+    left += s * v[my_left];
+    right += s * v[my_right];
+    v[my_age] = n + 1;
+    i += 1;
+  );
+);
+spl0 += left;
+spl1 += right;
