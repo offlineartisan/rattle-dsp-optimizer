@@ -1,0 +1,146 @@
+-- Worked Regime C forward-error proofs over `dsp_core` kernels using `Near` and `Estimate`.
+--
+-- These theorems demonstrate how the format-generic `Near`/`Estimate` toolkit composes directly
+-- with `dsp_core`'s exact IEEE-754 (Regime B) specs — including across `canonicalize` via
+-- `Near-of-canon` — and quantify the rounding-error advantage of fused FMA accumulation over
+-- unfused multiply-then-add:
+--   - `fir_mac32`     (2 roundings): error ≤ ulp binary32 * (s_acc + 2 * (s_x * s_h))
+--   - `fir_mac_fma32` (1 rounding):  error ≤ ulp binary32 * (s_acc + s_x * s_h)
+--   - `dot3_fma32`    (3 roundings): error ≤ 6 * ulp binary32 * (s * t)
+--   - `dot3_fma64`    (3 roundings): error ≤ 6 * ulp binary64 * (s * t)
+
+from Rattle.dsp_core.specs.Dot use dot3_fma32, dot3_fma64, fir_mac32, fir_mac_fma32, fir_mac_fma64
+from Rattle.dsp_core.specs.Lemmas.ErrorFloats use IsFinite, huge, real, tiny
+from Rattle.dsp_core.specs.Lemmas.ErrorLinear use atom, follows, linear, ◌&◌, ◌≤±◌
+from Rattle.dsp_core.specs.Lemmas.Estimate use add, add_product, check, given, mul
+from Rattle.dsp_core.specs.Lemmas.Near use Near, Near-of-canon, Near-self, ulp
+from RattleIeee.Float use Float, binary32, binary64, canonicalize
+from reals.Dedekind use ℝ
+from reals.Dedekind.Real use ℝ_field
+from reals.Field.CompleteField use In, whole, ◌*◌, ◌+◌, ◌≤◌
+from std.Path use ◌≡◌
+
+mod _ where
+  unfolding follows
+
+  -- Unfused FIR MAC (`acc + (x * h)`), binary32: two roundings give error bound
+  -- `ulp binary32 * (s_acc + 2 * (s_x * s_h))`.
+  pub fir_mac32_near :
+      (acc x h : Float) (s_acc s_x s_h : ℝ)
+      → IsFinite acc → IsFinite x → IsFinite h
+      → (real acc ≤± s_acc) × (real x ≤± s_x) × (real h ≤± s_h)
+      → (whole 2 * tiny ≤ s_x * s_h) × (s_acc + s_x * s_h ≤ huge)
+      → Near (s_acc + s_x * s_h) (ulp binary32 * (s_acc + whole 2 * (s_x * s_h)))
+          (fir_mac32 acc x h) (real acc + real x * real h)
+  fir_mac32_near acc x h s_acc s_x s_h f_acc f_x f_h bounds range =
+      let est = add binary32
+          (given (Near-self s_acc acc f_acc bounds.0))
+          (mul binary32
+            (given (Near-self s_x x f_x bounds.1))
+            (given (Near-self s_h h f_h bounds.2))) in
+      check est (linear (bounds & range) (reify atom))
+
+  -- Fused FMA FIR MAC (`fma(x, h, acc)`), binary32: single rounding cuts the product error
+  -- contribution in half relative to `fir_mac32_near`.
+  pub fir_mac_fma32_near :
+      (acc x h : Float) (s_acc s_x s_h : ℝ)
+      → IsFinite acc → IsFinite x → IsFinite h
+      → (real acc ≤± s_acc) × (real x ≤± s_x) × (real h ≤± s_h)
+      → In tiny huge (s_acc + s_x * s_h)
+      → Near (s_acc + s_x * s_h) (ulp binary32 * (s_acc + s_x * s_h))
+          (fir_mac_fma32 acc x h) (real acc + real x * real h)
+  fir_mac_fma32_near acc x h s_acc s_x s_h f_acc f_x f_h bounds range =
+      let est = add_product binary32
+          (given (Near-self s_x x f_x bounds.1))
+          (given (Near-self s_h h f_h bounds.2))
+          (given (Near-self s_acc acc f_acc bounds.0)) in
+      check est (linear (bounds & range) (reify atom))
+
+  -- Fused FMA FIR MAC (`fma(x, h, acc)`), binary64.
+  pub fir_mac_fma64_near :
+      (acc x h : Float) (s_acc s_x s_h : ℝ)
+      → IsFinite acc → IsFinite x → IsFinite h
+      → (real acc ≤± s_acc) × (real x ≤± s_x) × (real h ≤± s_h)
+      → In tiny huge (s_acc + s_x * s_h)
+      → Near (s_acc + s_x * s_h) (ulp binary64 * (s_acc + s_x * s_h))
+          (fir_mac_fma64 acc x h) (real acc + real x * real h)
+  fir_mac_fma64_near acc x h s_acc s_x s_h f_acc f_x f_h bounds range =
+      let est = add_product binary64
+          (given (Near-self s_x x f_x bounds.1))
+          (given (Near-self s_h h f_h bounds.2))
+          (given (Near-self s_acc acc f_acc bounds.0)) in
+      check est (linear (bounds & range) (reify atom))
+
+  -- Composition through `canonicalize`: direct bridge from `fir_mac_fma32`'s `ensures` clause.
+  pub fir_mac_fma32_canon_near :
+      (res acc x h : Float) (s_acc s_x s_h : ℝ)
+      → canonicalize res ≡ fir_mac_fma32 acc x h
+      → IsFinite acc → IsFinite x → IsFinite h
+      → (real acc ≤± s_acc) × (real x ≤± s_x) × (real h ≤± s_h)
+      → In tiny huge (s_acc + s_x * s_h)
+      → Near (s_acc + s_x * s_h) (ulp binary32 * (s_acc + s_x * s_h))
+          res (real acc + real x * real h)
+  fir_mac_fma32_canon_near res acc x h s_acc s_x s_h eq f_acc f_x f_h bounds range =
+      Near-of-canon eq (fir_mac_fma32_near acc x h s_acc s_x s_h f_acc f_x f_h bounds range)
+
+  -- Fused 3D dot product (`fma(az, bz, fma(ay, by, ax * bx))`), binary32:
+  -- 3 roundings of sizes `u`, `2u`, `3u` give total forward error `≤ 6 * ulp binary32 * u`
+  -- where `u = s * t`.
+  pub dot3_fma32_near :
+      (ax ay az bx by bz : Float) (s t : ℝ)
+      → IsFinite ax → IsFinite ay → IsFinite az
+      → IsFinite bx → IsFinite by → IsFinite bz
+      → (real ax ≤± s) × (real ay ≤± s) × (real az ≤± s)
+      → (real bx ≤± t) × (real by ≤± t) × (real bz ≤± t)
+      → (tiny ≤ s * t) × (whole 3 * (s * t) ≤ huge)
+      → Near (whole 3 * (s * t)) (whole 6 * ulp binary32 * (s * t))
+          (dot3_fma32 ax ay az bx by bz)
+          ((real ax * real bx + real ay * real by) + real az * real bz)
+  dot3_fma32_near ax ay az bx by bz s t fax fay faz fbx fby fbz ba bb range =
+      let est = add_product binary32
+          (given (Near-self s az faz ba.2))
+          (given (Near-self t bz fbz bb.2))
+          (add_product binary32
+            (given (Near-self s ay fay ba.1))
+            (given (Near-self t by fby bb.1))
+            (mul binary32
+              (given (Near-self s ax fax ba.0))
+              (given (Near-self t bx fbx bb.0)))) in
+      check est (linear (ba & bb & range) (reify atom))
+
+  -- Fused 3D dot product (`fma(az, bz, fma(ay, by, ax * bx))`), binary64.
+  pub dot3_fma64_near :
+      (ax ay az bx by bz : Float) (s t : ℝ)
+      → IsFinite ax → IsFinite ay → IsFinite az
+      → IsFinite bx → IsFinite by → IsFinite bz
+      → (real ax ≤± s) × (real ay ≤± s) × (real az ≤± s)
+      → (real bx ≤± t) × (real by ≤± t) × (real bz ≤± t)
+      → (tiny ≤ s * t) × (whole 3 * (s * t) ≤ huge)
+      → Near (whole 3 * (s * t)) (whole 6 * ulp binary64 * (s * t))
+          (dot3_fma64 ax ay az bx by bz)
+          ((real ax * real bx + real ay * real by) + real az * real bz)
+  dot3_fma64_near ax ay az bx by bz s t fax fay faz fbx fby fbz ba bb range =
+      let est = add_product binary64
+          (given (Near-self s az faz ba.2))
+          (given (Near-self t bz fbz bb.2))
+          (add_product binary64
+            (given (Near-self s ay fay ba.1))
+            (given (Near-self t by fby bb.1))
+            (mul binary64
+              (given (Near-self s ax fax ba.0))
+              (given (Near-self t bx fbx bb.0)))) in
+      check est (linear (ba & bb & range) (reify atom))
+
+  -- Composition through `canonicalize`: direct bridge from `dot3_fma32`'s `ensures` clause.
+  pub dot3_fma32_canon_near :
+      (res ax ay az bx by bz : Float) (s t : ℝ)
+      → canonicalize res ≡ dot3_fma32 ax ay az bx by bz
+      → IsFinite ax → IsFinite ay → IsFinite az
+      → IsFinite bx → IsFinite by → IsFinite bz
+      → (real ax ≤± s) × (real ay ≤± s) × (real az ≤± s)
+      → (real bx ≤± t) × (real by ≤± t) × (real bz ≤± t)
+      → (tiny ≤ s * t) × (whole 3 * (s * t) ≤ huge)
+      → Near (whole 3 * (s * t)) (whole 6 * ulp binary32 * (s * t))
+          res ((real ax * real bx + real ay * real by) + real az * real bz)
+  dot3_fma32_canon_near res ax ay az bx by bz s t eq fax fay faz fbx fby fbz ba bb range =
+      Near-of-canon eq (dot3_fma32_near ax ay az bx by bz s t fax fay faz fbx fby fbz ba bb range)

@@ -5,6 +5,7 @@
 pub mod Lanes
 pub mod Complex
 pub mod Biquad
+pub mod Dot
 pub mod Exp
 pub mod Fft
 pub mod Hypot
@@ -24,6 +25,8 @@ pub from Rattle.dsp_core.specs.Biquad use
     biquad_df1_32, biquad_df1_64, biquad_df1_q, biquad_df2_32, biquad_df2_64, biquad_df2t_32,
     biquad_df2t_64, biquad_df2t_ma32, biquad_df2t_ma64, biquad_jury_p1, biquad_jury_pm1,
     biquad_lyapunov_det
+pub from Rattle.dsp_core.specs.Dot use
+    dot3_fma32, dot3_fma64, dot3_q, fir_mac32, fir_mac64, fir_mac_fma32, fir_mac_fma64, fir_mac_q
 pub from Rattle.dsp_core.specs.Exp use
     cw_reduce_fma, cw_reduce_fma32, cw_reduce_fma64, cw_reduce_nofma, cw_reduce_nofma32,
     cw_reduce_nofma64, exp_estrin5_fma32, exp_horner5_fma32, poly5_estrin_q, poly5_horner_q,

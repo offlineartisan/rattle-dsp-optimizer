@@ -7,6 +7,7 @@ pub mod ComplexAlgebra
 pub mod SimdLanes64
 pub mod BiquadAlgebra
 pub mod BiquadLanes
+pub mod DotLanes
 pub mod ExpAlgebra
 pub mod FftAlgebra
 pub mod HypotAlgebra
@@ -16,3 +17,9 @@ pub mod R2cFftAlgebra
 pub mod CrossfadeAlgebra
 pub mod PcmConvertAlgebra
 pub mod WaitFreeSlotAlgebra
+pub mod ErrorLinear
+pub mod ErrorReals
+pub mod ErrorFloats
+pub mod Near
+pub mod Estimate
+pub mod ErrorExamples

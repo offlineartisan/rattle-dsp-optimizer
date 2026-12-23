@@ -1,0 +1,130 @@
+-- Lane extraction lemmas for SIMD FMA FIR MAC and fused 3D dot-product kernels.
+
+from Prim.Native.Nat use ℕ, ◌<◌
+from Rattle.core.specs.Numbers.Simd use zip_with3
+from Rattle.dsp_core.specs.Dot use dot3_fma32, dot3_fma64, fir_mac_fma32, fir_mac_fma64
+from Rattle.dsp_core.specs.Lanes use clane_f32, clane_f64, lane_f32, lane_f64
+from Rattle.dsp_core.specs.Lemmas.Canon use fma-canon-c
+from Rattle.dsp_core.specs.Lemmas.SimdLanes use simd_fma, simd_mul
+from Rattle.dsp_core.specs.Lemmas.SimdLanes64 use simd_fma64, simd_mul64
+from RattleIeee.Arithmetic use mul, mul_add
+from RattleIeee.Float use Float, binary32, binary64, canonicalize
+from native.List use length
+from std.List use List, map, zip_with
+from std.Path use ◌≡◌
+
+-- Width-generic FMA FIR MAC lane extraction (binary32).
+pub fir_mac_fma_f32_lane :
+    (w : ℕ) (acc x h r : List Float) (l : ℕ)
+    → l < w
+    → length acc ≡ w → length x ≡ w → length h ≡ w
+    → map canonicalize r ≡ zip_with3 (mul_add binary32) x h acc
+    → clane_f32 r l ≡ fir_mac_fma32 (lane_f32 acc l) (lane_f32 x l) (lane_f32 h l)
+fir_mac_fma_f32_lane w acc x h r l lt lacc lx lh er =
+    simd_fma x h acc r l er omega omega omega
+
+-- 8-lane AVX2 binary32 FMA FIR MAC lane extraction.
+pub fir_mac_fma_f32x8_lane :
+    (acc x h r : List Float) (l : ℕ)
+    → l < 8
+    → length acc ≡ 8 → length x ≡ 8 → length h ≡ 8
+    → map canonicalize r ≡ zip_with3 (mul_add binary32) x h acc
+    → clane_f32 r l ≡ fir_mac_fma32 (lane_f32 acc l) (lane_f32 x l) (lane_f32 h l)
+fir_mac_fma_f32x8_lane = fir_mac_fma_f32_lane 8
+
+-- Width-generic FMA FIR MAC lane extraction (binary64).
+pub fir_mac_fma_f64_lane :
+    (w : ℕ) (acc x h r : List Float) (l : ℕ)
+    → l < w
+    → length acc ≡ w → length x ≡ w → length h ≡ w
+    → map canonicalize r ≡ zip_with3 (mul_add binary64) x h acc
+    → clane_f64 r l ≡ fir_mac_fma64 (lane_f64 acc l) (lane_f64 x l) (lane_f64 h l)
+fir_mac_fma_f64_lane w acc x h r l lt lacc lx lh er =
+    simd_fma64 x h acc r l er omega omega omega
+
+-- 4-lane AVX2 binary64 FMA FIR MAC lane extraction.
+pub fir_mac_fma_f64x4_lane :
+    (acc x h r : List Float) (l : ℕ)
+    → l < 4
+    → length acc ≡ 4 → length x ≡ 4 → length h ≡ 4
+    → map canonicalize r ≡ zip_with3 (mul_add binary64) x h acc
+    → clane_f64 r l ≡ fir_mac_fma64 (lane_f64 acc l) (lane_f64 x l) (lane_f64 h l)
+fir_mac_fma_f64x4_lane = fir_mac_fma_f64_lane 4
+
+-- Width-generic fused 3D dot product lane extraction (binary32).
+pub dot3_fma_f32_lane :
+    (w : ℕ) (ax ay az bx by bz p0 s1 r : List Float) (l : ℕ)
+    → l < w
+    → length ax ≡ w → length ay ≡ w → length az ≡ w
+    → length bx ≡ w → length by ≡ w → length bz ≡ w
+    → length p0 ≡ w → length s1 ≡ w
+    → map canonicalize p0 ≡ zip_with (mul binary32) ax bx
+    → map canonicalize s1 ≡ zip_with3 (mul_add binary32) ay by p0
+    → map canonicalize r ≡ zip_with3 (mul_add binary32) az bz s1
+    → clane_f32 r l
+      ≡ dot3_fma32
+          (lane_f32 ax l) (lane_f32 ay l) (lane_f32 az l)
+          (lane_f32 bx l) (lane_f32 by l) (lane_f32 bz l)
+dot3_fma_f32_lane w ax ay az bx by bz p0 s1 r l lt
+    lax lay laz lbx lby lbz lp0 ls1 ep0 es1 er =
+    let hp0 = simd_mul ax bx p0 l ep0 omega omega in
+    let hs1 = simd_fma ay by p0 s1 l es1 omega omega omega in
+    let hc1 = fma-canon-c binary32 (lane_f32 ay l) (lane_f32 by l) (lane_f32 p0 l) in
+    let hr = simd_fma az bz s1 r l er omega omega omega in
+    let hc2 = fma-canon-c binary32 (lane_f32 az l) (lane_f32 bz l) (lane_f32 s1 l) in
+    grind_qf only (hp0, hs1, hc1, hr, hc2)
+
+-- 8-lane AVX2 binary32 fused 3D dot product lane extraction.
+pub dot3_fma_f32x8_lane :
+    (ax ay az bx by bz p0 s1 r : List Float) (l : ℕ)
+    → l < 8
+    → length ax ≡ 8 → length ay ≡ 8 → length az ≡ 8
+    → length bx ≡ 8 → length by ≡ 8 → length bz ≡ 8
+    → length p0 ≡ 8 → length s1 ≡ 8
+    → map canonicalize p0 ≡ zip_with (mul binary32) ax bx
+    → map canonicalize s1 ≡ zip_with3 (mul_add binary32) ay by p0
+    → map canonicalize r ≡ zip_with3 (mul_add binary32) az bz s1
+    → clane_f32 r l
+      ≡ dot3_fma32
+          (lane_f32 ax l) (lane_f32 ay l) (lane_f32 az l)
+          (lane_f32 bx l) (lane_f32 by l) (lane_f32 bz l)
+dot3_fma_f32x8_lane = dot3_fma_f32_lane 8
+
+-- Width-generic fused 3D dot product lane extraction (binary64).
+pub dot3_fma_f64_lane :
+    (w : ℕ) (ax ay az bx by bz p0 s1 r : List Float) (l : ℕ)
+    → l < w
+    → length ax ≡ w → length ay ≡ w → length az ≡ w
+    → length bx ≡ w → length by ≡ w → length bz ≡ w
+    → length p0 ≡ w → length s1 ≡ w
+    → map canonicalize p0 ≡ zip_with (mul binary64) ax bx
+    → map canonicalize s1 ≡ zip_with3 (mul_add binary64) ay by p0
+    → map canonicalize r ≡ zip_with3 (mul_add binary64) az bz s1
+    → clane_f64 r l
+      ≡ dot3_fma64
+          (lane_f64 ax l) (lane_f64 ay l) (lane_f64 az l)
+          (lane_f64 bx l) (lane_f64 by l) (lane_f64 bz l)
+dot3_fma_f64_lane w ax ay az bx by bz p0 s1 r l lt
+    lax lay laz lbx lby lbz lp0 ls1 ep0 es1 er =
+    let hp0 = simd_mul64 ax bx p0 l ep0 omega omega in
+    let hs1 = simd_fma64 ay by p0 s1 l es1 omega omega omega in
+    let hc1 = fma-canon-c binary64 (lane_f64 ay l) (lane_f64 by l) (lane_f64 p0 l) in
+    let hr = simd_fma64 az bz s1 r l er omega omega omega in
+    let hc2 = fma-canon-c binary64 (lane_f64 az l) (lane_f64 bz l) (lane_f64 s1 l) in
+    grind_qf only (hp0, hs1, hc1, hr, hc2)
+
+-- 4-lane AVX2 binary64 fused 3D dot product lane extraction.
+pub dot3_fma_f64x4_lane :
+    (ax ay az bx by bz p0 s1 r : List Float) (l : ℕ)
+    → l < 4
+    → length ax ≡ 4 → length ay ≡ 4 → length az ≡ 4
+    → length bx ≡ 4 → length by ≡ 4 → length bz ≡ 4
+    → length p0 ≡ 4 → length s1 ≡ 4
+    → map canonicalize p0 ≡ zip_with (mul binary64) ax bx
+    → map canonicalize s1 ≡ zip_with3 (mul_add binary64) ay by p0
+    → map canonicalize r ≡ zip_with3 (mul_add binary64) az bz s1
+    → clane_f64 r l
+      ≡ dot3_fma64
+          (lane_f64 ax l) (lane_f64 ay l) (lane_f64 az l)
+          (lane_f64 bx l) (lane_f64 by l) (lane_f64 bz l)
+dot3_fma_f64x4_lane = dot3_fma_f64_lane 4

@@ -16,6 +16,8 @@ from Rattle.dsp_core.specs.Lemmas.ComplexLanes use
     cmac_fma64_lane, cmac_fma_lane, cmul64_simd_lane, cmul_dot_fma_lane, cmul_fma64_lane,
     cmul_fma_lane, cmul_fnmadd64_lane, cmul_fnmadd_lane, cmul_simd_lane, conj_cmul64_simd_lane,
     conj_cmul_fma64_lane, conj_cmul_fma_lane, conj_cmul_simd_lane
+from Rattle.dsp_core.specs.Lemmas.DotLanes use
+    dot3_fma_f32x8_lane, dot3_fma_f64x4_lane, fir_mac_fma_f32x8_lane, fir_mac_fma_f64x4_lane
 from Rattle.dsp_core.specs.Lemmas.R2cFftAlgebra use
     bitrev_acc_bound, bitrev_acc_done, bitrev_acc_init, bitrev_acc_step
 from Rattle.dsp_core.specs.Lemmas.ScheduleAlgebra use
@@ -876,3 +878,43 @@ bitrev_u32-returns known =
     let h0 : known.loop-rem.rem ≡ 0 = omega only (known.loop-rem-test.is) in
     let hdone = bitrev_acc_done known.loop-rem.acc known.loop-rem.cur in
     grind only (h0, hdone, known.loop-rem.invariant)
+
+pub fir_mac_fma_f32x8-returns {𝓁} : needs.fir_mac_fma_f32x8-returns-goal {𝓁}
+fir_mac_fma_f32x8-returns known l lt =
+    fir_mac_fma_f32x8_lane
+      known.args.acc known.args.x known.args.h known.mul_add.result
+      l lt
+      known.ranges.acc-length known.ranges.x-length known.ranges.h-length
+      known.mul_add.ensures.value
+
+pub fir_mac_fma_f64x4-returns {𝓁} : needs.fir_mac_fma_f64x4-returns-goal {𝓁}
+fir_mac_fma_f64x4-returns known l lt =
+    fir_mac_fma_f64x4_lane
+      known.args.acc known.args.x known.args.h known.mul_add.result
+      l lt
+      known.ranges.acc-length known.ranges.x-length known.ranges.h-length
+      known.mul_add.ensures.value
+
+pub dot3_fma_f32x8-returns {𝓁} : needs.dot3_fma_f32x8-returns-goal {𝓁}
+dot3_fma_f32x8-returns known l lt =
+    dot3_fma_f32x8_lane
+      known.args.ax known.args.ay known.args.az
+      known.args.bx known.args.by known.args.bz
+      known.mul-p0.result known.mul_add-s1.result known.mul_add.result
+      l lt
+      known.ranges.ax-length known.ranges.ay-length known.ranges.az-length
+      known.ranges.bx-length known.ranges.by-length known.ranges.bz-length
+      known.mul-p0.range-length known.mul_add-s1.range-length
+      known.mul-p0.ensures.value known.mul_add-s1.ensures.value known.mul_add.ensures.value
+
+pub dot3_fma_f64x4-returns {𝓁} : needs.dot3_fma_f64x4-returns-goal {𝓁}
+dot3_fma_f64x4-returns known l lt =
+    dot3_fma_f64x4_lane
+      known.args.ax known.args.ay known.args.az
+      known.args.bx known.args.by known.args.bz
+      known.mul-p0.result known.mul_add-s1.result known.mul_add.result
+      l lt
+      known.ranges.ax-length known.ranges.ay-length known.ranges.az-length
+      known.ranges.bx-length known.ranges.by-length known.ranges.bz-length
+      known.mul-p0.range-length known.mul_add-s1.range-length
+      known.mul-p0.ensures.value known.mul_add-s1.ensures.value known.mul_add.ensures.value

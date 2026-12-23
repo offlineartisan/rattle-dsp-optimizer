@@ -12,7 +12,7 @@ use core::ops::{Add, Div, Mul, Neg, Sub};
 use core::simd::StdFloat;
 use core::simd::prelude::*;
 
-ghost { from RattleIeee.Arithmetic use add, div, mul, sub };
+ghost { from RattleIeee.Arithmetic use add, div, mul, mul_add, sub };
 ghost { from RattleIeee.Float use binary32, binary64, canonicalize, neg };
 ghost { from native.Bool use eqb };
 
@@ -1220,6 +1220,116 @@ pub fn fir_mac_f64x4(acc: f64x4, x: f64x4, h: f64x4) -> f64x4
     acc + prod
 }
 
+// ============================================================================
+// FMA FIR multiply-accumulate steps (binary32 & binary64, scalar & AVX2)
+// ============================================================================
+
+/// FMA FIR multiply-accumulate `fma(x, h, acc)`, binary32.
+#[inline(always)]
+pub fn fir_mac_fma32(acc: f32, x: f32, h: f32) -> f32
+    ensures { canonicalize result ≡ mul_add binary32 x h acc }
+{
+    x.mul_add(h, acc)
+}
+
+/// FMA FIR multiply-accumulate `fma(x, h, acc)`, binary64.
+#[inline(always)]
+pub fn fir_mac_fma64(acc: f64, x: f64, h: f64) -> f64
+    ensures { canonicalize result ≡ mul_add binary64 x h acc }
+{
+    x.mul_add(h, acc)
+}
+
+/// FMA FIR multiply-accumulate `fma(x, h, acc)`, 8 binary32 lanes.
+#[inline(always)]
+pub fn fir_mac_fma_f32x8(acc: f32x8, x: f32x8, h: f32x8) -> f32x8
+    ensures {
+        (l : ℕ) → l < 8 →
+            specs.clane_f32 result l
+            ≡ specs.fir_mac_fma32 (specs.lane_f32 acc l) (specs.lane_f32 x l) (specs.lane_f32 h l)
+    }
+{
+    x.mul_add(h, acc)
+}
+
+/// FMA FIR multiply-accumulate `fma(x, h, acc)`, 4 binary64 lanes.
+#[inline(always)]
+pub fn fir_mac_fma_f64x4(acc: f64x4, x: f64x4, h: f64x4) -> f64x4
+    ensures {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result l
+            ≡ specs.fir_mac_fma64 (specs.lane_f64 acc l) (specs.lane_f64 x l) (specs.lane_f64 h l)
+    }
+{
+    x.mul_add(h, acc)
+}
+
+// ============================================================================
+// Fused 3D dot product (binary32 & binary64, scalar & AVX2)
+// ============================================================================
+
+/// Fused 3D dot product `fma(az, bz, fma(ay, by, ax * bx))`, binary32.
+#[inline(always)]
+pub fn dot3_fma32(ax: f32, ay: f32, az: f32, bx: f32, by: f32, bz: f32) -> f32
+    ensures { canonicalize result ≡ specs.dot3_fma32 ax ay az bx by bz }
+{
+    az.mul_add(bz, ay.mul_add(by, mul32(ax, bx)))
+}
+
+/// Fused 3D dot product `fma(az, bz, fma(ay, by, ax * bx))`, binary64.
+#[inline(always)]
+pub fn dot3_fma64(ax: f64, ay: f64, az: f64, bx: f64, by: f64, bz: f64) -> f64
+    ensures { canonicalize result ≡ specs.dot3_fma64 ax ay az bx by bz }
+{
+    az.mul_add(bz, ay.mul_add(by, mul64(ax, bx)))
+}
+
+/// Fused 3D dot product `fma(az, bz, fma(ay, by, ax * bx))`, 8 binary32 lanes.
+#[inline(always)]
+pub fn dot3_fma_f32x8(
+    ax: f32x8,
+    ay: f32x8,
+    az: f32x8,
+    bx: f32x8,
+    by: f32x8,
+    bz: f32x8,
+) -> f32x8
+    ensures {
+        (l : ℕ) → l < 8 →
+            specs.clane_f32 result l
+            ≡ specs.dot3_fma32
+                (specs.lane_f32 ax l) (specs.lane_f32 ay l) (specs.lane_f32 az l)
+                (specs.lane_f32 bx l) (specs.lane_f32 by l) (specs.lane_f32 bz l)
+    }
+{
+    let p0 = ax * bx;
+    let s1 = ay.mul_add(by, p0);
+    az.mul_add(bz, s1)
+}
+
+/// Fused 3D dot product `fma(az, bz, fma(ay, by, ax * bx))`, 4 binary64 lanes.
+#[inline(always)]
+pub fn dot3_fma_f64x4(
+    ax: f64x4,
+    ay: f64x4,
+    az: f64x4,
+    bx: f64x4,
+    by: f64x4,
+    bz: f64x4,
+) -> f64x4
+    ensures {
+        (l : ℕ) → l < 4 →
+            specs.clane_f64 result l
+            ≡ specs.dot3_fma64
+                (specs.lane_f64 ax l) (specs.lane_f64 ay l) (specs.lane_f64 az l)
+                (specs.lane_f64 bx l) (specs.lane_f64 by l) (specs.lane_f64 bz l)
+    }
+{
+    let p0 = ax * bx;
+    let s1 = ay.mul_add(by, p0);
+    az.mul_add(bz, s1)
+}
+
 /// 2-part Cody-Waite FMA range reduction `fma(q, c_lo, fma(q, c_hi, x))`, binary32.
 #[inline(always)]
 pub fn cw_reduce_fma32(x: f32, q: f32, c_hi: f32, c_lo: f32) -> f32
@@ -2261,6 +2371,36 @@ fn test_dsp_core_kernels()
     assert_eq!(fir_mac_f32x8(f32x8::splat(1.0), f32x8::splat(2.0), f32x8::splat(3.0)).to_array()[0], 7.0);
     assert_eq!(fir_mac_f64x4(f64x4::splat(1.0), f64x4::splat(2.0), f64x4::splat(3.0)).to_array()[0], 7.0);
 
+    // FMA FIR multiply-accumulate checks
+    assert_eq!(fir_mac_fma32(1.0, 2.0, 3.0), 7.0);
+    assert_eq!(fir_mac_fma64(1.0, 2.0, 3.0), 7.0);
+    assert_eq!(
+        fir_mac_fma_f32x8(f32x8::splat(1.0), f32x8::splat(2.0), f32x8::splat(3.0)).to_array()[0],
+        7.0
+    );
+    assert_eq!(
+        fir_mac_fma_f64x4(f64x4::splat(1.0), f64x4::splat(2.0), f64x4::splat(3.0)).to_array()[0],
+        7.0
+    );
+
+    // Fused 3D dot product checks
+    assert_eq!(dot3_fma32(1.0, 2.0, 3.0, 4.0, 5.0, 6.0), 32.0);
+    assert_eq!(dot3_fma64(1.0, 2.0, 3.0, 4.0, 5.0, 6.0), 32.0);
+    assert_eq!(
+        dot3_fma_f32x8(
+            f32x8::splat(1.0), f32x8::splat(2.0), f32x8::splat(3.0),
+            f32x8::splat(4.0), f32x8::splat(5.0), f32x8::splat(6.0),
+        ).to_array()[0],
+        32.0
+    );
+    assert_eq!(
+        dot3_fma_f64x4(
+            f64x4::splat(1.0), f64x4::splat(2.0), f64x4::splat(3.0),
+            f64x4::splat(4.0), f64x4::splat(5.0), f64x4::splat(6.0),
+        ).to_array()[0],
+        32.0
+    );
+
     // Exponential building-block checks (r = 0 -> 1.0, Cody-Waite reduction)
     assert_eq!(cw_reduce_fma32(1.0, 0.0, -0.69314575, -1.4286068e-6), 1.0);
     assert_eq!(cw_reduce_fma64(1.0, 0.0, -0.693147180559663, -2.8235290563031577e-13), 1.0);
@@ -2432,4 +2572,40 @@ fn test_dsp_core_kernels()
     assert_eq!(clamp_i16_i32(-40000), -32768);
     assert_eq!(clamp_i16_i32(40000), 32767);
     assert_eq!(clamp_i16_i32(1234), 1234);
+}
+
+/// C2 cancellation regression test:
+/// x = -(1 + 2^-11), x' = 1, y = 1 + 2^-12, y' = 1 + 2^-12, z = 0, z' = 0.
+/// Exact inner product is -(1 + 2^-11) + (1 + 2^-11 + 2^-24) = 2^-24 (bits 0x3380_0000).
+/// Fused `dot3_fma32` / `dot3_fma_f32x8` (and `fir_mac_fma32`) recover exact 2^-24,
+/// whereas unfused `(x*x' + y*y') + z*z'` rounds `y*y'` to `1 + 2^-11` and cancels to 0.0.
+#[test]
+fn test_dot3_fma_cancellation()
+    panics_only_if { ⊤ }
+{
+    let x: f32 = -(1.0 + 1.0 / 2048.0);
+    let xp: f32 = 1.0;
+    let y: f32 = 1.0 + 1.0 / 4096.0;
+    let yp: f32 = 1.0 + 1.0 / 4096.0;
+    let z: f32 = 0.0;
+    let zp: f32 = 0.0;
+    let exact_2m24: f32 = f32::from_bits(0x3380_0000);
+
+    let fused_scalar = dot3_fma32(x, y, z, xp, yp, zp);
+    assert_eq!(fused_scalar, exact_2m24);
+
+    let fused_simd = dot3_fma_f32x8(
+        f32x8::splat(x), f32x8::splat(y), f32x8::splat(z),
+        f32x8::splat(xp), f32x8::splat(yp), f32x8::splat(zp),
+    ).to_array();
+    assert_eq!(fused_simd[0], exact_2m24);
+    assert_eq!(fused_simd[7], exact_2m24);
+
+    // Same cancellation contrast on single-step FIR MAC: FMA vs unfused.
+    assert_eq!(fir_mac_fma32(mul32(x, xp), y, yp), exact_2m24);
+    assert_eq!(fir_mac32(mul32(x, xp), y, yp), 0.0);
+
+    // Unfused 3D dot product loses the 2^-24 residual to intermediate rounding.
+    let unfused = add32(add32(mul32(x, xp), mul32(y, yp)), mul32(z, zp));
+    assert_eq!(unfused, 0.0);
 }
