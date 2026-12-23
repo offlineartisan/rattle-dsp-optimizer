@@ -2,14 +2,18 @@
 -- `map canonicalize r ≡ zip_with op a b`; these turn that into a fact about lane `l`.
 
 from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
-from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-zip_with, get_or-zip_with3
-from Rattle.core.specs.Numbers.Simd use zip_with3
+from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-select_lanes, get_or-zip_with, get_or-zip_with3
+from Rattle.core.specs.Numbers.Simd use bools, select_lanes, zip_with3
 from Rattle.dsp_core.specs.Lanes use clane_f32, lane_f32, lane_z
-from Rattle.dsp_core.specs.Lemmas.Canon use add-canon-l, add-canon-r, mul-canon-l, mul-canon-r, sub-canon-l, sub-canon-r
-from RattleIeee.Arithmetic use add, mul, mul_add, sqrt, sub
-from RattleIeee.Float use Float, binary32, canonical_nan, canonicalize, neg
+from Rattle.dsp_core.specs.Lemmas.Canon use
+    add-canon-l, add-canon-r, div-canon-l, div-canon-r, mul-canon-l, mul-canon-r, sub-canon-l, sub-canon-r
+from RattleIeee.Arithmetic use add, div, mul, mul_add, sqrt, sub
+from RattleIeee.Compare use le, lt
+from RattleIeee.Convert use rounded
+from RattleIeee.Float use Float, Format, binary32, canonical_nan, canonicalize, neg, with_sign
 from RattleIntegers.Integer use pos, ℤ
 from native.List use get_or, get_or-map, length, replicate
+from std.Bool use Bool, cond, false
 from std.List use List, [], map, zip_with, ◌∷◌
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
@@ -95,6 +99,23 @@ simd_sub_rc a b r l eq ia ib =
     simd_f32_op (sub binary32) a b r l eq ia ib
     ∙ sym (sub-canon-r binary32 (lane_f32 a l) (lane_f32 b l))
 
+pub simd_sub_cr :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (sub binary32) a b → l < length a → l < length b
+    → clane_f32 r l ≡ sub binary32 (clane_f32 a l) (lane_f32 b l)
+simd_sub_cr a b r l eq ia ib =
+    simd_f32_op (sub binary32) a b r l eq ia ib
+    ∙ sym (sub-canon-l binary32 (lane_f32 a l) (lane_f32 b l))
+
+pub simd_mul_cc :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (mul binary32) a b → l < length a → l < length b
+    → clane_f32 r l ≡ mul binary32 (clane_f32 a l) (clane_f32 b l)
+simd_mul_cc a b r l eq ia ib =
+    simd_f32_op (mul binary32) a b r l eq ia ib
+    ∙ sym (mul-canon-l binary32 (lane_f32 a l) (lane_f32 b l))
+    ∙ sym (mul-canon-r binary32 (clane_f32 a l) (lane_f32 b l))
+
 pub simd_mul_cr :
     (a b r : List Float) (l : ℕ)
     → map canonicalize r ≡ zip_with (mul binary32) a b → l < length a → l < length b
@@ -111,7 +132,38 @@ simd_mul_rc a b r l eq ia ib =
     simd_f32_op (mul binary32) a b r l eq ia ib
     ∙ sym (mul-canon-r binary32 (lane_f32 a l) (lane_f32 b l))
 
--- Negation is exact: no canonicalization in its `ensures`.
+pub simd_div :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (div binary32) a b → l < length a → l < length b
+    → clane_f32 r l ≡ div binary32 (lane_f32 a l) (lane_f32 b l)
+simd_div a b r l eq ia ib = simd_f32_op (div binary32) a b r l eq ia ib
+
+pub simd_div_cc :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (div binary32) a b → l < length a → l < length b
+    → clane_f32 r l ≡ div binary32 (clane_f32 a l) (clane_f32 b l)
+simd_div_cc a b r l eq ia ib =
+    simd_f32_op (div binary32) a b r l eq ia ib
+    ∙ sym (div-canon-l binary32 (lane_f32 a l) (lane_f32 b l))
+    ∙ sym (div-canon-r binary32 (clane_f32 a l) (lane_f32 b l))
+
+pub simd_div_cr :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (div binary32) a b → l < length a → l < length b
+    → clane_f32 r l ≡ div binary32 (clane_f32 a l) (lane_f32 b l)
+simd_div_cr a b r l eq ia ib =
+    simd_f32_op (div binary32) a b r l eq ia ib
+    ∙ sym (div-canon-l binary32 (lane_f32 a l) (lane_f32 b l))
+
+pub simd_div_rc :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (div binary32) a b → l < length a → l < length b
+    → clane_f32 r l ≡ div binary32 (lane_f32 a l) (clane_f32 b l)
+simd_div_rc a b r l eq ia ib =
+    simd_f32_op (div binary32) a b r l eq ia ib
+    ∙ sym (div-canon-r binary32 (lane_f32 a l) (lane_f32 b l))
+
+-- Negation and abs are exact: no canonicalization in their `ensures`.
 pub simd_neg :
     (a r : List Float) (l : ℕ)
     → r ≡ map neg a → l < length a
@@ -119,6 +171,61 @@ pub simd_neg :
 simd_neg a r l eq ia =
     ap (λ xs. get_or xs l canonical_nan) eq
     ∙ get_or-map-lt neg a l canonical_nan canonical_nan ia
+
+pub simd_abs :
+    (a r : List Float) (l : ℕ)
+    → r ≡ map (with_sign false) a → l < length a
+    → lane_f32 r l ≡ with_sign false (lane_f32 a l)
+simd_abs a r l eq ia =
+    ap (λ xs. get_or xs l canonical_nan) eq
+    ∙ get_or-map-lt (with_sign false) a l canonical_nan canonical_nan ia
+
+-- Comparisons, mask combinators, select, and format casts.
+pub simd_cmp :
+    (cmp : Float → Float → Bool) (a b : List Float) (m : List ℤ) (l : ℕ)
+    → bools m ≡ zip_with cmp a b → l < length a → l < length b
+    → get_or (bools m) l false ≡ cmp (lane_f32 a l) (lane_f32 b l)
+simd_cmp cmp a b m l eq ia ib =
+    ap (λ xs. get_or xs l false) eq
+    ∙ get_or-zip_with cmp a b l canonical_nan canonical_nan false ia ib
+
+pub simd_lt :
+    (a b : List Float) (m : List ℤ) (l : ℕ)
+    → bools m ≡ zip_with lt a b → l < length a → l < length b
+    → get_or (bools m) l false ≡ lt (lane_f32 a l) (lane_f32 b l)
+simd_lt a b m l eq ia ib = simd_cmp lt a b m l eq ia ib
+
+pub simd_le :
+    (a b : List Float) (m : List ℤ) (l : ℕ)
+    → bools m ≡ zip_with le a b → l < length a → l < length b
+    → get_or (bools m) l false ≡ le (lane_f32 a l) (lane_f32 b l)
+simd_le a b m l eq ia ib = simd_cmp le a b m l eq ia ib
+
+pub simd_mask_bin :
+    (op : Bool → Bool → Bool) (a b r : List ℤ) (l : ℕ)
+    → bools r ≡ zip_with op (bools a) (bools b)
+    → l < length (bools a) → l < length (bools b)
+    → get_or (bools r) l false ≡ op (get_or (bools a) l false) (get_or (bools b) l false)
+simd_mask_bin op a b r l eq ia ib =
+    ap (λ xs. get_or xs l false) eq
+    ∙ get_or-zip_with op (bools a) (bools b) l false false false ia ib
+
+pub simd_select :
+    (m : List ℤ) (a b r : List Float) (l : ℕ)
+    → r ≡ select_lanes (bools m) a b
+    → l < length (bools m) → l < length a → l < length b
+    → lane_f32 r l ≡ cond (get_or (bools m) l false) (lane_f32 a l) (lane_f32 b l)
+simd_select m a b r l eq im ia ib =
+    ap (λ xs. get_or xs l canonical_nan) eq
+    ∙ get_or-select_lanes (bools m) a b l canonical_nan im ia ib
+
+pub simd_cast :
+    (fmt : Format) (a r : List Float) (l : ℕ)
+    → r ≡ map (rounded fmt) a → l < length a
+    → lane_f32 r l ≡ rounded fmt (lane_f32 a l)
+simd_cast fmt a r l eq ia =
+    ap (λ xs. get_or xs l canonical_nan) eq
+    ∙ get_or-map-lt (rounded fmt) a l canonical_nan canonical_nan ia
 
 pub simd_fma :
     (a b c r : List Float) (l : ℕ)

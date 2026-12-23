@@ -1,14 +1,19 @@
 -- One lane of a binary64 SIMD operation (`f64x4`, `f64x8`), as SimdLanes does for binary32.
 
 from Prim.Native.Nat use ℕ, ◌<◌
-from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-zip_with, get_or-zip_with3
-from Rattle.core.specs.Numbers.Simd use zip_with3
-from Rattle.dsp_core.specs.Lemmas.Canon use add-canon-l, add-canon-r, mul-canon-l, mul-canon-r, sub-canon-l, sub-canon-r
+from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-select_lanes, get_or-zip_with, get_or-zip_with3
+from Rattle.core.specs.Numbers.Simd use bools, select_lanes, zip_with3
+from Rattle.dsp_core.specs.Lemmas.Canon use
+    add-canon-l, add-canon-r, div-canon-l, div-canon-r, mul-canon-l, mul-canon-r, sub-canon-l, sub-canon-r
 from Rattle.dsp_core.specs.Lanes use clane_f64, lane_f64
 from Rattle.dsp_core.specs.Lemmas.SimdLanes use get_or-map-lt
-from RattleIeee.Arithmetic use add, mul, mul_add, sqrt, sub
-from RattleIeee.Float use Float, binary64, canonical_nan, canonicalize, neg
+from RattleIeee.Arithmetic use add, div, mul, mul_add, sqrt, sub
+from RattleIeee.Compare use le, lt
+from RattleIeee.Convert use rounded
+from RattleIeee.Float use Float, Format, binary64, canonical_nan, canonicalize, neg, with_sign
+from RattleIntegers.Integer use ℤ
 from native.List use get_or, get_or-map, length
+from std.Bool use Bool, cond, false
 from std.List use List, map, zip_with
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
 
@@ -115,3 +120,96 @@ pub simd_mul64_rc :
 simd_mul64_rc a b r l eq ia ib =
     simd_op64 (mul binary64) a b r l eq ia ib
     ∙ sym (mul-canon-r binary64 (lane_f64 a l) (lane_f64 b l))
+
+pub simd_mul64_cc :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (mul binary64) a b → l < length a → l < length b
+    → clane_f64 r l ≡ mul binary64 (clane_f64 a l) (clane_f64 b l)
+simd_mul64_cc a b r l eq ia ib =
+    simd_op64 (mul binary64) a b r l eq ia ib
+    ∙ sym (mul-canon-l binary64 (lane_f64 a l) (lane_f64 b l))
+    ∙ sym (mul-canon-r binary64 (clane_f64 a l) (lane_f64 b l))
+
+pub simd_sub64_cr :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (sub binary64) a b → l < length a → l < length b
+    → clane_f64 r l ≡ sub binary64 (clane_f64 a l) (lane_f64 b l)
+simd_sub64_cr a b r l eq ia ib =
+    simd_op64 (sub binary64) a b r l eq ia ib
+    ∙ sym (sub-canon-l binary64 (lane_f64 a l) (lane_f64 b l))
+
+pub simd_div64 :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (div binary64) a b → l < length a → l < length b
+    → clane_f64 r l ≡ div binary64 (lane_f64 a l) (lane_f64 b l)
+simd_div64 a b r l eq ia ib = simd_op64 (div binary64) a b r l eq ia ib
+
+pub simd_div64_cc :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (div binary64) a b → l < length a → l < length b
+    → clane_f64 r l ≡ div binary64 (clane_f64 a l) (clane_f64 b l)
+simd_div64_cc a b r l eq ia ib =
+    simd_op64 (div binary64) a b r l eq ia ib
+    ∙ sym (div-canon-l binary64 (lane_f64 a l) (lane_f64 b l))
+    ∙ sym (div-canon-r binary64 (clane_f64 a l) (lane_f64 b l))
+
+pub simd_div64_cr :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (div binary64) a b → l < length a → l < length b
+    → clane_f64 r l ≡ div binary64 (clane_f64 a l) (lane_f64 b l)
+simd_div64_cr a b r l eq ia ib =
+    simd_op64 (div binary64) a b r l eq ia ib
+    ∙ sym (div-canon-l binary64 (lane_f64 a l) (lane_f64 b l))
+
+pub simd_div64_rc :
+    (a b r : List Float) (l : ℕ)
+    → map canonicalize r ≡ zip_with (div binary64) a b → l < length a → l < length b
+    → clane_f64 r l ≡ div binary64 (lane_f64 a l) (clane_f64 b l)
+simd_div64_rc a b r l eq ia ib =
+    simd_op64 (div binary64) a b r l eq ia ib
+    ∙ sym (div-canon-r binary64 (lane_f64 a l) (lane_f64 b l))
+
+pub simd_abs64 :
+    (a r : List Float) (l : ℕ)
+    → r ≡ map (with_sign false) a → l < length a
+    → lane_f64 r l ≡ with_sign false (lane_f64 a l)
+simd_abs64 a r l eq ia =
+    ap (λ xs. get_or xs l canonical_nan) eq
+    ∙ get_or-map-lt (with_sign false) a l canonical_nan canonical_nan ia
+
+pub simd_cmp64 :
+    (cmp : Float → Float → Bool) (a b : List Float) (m : List ℤ) (l : ℕ)
+    → bools m ≡ zip_with cmp a b → l < length a → l < length b
+    → get_or (bools m) l false ≡ cmp (lane_f64 a l) (lane_f64 b l)
+simd_cmp64 cmp a b m l eq ia ib =
+    ap (λ xs. get_or xs l false) eq
+    ∙ get_or-zip_with cmp a b l canonical_nan canonical_nan false ia ib
+
+pub simd_lt64 :
+    (a b : List Float) (m : List ℤ) (l : ℕ)
+    → bools m ≡ zip_with lt a b → l < length a → l < length b
+    → get_or (bools m) l false ≡ lt (lane_f64 a l) (lane_f64 b l)
+simd_lt64 a b m l eq ia ib = simd_cmp64 lt a b m l eq ia ib
+
+pub simd_le64 :
+    (a b : List Float) (m : List ℤ) (l : ℕ)
+    → bools m ≡ zip_with le a b → l < length a → l < length b
+    → get_or (bools m) l false ≡ le (lane_f64 a l) (lane_f64 b l)
+simd_le64 a b m l eq ia ib = simd_cmp64 le a b m l eq ia ib
+
+pub simd_select64 :
+    (m : List ℤ) (a b r : List Float) (l : ℕ)
+    → r ≡ select_lanes (bools m) a b
+    → l < length (bools m) → l < length a → l < length b
+    → lane_f64 r l ≡ cond (get_or (bools m) l false) (lane_f64 a l) (lane_f64 b l)
+simd_select64 m a b r l eq im ia ib =
+    ap (λ xs. get_or xs l canonical_nan) eq
+    ∙ get_or-select_lanes (bools m) a b l canonical_nan im ia ib
+
+pub simd_cast64 :
+    (fmt : Format) (a r : List Float) (l : ℕ)
+    → r ≡ map (rounded fmt) a → l < length a
+    → lane_f64 r l ≡ rounded fmt (lane_f64 a l)
+simd_cast64 fmt a r l eq ia =
+    ap (λ xs. get_or xs l canonical_nan) eq
+    ∙ get_or-map-lt (rounded fmt) a l canonical_nan canonical_nan ia
