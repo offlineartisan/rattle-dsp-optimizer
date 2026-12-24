@@ -9,10 +9,10 @@ For “Use rattlecage to scout for improvements,” inspect the current project 
 
 ## Local mode
 
-1. Resolve this skill's symlink and set `RATTLE_DSP` to the checkout root. Read the target's build files, license files (`LICENSE*`, `COPYING*`, target file headers), and contribution rules. If the repo or any candidate file is copyleft (GPL, LGPL, AGPL, MPL), mixed-license, or unclear, note it prominently and follow [rattlecage-copyleft](../rattlecage-copyleft/SKILL.md) for any follow-on work. Stay within the requested scope. Do not edit files, dispatch agents, call Jev or send snippets to another service.
+1. Resolve this skill's symlink and set `RATTLE_DSP` to the checkout root. Read the target's build files, license files (`LICENSE*`, `COPYING*`, target file headers), contribution rules, configuration options and tests. If the remote is reachable, read the open PRs too, and drop or mark candidates that one already covers. If the repo or any candidate file is copyleft (GPL, LGPL, AGPL, MPL), mixed-license, or unclear, note it prominently and follow [rattlecage-copyleft](../rattlecage-copyleft/SKILL.md) for any follow-on work. Stay within the requested scope. Do not edit files, dispatch agents, call Jev or send snippets to another service.
 2. Trace a candidate loop from its callers and dispatch guards. Name the input shape, precision, flags, and backends that execute or bypass it. Distinguish a suspected hot loop from one identified by a profile.
 3. Read `$RATTLE_DSP/proofs/dsp_core/src/lib.rt` directly. List candidates with `grep -n '^pub fn ' "$RATTLE_DSP/proofs/dsp_core/src/lib.rt"` and inspect the relevant definitions. Compare operation order, rounding, lane width and fused operations by inspection. Record a plausible match or explain the gap. Never invent scores or claim that inspection proves equivalence.
-4. Report candidate locations (`file:line`), target builds, proof gaps and a concrete regression test. For multiple candidates, list the closest matches first. Stop before changing code. Only continue into the scored workflow below if the user opts in.
+4. Report candidate locations (`file:line`), target builds, proof gaps and a concrete regression test. Mark each candidate as a correctness fix or an optimization. For multiple candidates, list the closest matches first. Stop before changing code. Only continue into the scored workflow below if the user opts in.
 
 ## Environment anchors for optional Jev scoring
 

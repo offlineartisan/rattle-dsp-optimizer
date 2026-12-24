@@ -24,20 +24,21 @@ Paths below are relative to the root of the `rattlecage` checkout (`$RATTLE_DSP`
 
 ## Disclosed references
 
-- Read [`TARGET_SHEET.md`](TARGET_SHEET.md) at Step 1 for the target-sheet template, stack-frame audit, emulated ARM64/WASM checks, and linked real-hardware verification (Mac / Raspberry Pi via T3 Connect).
+- Read [`TARGET_SHEET.md`](TARGET_SHEET.md) at Step 1 for the target-sheet template, stack-frame audit, emulated ARM64/WASM checks, embedded and 16-bit `int` ABI runs, and linked real-hardware verification (Mac / Raspberry Pi via T3 Connect).
 - Follow [rattlecage-copyleft](../rattlecage-copyleft/SKILL.md) **before Step 2** whenever the repo or any target file is copyleft (GPL, LGPL, AGPL, MPL), mixed/dual-licensed, or has an unclear license.
 - Read [`FFI.md`](FFI.md) at Step 2 for the portable `MODULE.bazel`, C ABI header pattern, and direct C/C++/Rust/Python FFI harness wiring.
 - Read [`FLEET.md`](FLEET.md) before the first `delegate_task` call for coordinator/implementer/helper payloads and remote hardware delegation.
-- Read [`BACKPORT.md`](BACKPORT.md) at Step 4 for native-language backport triage and multi-target verification/benchmarking.
+- Read [`BACKPORT.md`](BACKPORT.md) at Step 4 for native-language backport triage, _red_ regression tests, planted-bug checks, accuracy vs compatibility, and the benchmark and cost protocol. Read its §3 as soon as you find a defect in upstream code, at any step, and its §5 when two or more branches or PRs are in flight.
 - Follow [rattlecage-pr](../rattlecage-pr/SKILL.md) at Step 6, before drafting any issue or PR, including one that picks up our work downstream.
 
 ## Hard rules
 
 1. **Never push to `rattlecage`'s `main` without asking.** General reusable proofs proposed for `$RATTLE_DSP/proofs/dsp_core/` are verified and staged locally for the user to review and merge.
 2. **Never call a backport "formally verified".** Rattle proofs cover the x86-64 Linux Rattle kernels in `rattle_opt/` only — never the C, C++, or Rust patch shipped to upstream.
-3. **State every speedup against the upstream code as shipped**, naming the backend, compiler, flags, CPU, and workload. Never claim ARM speed from QEMU emulation.
+3. **State every speedup against the upstream code as shipped**, in its default configuration, naming the backend, compiler, flags, CPU, and workload. Never claim ARM speed from QEMU emulation.
 4. **Never leak `rattle_opt/` into an upstream PR branch.** Keep `rattle_opt/` on branch `rattle-opt`; put upstream patches on clean topic branches off upstream's integration branch (`develop` or `main` per `TARGET_SHEET.md`).
-5. **Respect copyleft boundaries ([`rattlecage-copyleft`](../rattlecage-copyleft/SKILL.md)).** Audit both the repo root and every target source file at Step 1. In any copyleft or mixed-license repo, follow `rattlecage-copyleft`: never copy code, specs, constants, or test vectors into `$RATTLE_DSP/proofs/dsp_core/`, never publish `rattle-opt` for `GPL-2.0-only`, and keep copyleft `rattle-opt` branches local/private unless explicitly approved under a compatible license.
+5. **Keep correctness fixes and optimizations in separate commits and branches**, fixes first ([`BACKPORT.md`](BACKPORT.md) §3).
+6. **Respect copyleft boundaries ([`rattlecage-copyleft`](../rattlecage-copyleft/SKILL.md)).** Audit both the repo root and every target source file at Step 1. In any copyleft or mixed-license repo, follow `rattlecage-copyleft`: never copy code, specs, constants, or test vectors into `$RATTLE_DSP/proofs/dsp_core/`, never publish `rattle-opt` for `GPL-2.0-only`, and keep copyleft `rattle-opt` branches local/private unless explicitly approved under a compatible license.
 
 ## Workflow
 
@@ -46,20 +47,22 @@ Track all decisions, target-sheet gates, golden digests, proved crate verdicts, 
 ### 1. Fork setup, Target Sheet, _oracle_, and _contract_
 
 1. **Clone the direct fork** into `~/code/rattle-scratchpad/<FORK-NAME>`, add `upstream`, fetch both remotes, and create local branch `rattle-opt` off upstream's integration branch (`develop` or `main` per `CONTRIBUTING.md`).
-2. **Author `rattle_opt/TARGET_SHEET.md` first** (using [`TARGET_SHEET.md`](TARGET_SHEET.md)) by inspecting `CONTRIBUTING.md`, `.github/workflows/`, build files (`CMakeLists.txt`, `CMakePresets.json`, `Cargo.toml`, `meson.build`, `Makefile`), and distro/release configs:
+2. **Author `rattle_opt/TARGET_SHEET.md` first** (using [`TARGET_SHEET.md`](TARGET_SHEET.md)). Treat the target project as the specification: inspect `CONTRIBUTING.md`, `.github/workflows/`, build files (`CMakeLists.txt`, `CMakePresets.json`, `Cargo.toml`, `meson.build`, `Makefile`), distro/release configs, the tests, the code around your target, and open and recently merged PRs:
    - **Integration & policy rules:** root and per-file license (invoke [rattlecage-copyleft](../rattlecage-copyleft/SKILL.md) immediately if any copyleft, optional GPL flag, or unclear license is present), PR base branch, branch naming, AI policy, formatter + pinned version, compiler warning gates, sanitizer presets, changelog/authorship rules, regression guards.
    - **Execution targets & backends:** every real build users ship (e.g., LAPACK/Accelerate/OpenBLAS default vs internal LU, WASM, embedded/small-stack library, SIMD dispatch paths), compilers, architectures, and **default FP contraction** (`-ffp-contract=on` on Apple Clang/arm64 vs GCC x86-64).
+   - **Configuration options:** every option that changes output, speed or memory, its default, and the combinations upstream tests build.
+   - **Work in flight:** open and recently merged PRs that touch the target files.
    - **Shipped impact map:** which targets actually execute the code you plan to optimize (and which targets bypass it via BLAS/LAPACK or hand-tuned SIMD).
    - **Stack budget:** caller thread stack constraints and baseline `-fstack-usage` frames.
    - **Verification coverage:** what runs natively on this x86-64 Linux box, what runs under local emulation (`zig cc` + `qemu-aarch64-static`, `wasm32-wasi`), and what runs on linked real hardware via `t3_environment_links` (MacBook Air / Raspberry Pi).
-3. **Freeze the _oracle_:** build the unmodified upstream code in its own language and capture deterministic golden outputs + edge cases (boundary sizes, pivoting/singular inputs, NaN/extreme params) with SHA-256 digests.
+3. **Freeze the _oracle_:** build the unmodified upstream code in its own language and capture deterministic golden outputs + edge cases (boundary sizes, pivoting/singular inputs, NaN/extreme params) with SHA-256 digests, in the default configuration first and then in each option combination upstream tests. Also compute an **independent reference** for the same inputs ([`BACKPORT.md`](BACKPORT.md) §3). Where upstream misses it by more than its documented accuracy, handle the input as a possible defect under that section instead of freezing it as correct.
 4. **Lock the numerical _contract_** (`docs/dsp/APPROACH.md` §5):
    - **Regime A:** Exact fixed-point (`ℤ` / Q-format, `0` LSB drift).
    - **Regime B:** Bit-exact IEEE-754 (`0 ULP`), explicitly scoped to builds **without FP contraction** (`-ffp-contract=off`), while auditing contracted ARM64 behavior separately.
    - **Regime C:** Algebraic equivalence over `ℤ`/`ℚ` + `IsFinite`/`NotNan` + explicit error/stability bound (`≤ ε`).
-5. **Measure the _shipped_ baseline** on pinned CPU-0 across every relevant backend (e.g., both internal and LAPACK/SIMD-dispatched builds) at the real call shape.
+5. **Measure the _shipped_ baseline** on pinned CPU-0 across every relevant backend (e.g., both internal and LAPACK/SIMD-dispatched builds) at the real call shape, default configuration first.
 
-**Done when:** `rattle_opt/TARGET_SHEET.md` and `rattle_opt/FLOW_LEDGER.md` are on disk, upstream rules and real backends are recorded, oracle fixtures/digests are frozen, and shipped baseline timings are measured.
+**Done when:** `rattle_opt/TARGET_SHEET.md` and `rattle_opt/FLOW_LEDGER.md` are on disk, upstream rules, real backends, configuration options and overlapping PRs are recorded, oracle fixtures/digests are frozen, and shipped baseline timings are measured.
 
 ### 2. Portable Rattle proofs & direct native-language FFI (`stage: rattle-base`)
 
@@ -93,23 +96,29 @@ Track all decisions, target-sheet gates, golden digests, proved crate verdicts, 
 
 Read [`BACKPORT.md`](BACKPORT.md) and [`TARGET_SHEET.md`](TARGET_SHEET.md):
 
-1. **Triage optimizations** into Bucket A (portable to the library's native language) vs Bucket B (Rattle-only).
-2. **Implement the native-language backport** cleanly and idiomatically in the library's own source files (C, C++, Rust, etc.) — zero Rattle headers, zero Bazel files, matching the project's style and coding standards. Keep upstream patches on a clean topic branch off upstream's integration branch (separate from `rattle-opt`).
-3. **Run the full multi-target verification matrix from `TARGET_SHEET.md`:**
+1. **Land correctness fixes first.** For each defect found so far, get the regression test _red_ on unmodified upstream, then commit the fix on its own branch ([`BACKPORT.md`](BACKPORT.md) §3).
+2. **Triage optimizations** into Bucket A (portable to the library's native language) vs Bucket B (Rattle-only).
+3. **Implement the native-language backport** cleanly and idiomatically in the library's own source files (C, C++, Rust, etc.) — zero Rattle headers, zero Bazel files, matching the project's style and coding standards. Keep upstream patches on a clean topic branch off upstream's integration branch (separate from `rattle-opt`). Give every constant a derivation and every LUT a generator script.
+4. **Run the planted-bug check on the native tests:** corrupt each correction, guard, branch and constant in the patch, see the library's own suite go _red_, and restore it.
+5. **Run the full multi-target verification matrix from `TARGET_SHEET.md`:**
    - **Direct FFI parity:** native backport vs `lib<slug>_rattle.so` (`base` and `opt`) at `-ffp-contract=off` (`0 ULP` under Regime B).
-   - **Pinned CPU-0 multi-arm benchmark:** unmodified upstream (`shipped`) vs native backport vs `rattle-base` FFI vs `rattle-opt` FFI vs alternate backends (e.g. LAPACK/OpenBLAS/Accelerate).
+   - **Two references:** compare every output with the previous implementation (compatibility) and the independent reference (accuracy), and list the worst individual differences.
+   - **Pinned CPU-0 multi-arm benchmark:** unmodified upstream (`shipped`) vs native backport vs `rattle-base` FFI vs `rattle-opt` FFI vs alternate backends (e.g. LAPACK/OpenBLAS/Accelerate). Cover the configuration and input matrix, default first.
+   - **Complete cost:** linked code size, runtime helpers and maintenance on every target the change reaches.
    - **All upstream build backends & test suites:** run full unit/regression tests on **every** enabled backend (e.g. both `-DMRTK_USE_LAPACK=ON` and `-DMRTK_USE_LAPACK=OFF`), compiler warning gates, ASan/UBSan, and formatters (`clang-format`, `cargo fmt`, etc.).
    - **Stack frame budget audit:** run `gcc -O3 -fstack-usage` diff vs baseline across every touched file; resolve any over-budget frames before proceeding.
    - **Emulated cross-architecture checks:** for C/C++ libraries targeting ARM or WASM, compile with `zig cc -target aarch64-linux-musl -O3` (both **default FP contraction** and **`-ffp-contract=off`**) and compare baseline vs backport under `qemu-aarch64-static`; compile-check `zig cc -target wasm32-wasi` when WASM is a target.
+   - **Embedded ABIs:** when the library supports a 16-bit `int` or MCU target, run its tests on that ABI per [`TARGET_SHEET.md`](TARGET_SHEET.md) §5.
    - **Linked real hardware verification (T3 Connect):** call `t3_environment_links`; if a Mac (Apple Silicon / Apple Clang / Accelerate) or ARM board (Raspberry Pi) is reachable and the target sheet includes ARM/macOS, delegate a clean verification & real-hardware benchmark run via `delegate_task` (`target.environmentId` + `target.projectId`) per [`TARGET_SHEET.md`](TARGET_SHEET.md) §4.
 
-**Done when:** every backend's test suite, sanitizer/warning/formatter gate, stack-frame audit, cross-arch parity check, linked hardware check (if reachable), and multi-arm benchmark passes and is recorded in `rattle_opt/FLOW_LEDGER.md`.
+**Done when:** every backend's test suite, sanitizer/warning/formatter gate, stack-frame audit, cross-arch and target-ABI check, linked hardware check (if reachable), and multi-arm benchmark passes in every configuration, every fix has a recorded _red_ run, every planted bug was caught, no cell of the benchmark matrix regressed without a recorded decision, and all of it is in `rattle_opt/FLOW_LEDGER.md`.
 
 ### 5. Reproducible check script & handoff
 
 1. Put all local gates into one executable script (`rattle_opt/scripts/check.sh` or `check_pilot.sh`) and run it end-to-end (`exit 0`).
-2. Clean build/temp artifacts, shut down Bazel if needed, and verify clean `git status` on both `rattle-opt` and any clean PR topic branch (confirming zero `rattle_opt/` files exist on the topic branch).
-3. Present a concise report citing only measured numbers from `rattle_opt/FLOW_LEDGER.md`: proved Rattle crates & trust tier, direct FFI parity & multi-arm benchmark table (headline speedup vs shipped, scoped to backend/compiler/CPU), cross-target/emulation/hardware results, stack-frame audit summary, and links to `TARGET_SHEET.md`, `FLOW_LEDGER.md`, and `check.sh`.
+2. If more than one branch or PR of ours is open, validate the complete series against current upstream ([`BACKPORT.md`](BACKPORT.md) §5).
+3. Clean build/temp artifacts, shut down Bazel if needed, and verify clean `git status` on both `rattle-opt` and any clean PR topic branch (confirming zero `rattle_opt/` files exist on the topic branch).
+4. Present a concise report citing only measured numbers from `rattle_opt/FLOW_LEDGER.md`: proved Rattle crates & trust tier, direct FFI parity & multi-arm benchmark table (headline speedup vs shipped, scoped to backend/compiler/CPU), cross-target/emulation/hardware results (each marked run, compiled only or not tested), configurations covered, complete cost, accuracy and compatibility results, and links to `TARGET_SHEET.md`, `FLOW_LEDGER.md`, and `check.sh`.
 
 ### 6. Offer upstream (only when the user asks)
 

@@ -25,17 +25,19 @@ Read `CONTRIBUTING`, the templates in `.github/`, the README's contribution sect
 
 - the effective license (repo root and touched files) and whether `rattle-opt` must stay private
 - the AI policy, quoted
-- whether an issue or a go-ahead comes first
+- whether the project's own rules ask for an issue or go-ahead first
 - the base branch and the template
 - the tests, changelog entries or hardware results required
+- open and recently merged PRs that touch the same files, and how this one fits with them
 
 Then choose what may be sent:
 
 - **The project declines AI-written work, or we cannot meet a rule** (a flight log, a Cortex-M measurement): send nothing and tell the user.
-- **Bug fix:** send it alone and before any speedup, with a reproducer and a regression test. Wait for the answer before offering more.
-- **Speedup:** open a short issue first with the workload, the gain over the shipped code, the machine, and the cost in size and readability. Write the PR after a maintainer says yes. Send one topic per PR, and take a no as final.
+- **Post the PR directly where the user says.** Do **not** open an issue/ticket to the authors first unless the user asks for one. If the project's own rules explicitly require an issue or go-ahead first, flag that to the user before posting and let them decide whether to open an issue or post the PR where they asked.
+- **Bug fix:** keep it in its own PR separate from any speedup, with a reproducer and a regression test that you saw fail on unmodified upstream.
+- **Speedup:** send one topic per PR, and take a no as final.
 
-**Done when** all five items are in the ledger and this PR is allowed under them.
+**Done when** all six items are in the ledger and this PR is allowed under them (or the user has explicitly decided how to handle an issue-first rule).
 
 ## 2. Write the body
 
@@ -47,7 +49,7 @@ Lead with what the user of the software gets. Fill in the project's template if 
 <One or two sentences: who is affected, what gets better for them, and the measured result on a named workload.>
 
 ## What users get
-<Before and after for real workloads, against the code as shipped. Name the backend, compiler, flags and CPU. Then say who sees no change, and any cost.>
+<Before and after for real workloads, against the code as shipped. Name the backend, compiler, flags and CPU. Give the default configuration first, then any option or input pattern where the result differs, including losses. Then say who sees no change, and the cost in linked code size, stack, runtime helpers and added code.>
 
 ## What changed
 <By file. Name the callers that reach this code. If only tests call it, say so.>
@@ -55,7 +57,7 @@ Lead with what the user of the software gets. Fill in the project's template if 
 ## Testing
 > **Parity scope:** "bit-exact", "0 ULP", "0 LSB" and similar wording here means our tests found no differences on <machines>, with the compilers and flags we used. We have not tested other architectures.
 
-<Suites, sanitizers, parity checks and the commands to rerun them.>
+<Suites, sanitizers, parity checks and the commands to rerun them. List the configurations covered, and mark each target as run, compiled only or not tested. For a fix, show the test failing without it. If any output changed, say how many, by how much, and whether each moved closer to the independent reference.>
 
 ## Proof
 > **Proof scope:** the proofs cover our separate Rattle kernels, not this patch.
@@ -104,6 +106,7 @@ Read the whole diff as the maintainer would:
 - Nothing leaked from `rattle-opt`: no `rattle_opt/`, `.rt`, Bazel files, ledgers or local paths. Rattle source PRs keep their `.rt` files and must pass the provenance check in [rattlecage-copyleft](../rattlecage-copyleft/SKILL.md) (zero copyleft code, constants, or comments in MIT `proofs/dsp_core/`).
 - The style matches the surrounding code, and the project's formatter reports no changes.
 - The project's tests pass on this exact head commit.
+- With other PRs of ours open on the same project, the complete series passes on current upstream ([`BACKPORT.md`](../rattlecage/BACKPORT.md) §5).
 
 Fix problems on the topic branch and read the diff again.
 
@@ -111,9 +114,9 @@ Fix problems on the topic branch and read the diff again.
 
 ## 5. Get approval, then send
 
-Show the user the fork PR link, the final title and body, the target repo and base, and anything you could not check. **Send only after an explicit yes for this PR.** A request to prepare a PR covers staging and stops here.
+Show the user the fork PR link, the final title and body, the target repo and base, any project rule asking for an issue first, and anything you could not check. **Send only after an explicit yes for this PR.** A request to prepare a PR covers staging and stops here.
 
-After the yes, confirm that the head and base have not moved since staging. Restore the references from backticks, then open the real one with `gh pr create --repo <upstream> --base <base> --head <us>:<topic>`. Check that its diff matches the staged diff, close the fork PR, and add the new PR to `docs/announcement/UPSTREAM.md` in the rattlecage checkout.
+After the yes, confirm that the head and base have not moved since staging. If the base moved, rebase, rerun the checks, and ask again with what changed. Restore the references from backticks, then open the PR where the user directed with `gh pr create --repo <target> --base <base> --head <us>:<topic>`. Check that its diff matches the staged diff, close the fork PR (unless the fork was the target), and add upstream PRs to `docs/announcement/UPSTREAM.md` in the rattlecage checkout.
 
 **Done when** the user has the real PR link and its diff matches the staged one.
 

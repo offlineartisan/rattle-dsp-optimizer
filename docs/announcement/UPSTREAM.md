@@ -38,6 +38,16 @@ This page tracks bug fixes and optimization patches we sent to open-source DSP r
 - **[hooman650/Pan-Tompkins-FixedPoint#2](https://github.com/hooman650/Pan-Tompkins-FixedPoint/pull/2)**: Fix heart-rate divide-by-zero above 60 bpm, `PeakDtcI` prototype mismatch, and signed left-shift UB. **Status:** Open.
 - **[brainflow-dev/brainflow#926](https://github.com/brainflow-dev/brainflow/pull/926)**: Resync rolling-mean Kahan sum on period boundaries to remove permanent silence residual. **Status:** Open.
 - **[bemoody/wfdb#43](https://github.com/bemoody/wfdb/pull/43)**: Apply the `-dt2` group-delay shift in the final flush loop of `gqrs`. **Status:** Open.
+- **[bemoody/wfdb#44](https://github.com/bemoody/wfdb/pull/44)**: Keep fractions in `fir` until the whole sum is computed, then round once. **Status:** Open (sent 2026-12-23).
+- **[bemoody/wfdb#45](https://github.com/bemoody/wfdb/pull/45)**: Stop `mfilt` writing one sample more than its input has. **Status:** Open (sent 2026-12-23).
+- **[obspy/obspy#3857](https://github.com/obspy/obspy/pull/3857)**: Apply the `window` argument in `lanczos_interpolation()`. **Status:** Open (sent 2026-12-23).
+- **[obspy/obspy#3858](https://github.com/obspy/obspy/pull/3858)**: Set the first output sample in `recstalta()`, which could be uninitialized memory. **Status:** Open (sent 2026-12-23).
+- **[sebcrozet/cordic#9](https://github.com/sebcrozet/cordic/pull/9)**: Fix `asin` and `acos` shift overflow on types with many fraction bits. **Status:** Open (sent 2026-12-23).
+- **[sebcrozet/cordic#10](https://github.com/sebcrozet/cordic/pull/10)**: Fix `sqrt` hanging on large and negative numbers. **Status:** Open (sent 2026-12-23).
+- **[sebcrozet/cordic#11](https://github.com/sebcrozet/cordic/pull/11)**: Fix overflow in `atan` and `atan2`. **Status:** Open (sent 2026-12-23).
+- **[tpt-solutions/tpt-biosig#1](https://github.com/tpt-solutions/tpt-biosig/pull/1)**: Keep detecting beats when the `u32` sample counter wraps. **Status:** Open (sent 2026-12-23).
+- **[tpt-solutions/tpt-biosig#2](https://github.com/tpt-solutions/tpt-biosig/pull/2)**: Rebuild running sums once per window, so ECG detection recovers after a large artifact. **Status:** Open (sent 2026-12-23).
+- **[tpt-solutions/tpt-biosig#3](https://github.com/tpt-solutions/tpt-biosig/pull/3)**: Keep SpO2 accurate on raw ADC counts. **Status:** Open (sent 2026-12-23).
 - **[neurabytelabs/silent-ear#5](https://github.com/neurabytelabs/silent-ear/pull/5)**: Honor `DetectorConfig::fatal_limit` and prevent RMS overflow in `FileDataSource`. **Status:** Open.
 - **[abdulrahman-1212/Radar-Signal-Processing-Toolkit#2](https://github.com/abdulrahman-1212/Radar-Signal-Processing-Toolkit/pull/2)**: Align `SignalProcessor::fft` sign convention and inverse `1/n` scaling with `fft_radix2`. **Status:** Open.
 - **[mborgerding/kissfft#156](https://github.com/mborgerding/kissfft/pull/156)**: Scope CMake compile options privately to the `kissfft` target and add a `KISSFFT_FAST_MATH` option. **Status:** Open.

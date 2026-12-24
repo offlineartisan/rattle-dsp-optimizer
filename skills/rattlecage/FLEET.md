@@ -101,7 +101,7 @@ When `jev_proof_match.py match` returns a non-`none` `dsp_core` entry and the us
 | Writing AnTT `specs/`, `Invariants.antt`, `proofs/`, induction lemmas, `fl_stays` / Jury / Lyapunov bounds | **Neon Implementer** | Proof synthesis requires high reasoning depth |
 | Designing blocking, SoA layouts, Lookahead-K rewrites, `core::simd`, verified AVX-512 `asm fn` | **Neon Implementer** | Algebraic equivalence and register allocation under proof |
 | Backport triage & writing clean idiomatic C / C++ / Rust backports | **Neon Implementer** | Must match upstream style, API contracts, and numerical scope |
-| Reviewing child proofs, planted-bug rejection, cross-lane integration | **Neon Coordinator** | Catches weak contracts, hidden axioms, and FFI regressions |
+| Reviewing child proofs, planted-bug rejection (Rattle and native tests), cross-lane integration, complete-series check | **Neon Coordinator** | Catches weak contracts, hidden axioms, and FFI regressions |
 | Writing C ABI headers (`<slug>_rattle.h`), Bazel boilerplate, FFI parity drivers, `check.sh` runners | **Helium Helper** | Mechanically verified by compiler, Bazel, and exit codes |
 | Running pinned benchmarks, `objdump -d`, `gcc -fstack-usage`, `zig cc` + `qemu-aarch64-static`, `clang-format`, ASan/UBSan | **Helium Helper** | Objective command-driven audits |
 | Running remote Mac / Raspberry Pi verification & hardware benchmarks via T3 Connect | **Helium Helper** | Bounded remote test/bench script with exact output reporting |
@@ -113,11 +113,11 @@ Every `delegate_task` child starts with zero parent history. Include all seven f
 
 1. **Objective & stage:** exact kernel/module/task and stage name (`rattle-base`, `rattle-opt`, `backport`, `hw-verify`, or `gedk`).
 2. **File ownership:** exact paths the worker may create or edit (strictly _disjoint_ from siblings; for remote hardware checks, restrict to `/tmp/<slug>-hw-check`).
-3. **Locked _contract_ & _oracle_:** numerical regime (A/B/C), FP-contraction scope, golden fixture paths, and exact tolerance.
+3. **Locked _contract_ & _oracle_:** numerical regime (A/B/C), FP-contraction scope, golden fixture paths, independent reference, configurations to cover (default first), and exact tolerance.
 4. **Canonical docs to read:** exact repo paths (`skills/rattle/SKILL.md`, `skills/antt/SKILL.md`, `TARGET_SHEET.md`, `FFI.md`, exemplar crate).
 5. **Build & verification commands:** exact Bazel / CMake / Cargo / parity / stack-audit / benchmark commands that must exit `0`.
 6. **Hard invariants:** 0 axioms, `proved = True` on core crates, zero unintended edits outside owned files, never push to `main`, and (for copyleft repos) the effective license and `rattlecage-copyleft` rules (zero edits to `$RATTLE_DSP`, matching SPDX headers in `rattle_opt/`).
-7. **Return format:** concise structured summary with modified paths, exact commands and exit codes, hardware/compiler metadata, measured numbers with units, and any open goals or blockers.
+7. **Return format:** concise structured summary with modified paths, exact commands and exit codes, hardware/compiler metadata, measured numbers with units, saved _red_ output for each regression test and planted bug, and any open goals or blockers.
 
 ## Integration & worktree hygiene
 

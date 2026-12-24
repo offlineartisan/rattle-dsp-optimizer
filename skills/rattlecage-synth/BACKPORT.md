@@ -51,6 +51,10 @@ Run all four configurations in **one benchmark invocation** on the same pinned C
 | `gedk-rattle-opt` | GEDK + `--features rattle` with all kept proved `opt_*` Rattle kernels (`<SLUG>_RATTLE=opt`) |
 | `gedk-rust-backport` | Step 5 default pure-Rust GEDK build (zero Rattle dependency) with all Bucket A optimizations backported |
 
+### Evidence rules
+
+[`../rattlecage/BACKPORT.md`](../rattlecage/BACKPORT.md) §2.7 (constants and LUTs), §3 (_red_ tests, planted bugs, two references) and §4 (configurations, inputs, complete cost) apply to ports as written. For an original synth, apply them with the frozen first engine as the previous implementation.
+
 ### Required verification before timing
 
 1. Run the deterministic _parity_ harness on the three GEDK builds against the frozen _oracle_:
