@@ -1,0 +1,5 @@
+interface:
+  display_name: "rattlecage bounties"
+  short_description: "Scout bug-bounty boards for code a Rattle contract can check"
+policy:
+  allow_implicit_invocation: true

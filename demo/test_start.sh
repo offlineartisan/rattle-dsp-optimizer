@@ -12,7 +12,7 @@ for tool in bash ln mkdir readlink rm uname; do
 done
 cd "$HOME"
 skills=$HOME/.agents/skills
-names=(rattlecage-scout rattlecage rattlecage-synth rattlecage-pr rattlecage-copyleft)
+names=(rattlecage-scout rattlecage rattlecage-synth rattlecage-pr rattlecage-copyleft rattlecage-bounties)
 start() { PATH="$tmp/bin" "$root/start" "$@"; }
 fail() { printf 'FAIL  %s\n' "$*" >&2; exit 1; }
 reject() {

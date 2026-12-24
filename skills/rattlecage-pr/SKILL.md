@@ -9,6 +9,8 @@ Every rattlecage PR is **staged**: opened on our own fork first, read there as a
 
 In December 2026 we sent 84 issues and PRs to 44 projects at once, mostly before reading their rules and with no AI disclosure. Several were closed for that, and maintainers disproved two bit-exact claims. The steps below exist to prevent a repeat.
 
+If the defect came from a bug-bounty engagement, stop here and follow [rattlecage-bounties](../rattlecage-bounties/SKILL.md). Staging it on a public fork would disclose it.
+
 ## Which PR is this?
 
 | Kind | Example | Who the benefit is for | What the proof covers |

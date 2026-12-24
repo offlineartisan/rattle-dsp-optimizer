@@ -22,6 +22,7 @@ Optional but recommended [Jev scoring](docs/dsp/JEV_PROOF_MATCH.md)
 | “Put this repo in a rattlecage and speed up the resampler.” | [`rattlecage`](skills/rattlecage/SKILL.md) | Prove an optimized kernel with [Rattle](#building-the-toolchain) and test a patch in the library’s own language in a direct fork. |
 | “Create a rattlecage synth with a warm bass and a filter sweep.” | [`rattlecage-synth`](skills/rattlecage-synth/SKILL.md) | Build a playable instrument or port DSP to pure Rust with [GEDK](https://github.com/offlineartisan/gedk). |
 | “Open a rattlecage PR for this fix.” | [`rattlecage-pr`](skills/rattlecage-pr/SKILL.md) | Draft a PR that leads with the user benefit, discloses AI use and proof scope, and review it on your fork before it goes upstream. |
+| “Use rattlecage to scout bounties.” | [`rattlecage-bounties`](skills/rattlecage-bounties/SKILL.md) | Shortlist bug-bounty engagements with native code in scope, check their rules, and keep every finding private until its owner agrees to publish. |
 | *(Triggered automatically on copyleft repos)* | [`rattlecage-copyleft`](skills/rattlecage-copyleft/SKILL.md) | Enforce MIT vs GPL/LGPL/AGPL/MPL boundaries when scouting, proving, porting, or contributing proofs. |
 
 For a first look, try the scout in a local checkout. It needs no compiler. Profile the suggested loop before optimizing it. If your agent requires explicit invocation, select the skill by its name in the table.
@@ -34,7 +35,7 @@ For a first look, try the scout in a local checkout. It needs no compiler. Profi
 - **Conflict** means an entry already occupies a skill name. Check where it points before moving it or use another skills directory. An equivalent link already reaches the right skill.
 - **No symlink support** or **skill missing in the agent**? Give the agent the absolute path to [the scout instructions](skills/rattlecage-scout/SKILL.md) and ask it to follow local mode. For an installed skill, check the configured directory and restart the agent.
 - **Updating** the checkout with `git pull --ff-only` also updates the linked skills. After upgrading from the old skill names, run `./start install` again and start a fresh session. The installer retires old direct links to this checkout only after the new links are ready.
-- **Removing** with `./start uninstall` unlinks direct symlinks to these five skill directories in this checkout. It keeps indirect links, other checkouts and project files. Run it before moving the checkout.
+- **Removing** with `./start uninstall` unlinks direct symlinks to these six skill directories in this checkout. It keeps indirect links, other checkouts and project files. Run it before moving the checkout.
 
 </details>
 
