@@ -54,7 +54,9 @@ For a first look, try the scout in a local checkout. It needs no compiler. Profi
 
 ## some stuff it did
 
-Each result links to a public pull request with its measurements and tests. Formal Rattle proofs cover our separate x86-64 Linux kernels only — never the C, C++, or Rust patches sent upstream. All timestamps below are UTC.
+As of **December 25, 2026**, six projects have merged **eight of our pull requests**. Three other projects picked up ideas or fixes in their own code. TomoPy also reproduced a speedup on real beamline data while its PR was still open.
+
+The formal Rattle proofs cover our separate x86-64 Linux kernels only. The upstream C, C++ and Rust patches rely on tests and measurements. All times below are UTC.
 
 | Pull request | Status & turnaround | Headline result |
 |---|---|---|
@@ -62,8 +64,14 @@ Each result links to a public pull request with its measurements and tests. Form
 | [MRTKLIB #817](https://github.com/h-shiono/MRTKLIB/pull/817) | Merged (`84c9c67a`) · **17h 10m** | **1.75×–4.5×** faster `mrtk post` on Apple M6 with the internal matrix backend (Accelerate unchanged) |
 | [wavelib #42](https://github.com/rafat/wavelib/pull/42) | Merged (`47adc9d8`) · **18h 13m** | **2.10×–11.95×** faster direct-mode 1D/2D wavelets on Ryzen 9 7900X3D (`0 ULP` on tested setup; FFT mode unchanged) |
 | [wavelib #43](https://github.com/rafat/wavelib/pull/43) | Merged (`3d66137c`) · **20h 58m** | Restores MSVC, C++, and C89 builds after `#42` via `WAVELIB_RESTRICT` with identical `gcc -O3` codegen |
+| [dmt #37](https://github.com/pravirkr/dmt/pull/37) | Merged (`46e00009`) · **44h 21m** | The maintainer measured **1.7×–1.8×** faster single-threaded 8-bit DDMT on an EPYC 9654 with identical output |
+| [pcodec #441](https://github.com/pcodec/pcodec/pull/441) | Merged (`cdedb176`) · **73h 03m** | Order-6 Conv1 decompression ran **1.83×–1.84×** faster on 65k floats and integers, and short final batches no longer panic |
+| [soxr #11](https://github.com/dofuuz/soxr/pull/11) | Merged (`054f908f`) · **21h 51m** | An invalid resampling ratio now returns an error instead of crashing `src_process()` |
+| [soxr #13](https://github.com/dofuuz/soxr/pull/13) | Merged (`a1dba287`) · **22h 00m** | Each variable-rate resampler uses its own gain, so opening a second stream with a different sample format preserves its volume |
+| [uf-ahrs #64](https://github.com/jettify/uf-ahrs/pull/64) | Maintainer port merged (from [#63](https://github.com/jettify/uf-ahrs/pull/63#issuecomment-7967445918)) | A Mahony IMU update dropped from **1,265 to 933 cycles** on the maintainer’s microcontroller |
 | [rubato #156](https://github.com/HEnquist/rubato/pull/156) | Maintainer PR open (from [#155](https://github.com/HEnquist/rubato/pull/155)) | Maintainer adopted fused-sinc design: **-34% to -55%** stereo chunk time on AVX/SSE/NEON |
 | [qdft #13](https://github.com/jurihock/qdft/pull/13) | Fixed directly by maintainer ([`6e53f31`](https://github.com/jurihock/qdft/commit/6e53f31bccd996c477fca53fcee3874914f8acea)) | Replaced non-portable `std::acos<double>(-1)` with `std::numbers::pi` |
+| [TomoPy #678](https://github.com/tomopy/tomopy/pull/678) | Open · [maintainer benchmarks](https://github.com/tomopy/tomopy/pull/678#issuecomment-7994792045) | Filtered back projection on a real 2976 × 2976 scan fell from **146.65 s to 53.03 s** on a Xeon 6326 |
 
 ### 1. `cycfi/q` — [PR #110](https://github.com/cycfi/q/pull/110) (C++20 bug fix)
 
@@ -98,10 +106,28 @@ Each result links to a public pull request with its measurements and tests. Form
   - **System packages ([NixOS/nixpkgs #606076](https://github.com/NixOS/nixpkgs/pull/606076), [freebsd/freebsd-ports #710](https://github.com/freebsd/freebsd-ports/pull/710), open):** Package bumps bring **2.49×–5.13×** (`x86_64-linux` Nix `stdenv`), **3.20×–7.39×** (`x86_64` Release), and **3.91×–17.78×** (Apple M4 ARM64 Clang 17, `0 ULP`) direct-mode speedups to downstream software linking `libwavelib.so` with zero ABI change.
   - **Windows / C++ / C89 consumers (`#43`):** Keeps default MSVC (`/TC`, e.g., `vcpkg`), C++ vendoring projects (such as BrainFlow), and C89 toolchains building cleanly while retaining compiler no-alias hints (`__restrict` / `__restrict__`).
 
-### Maintainer-adopted work (our PR closed, not merged)
+### 4. `pravirkr/dmt` — [PR #37](https://github.com/pravirkr/dmt/pull/37)
 
+The radio astronomy search now keeps 8-bit samples in byte-sized windows for direct dedispersion. [The maintainer tested the final patch](https://github.com/pravirkr/dmt/pull/37#issuecomment-8005042410) against `main` on an AMD EPYC 9654. At 64, 512 and 4,096 channels, the speedups were **1.7×, 1.8× and 1.8×** with one thread and **1.25×, 1.4× and 1.3×** with eight. The output matched in every case. We dropped the [separate FDMT changes](https://github.com/pravirkr/dmt/pull/39) after testing showed no consistent gain on large searches.
+
+### 5. `pcodec/pcodec` — [PR #441](https://github.com/pcodec/pcodec/pull/441)
+
+The Rust decoder now reuses the input buffer for order-6 Conv1. We kept other orders on the generic path to limit code size. On a Ryzen 9 7900X3D with Rust 1.100.1, decompressing 65k values at level 8 took **195.8 µs** for `i32` (down from 360.9 µs) and **198.4 µs** for `f32` (down from 362.9 µs). The compressed bytes and decoded values matched across 27 test cases and 20 benchmark streams. The patch also fixes a panic when the last batch has fewer values than the predictor order.
+
+### 6. `dofuuz/soxr` — [PR #11](https://github.com/dofuuz/soxr/pull/11) and [PR #13](https://github.com/dofuuz/soxr/pull/13)
+
+- **Error handling.** `soxr_set_error()` discarded the first error. After the one-line fix, passing a ratio of `-1.0` to `src_process()` returns `SRC_ERR_BAD_SRC_RATIO`.
+- **Stream volume.** The first variable-rate resampler baked its gain into filter tables shared across the process. Opening a float stream first could make a half-scale 16-bit sine wave peak at `18576.77` instead of `0.5`. Each instance now applies its own gain, and unity-gain streams skip that step.
+
+### Work maintainers picked up
+
+- **`jettify/uf-ahrs`** — The maintainer [ported parts of #63](https://github.com/jettify/uf-ahrs/pull/63#issuecomment-7967445918) and merged [#64](https://github.com/jettify/uf-ahrs/pull/64). On their microcontroller, a Mahony IMU update took 933 cycles instead of 1,265. Madgwick went from 1,587 to 1,294 cycles and VQF from 4,531 to 3,709.
 - **`HEnquist/rubato` ([PR #156](https://github.com/HEnquist/rubato/pull/156), open; replaces [#155](https://github.com/HEnquist/rubato/pull/155)):** `#155` opened `2026-12-22 00:50 UTC` → maintainer opened `#156` at `10:19 UTC` (+9h 29m) adopting the fused-sinc approach in smaller primitives (`blended_dot_2ch`, `dot_products_1ch`, `make_combined_sinc`) and closed `#155` at `10:20 UTC`. Maintainer-measured chunk time at 256 taps: **-34% to -49%** stereo AVX / **-37% to -46%** SSE (Core Ultra 7 356H) and **-40% to -55%** stereo NEON (Snapdragon X Elite), cutting CPU load for Rust audio apps and resamplers using `rubato`.
 - **`jurihock/qdft` ([PR #13](https://github.com/jurihock/qdft/pull/13) → [`6e53f31`](https://github.com/jurihock/qdft/commit/6e53f31bccd996c477fca53fcee3874914f8acea)):** `#13` opened `2026-12-21 22:04 UTC` → maintainer fixed non-portable `std::acos<double>(-1)` directly with `std::numbers::pi` at `2026-12-22 09:59 UTC` (+11h 55m) and closed `#13` at `10:02 UTC`, unblocking C++20 builds on strict standard libraries.
+
+### Independent testing — [TomoPy #678](https://github.com/tomopy/tomopy/pull/678) (open)
+
+The first benchmark loaded the same shared library for both runs. After we spotted the problem, the maintainer added a check for which binary Python loaded and [reran the comparison](https://github.com/tomopy/tomopy/pull/678#issuecomment-7994792045). On a 2976 × 2976 APS 2-BM scan with one core, filtered back projection ran **2.77× faster** on a Linux Xeon 6326 and **2.89× faster** on an Apple M2 Pro. Two iterations of algebraic reconstruction fell from **360.06 s to 129.57 s** on the Xeon. The Linux results matched exactly with GCC and `-ffp-contract=off`. Apple Clang 21’s default fused operations produced small rounding differences on the scan.
 
 ## some rough edges
 need a plan for evaluating proofs for reuse from contributors
