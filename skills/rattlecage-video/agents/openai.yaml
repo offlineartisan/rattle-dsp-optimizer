@@ -1,0 +1,5 @@
+interface:
+  display_name: "rattlecage video"
+  short_description: "Make a narrated film about rattlecage work"
+policy:
+  allow_implicit_invocation: false
