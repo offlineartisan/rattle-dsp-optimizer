@@ -1,0 +1,302 @@
+-- Exact 0-axiom R2C FFT theorems:
+--   1. Hermitian R2C Unpack/Pack Involution over ℚ (for any unit twiddle wr^2 + wi^2 = 1)
+--   2. Hermitian R2C Unpack Parseval Energy Conservation over ℚ
+--   3. DC/Nyquist Unpack/Pack Involution & Parseval
+--   4. Bit-Reversal Involution & Injectivity for arbitrary width w : ℕ
+--   5. Cooley-Tukey Stage Butterfly Index Disjointness & Bounds
+
+from Prim.Native.Nat use bit_or, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.dsp_core.specs.Complex use magsq_q
+from Rattle.dsp_core.specs.R2cFft use
+    bf_hi, bf_lo, bitrev, q_half, r2c_dc_q, r2c_nyq_q, r2c_pack_zk_im_q, r2c_pack_zk_re_q,
+    r2c_pack_zmk_im_q, r2c_pack_zmk_re_q, r2c_unpack_xk_im_q, r2c_unpack_xk_re_q,
+    r2c_unpack_xmk_im_q, r2c_unpack_xmk_re_q
+from RattleFloats.Solve.Rat use alike, atom, follows, lin, multiple, ring, ◌&◌
+from native.Bits use
+    bit_or-add-bit_and, bit_or-mul-two-pow, bit_or-zero, bit_or_assoc, eq_of_test_bit-eq, test_bit,
+    test_bit-bit_or, test_bit-div-two, test_bit-mod-two, test_bit-mul-two-pow,
+    test_bit_of_lt-two-pow, two-pow-pos, zero-bit_or, zero-test_bit
+from native.Bool use eqb, leb, leb-eq-false_iff, leb-eq-true_iff, ltb, ltb-eq-false_iff, ltb-eq-true_iff
+from native.Nat use mul-le-mul_right
+from reals.Rational.Rat use nat, ℚ, 𝟙, ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌
+from reals.Rational.RatLaws use //-mul, nat-add
+from std.Bool use Bool, false, true, ◌&&◌, ◌||◌
+from std.Logic use ◌≢◌
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+-- Concrete fact: (1 + 1) * (1 // 2) = 1.
+pub two_mul_q_half : (𝟙 +ℚ 𝟙) *ℚ q_half ≡ 𝟙
+two_mul_q_half =
+    let h1 : q_half *ℚ nat 2 ≡ 𝟙 = //-mul 1 2 omega in
+    let h2 : nat 2 ≡ 𝟙 +ℚ 𝟙 = nat-add 1 1 in
+    lin (h1 & h2) (reify atom) unfold follows in tt
+
+-- ============================================================================
+-- 1. R2C Unpack/Pack Involution over ℚ (unit twiddle: wr^2 + wi^2 = 1)
+-- ============================================================================
+
+pub r2c_unpack_pack_zk_re_q : (half zr zi cr ci wr wi : ℚ)
+    → (𝟙 +ℚ 𝟙) *ℚ half ≡ 𝟙
+    → wr *ℚ wr +ℚ wi *ℚ wi ≡ 𝟙
+    → r2c_pack_zk_re_q half
+        (r2c_unpack_xk_re_q half zr zi cr ci wr wi)
+        (r2c_unpack_xk_im_q half zr zi cr ci wr wi)
+        (r2c_unpack_xmk_re_q half zr zi cr ci wr wi)
+        (r2c_unpack_xmk_im_q half zr zi cr ci wr wi)
+        wr wi
+      ≡ zr
+r2c_unpack_pack_zk_re_q half zr zi cr ci wr wi hhalf hunit =
+    let h2 = multiple half hhalf in
+    let h3 = multiple (half *ℚ half) hunit in
+    let h4 = multiple (half *ℚ half *ℚ zr) hunit in
+    let h5 = multiple (half *ℚ half *ℚ cr) hunit in
+    let h6 = multiple (half *ℚ half *ℚ zi) hunit in
+    let h7 = multiple (half *ℚ half *ℚ ci) hunit in
+    let h8 = multiple (half *ℚ zr) hhalf in
+    let h9 = multiple (half *ℚ cr) hhalf in
+    let h10 = multiple zr hhalf in
+    lin (hhalf & hunit & h2 & h3 & h4 & h5 & h6 & h7 & h8 & h9 & h10) (reify atom) unfold follows in tt
+
+pub r2c_unpack_pack_zk_im_q : (half zr zi cr ci wr wi : ℚ)
+    → (𝟙 +ℚ 𝟙) *ℚ half ≡ 𝟙
+    → wr *ℚ wr +ℚ wi *ℚ wi ≡ 𝟙
+    → r2c_pack_zk_im_q half
+        (r2c_unpack_xk_re_q half zr zi cr ci wr wi)
+        (r2c_unpack_xk_im_q half zr zi cr ci wr wi)
+        (r2c_unpack_xmk_re_q half zr zi cr ci wr wi)
+        (r2c_unpack_xmk_im_q half zr zi cr ci wr wi)
+        wr wi
+      ≡ zi
+r2c_unpack_pack_zk_im_q half zr zi cr ci wr wi hhalf hunit =
+    let h2 = multiple half hhalf in
+    let h4 = multiple (half *ℚ half *ℚ zr) hunit in
+    let h5 = multiple (half *ℚ half *ℚ cr) hunit in
+    let h6 = multiple (half *ℚ half *ℚ zi) hunit in
+    let h7 = multiple (half *ℚ half *ℚ ci) hunit in
+    let h8 = multiple (half *ℚ zi) hhalf in
+    let h9 = multiple (half *ℚ ci) hhalf in
+    let h10 = multiple zi hhalf in
+    lin (hhalf & hunit & h2 & h4 & h5 & h6 & h7 & h8 & h9 & h10) (reify atom) unfold follows in tt
+
+pub r2c_unpack_pack_zmk_re_q : (half zr zi cr ci wr wi : ℚ)
+    → (𝟙 +ℚ 𝟙) *ℚ half ≡ 𝟙
+    → wr *ℚ wr +ℚ wi *ℚ wi ≡ 𝟙
+    → r2c_pack_zmk_re_q half
+        (r2c_unpack_xk_re_q half zr zi cr ci wr wi)
+        (r2c_unpack_xk_im_q half zr zi cr ci wr wi)
+        (r2c_unpack_xmk_re_q half zr zi cr ci wr wi)
+        (r2c_unpack_xmk_im_q half zr zi cr ci wr wi)
+        wr wi
+      ≡ cr
+r2c_unpack_pack_zmk_re_q half zr zi cr ci wr wi hhalf hunit =
+    let h2 = multiple half hhalf in
+    let h4 = multiple (half *ℚ half *ℚ zr) hunit in
+    let h5 = multiple (half *ℚ half *ℚ cr) hunit in
+    let h6 = multiple (half *ℚ half *ℚ zi) hunit in
+    let h7 = multiple (half *ℚ half *ℚ ci) hunit in
+    let h8 = multiple (half *ℚ zr) hhalf in
+    let h9 = multiple (half *ℚ cr) hhalf in
+    let h10 = multiple cr hhalf in
+    lin (hhalf & hunit & h2 & h4 & h5 & h6 & h7 & h8 & h9 & h10) (reify atom) unfold follows in tt
+
+pub r2c_unpack_pack_zmk_im_q : (half zr zi cr ci wr wi : ℚ)
+    → (𝟙 +ℚ 𝟙) *ℚ half ≡ 𝟙
+    → wr *ℚ wr +ℚ wi *ℚ wi ≡ 𝟙
+    → r2c_pack_zmk_im_q half
+        (r2c_unpack_xk_re_q half zr zi cr ci wr wi)
+        (r2c_unpack_xk_im_q half zr zi cr ci wr wi)
+        (r2c_unpack_xmk_re_q half zr zi cr ci wr wi)
+        (r2c_unpack_xmk_im_q half zr zi cr ci wr wi)
+        wr wi
+      ≡ ci
+r2c_unpack_pack_zmk_im_q half zr zi cr ci wr wi hhalf hunit =
+    let h2 = multiple half hhalf in
+    let h4 = multiple (half *ℚ half *ℚ zr) hunit in
+    let h5 = multiple (half *ℚ half *ℚ cr) hunit in
+    let h6 = multiple (half *ℚ half *ℚ zi) hunit in
+    let h7 = multiple (half *ℚ half *ℚ ci) hunit in
+    let h8 = multiple (half *ℚ zi) hhalf in
+    let h9 = multiple (half *ℚ ci) hhalf in
+    let h10 = multiple ci hhalf in
+    lin (hhalf & hunit & h2 & h4 & h5 & h6 & h7 & h8 & h9 & h10) (reify atom) unfold follows in tt
+
+-- ============================================================================
+-- 2. R2C Unpack Parseval Energy Conservation: |X_k|^2 + |X_{M-k}|^2 = |Z_k|^2 + |Z_{M-k}|^2
+-- ============================================================================
+
+pub r2c_unpack_parseval_q : (half zr zi cr ci wr wi : ℚ)
+    → (𝟙 +ℚ 𝟙) *ℚ half ≡ 𝟙
+    → wr *ℚ wr +ℚ wi *ℚ wi ≡ 𝟙
+    → magsq_q (r2c_unpack_xk_re_q half zr zi cr ci wr wi)
+              (r2c_unpack_xk_im_q half zr zi cr ci wr wi)
+      +ℚ magsq_q (r2c_unpack_xmk_re_q half zr zi cr ci wr wi)
+                 (r2c_unpack_xmk_im_q half zr zi cr ci wr wi)
+      ≡ magsq_q zr zi +ℚ magsq_q cr ci
+r2c_unpack_parseval_q half zr zi cr ci wr wi hhalf hunit =
+    let odd_sq : ℚ = ((zi +ℚ ci) *ℚ half) *ℚ ((zi +ℚ ci) *ℚ half)
+                     +ℚ ((cr -ℚ zr) *ℚ half) *ℚ ((cr -ℚ zr) *ℚ half) in
+    let h1 = multiple (odd_sq +ℚ odd_sq) hunit in
+    let e_all : ℚ = magsq_q zr zi +ℚ magsq_q cr ci in
+    let h2 = multiple (half *ℚ e_all) hhalf in
+    let h3 = multiple e_all hhalf in
+    lin (h1 & h2 & h3) (reify atom) unfold follows in tt
+
+-- ============================================================================
+-- 3. DC / Nyquist Involution & Parseval
+-- ============================================================================
+
+pub r2c_dc_nyq_involution_re_q : (half zr zi : ℚ)
+    → (𝟙 +ℚ 𝟙) *ℚ half ≡ 𝟙
+    → (r2c_dc_q zr zi +ℚ r2c_nyq_q zr zi) *ℚ half ≡ zr
+r2c_dc_nyq_involution_re_q half zr zi hhalf =
+    let h1 = multiple zr hhalf in
+    lin h1 (reify atom) unfold follows in tt
+
+pub r2c_dc_nyq_involution_im_q : (half zr zi : ℚ)
+    → (𝟙 +ℚ 𝟙) *ℚ half ≡ 𝟙
+    → (r2c_dc_q zr zi -ℚ r2c_nyq_q zr zi) *ℚ half ≡ zi
+r2c_dc_nyq_involution_im_q half zr zi hhalf =
+    let h1 = multiple zi hhalf in
+    lin h1 (reify atom) unfold follows in tt
+
+pub r2c_dc_nyq_parseval_q : (zr zi : ℚ)
+    → r2c_dc_q zr zi *ℚ r2c_dc_q zr zi +ℚ r2c_nyq_q zr zi *ℚ r2c_nyq_q zr zi
+      ≡ (𝟙 +ℚ 𝟙) *ℚ magsq_q zr zi
+r2c_dc_nyq_parseval_q zr zi = ring (reify atom) unfold alike in tt
+
+-- ============================================================================
+-- 4. Bit-Reversal Involution & Injectivity (Universal in Width w : ℕ)
+-- ============================================================================
+
+-- Exact bit formula: bit i of (bitrev w x) is (i < w) && bit (w - 1 - i) of x.
+pub test_bit_bitrev : (w x i : ℕ)
+    → test_bit (bitrev w x) i ≡ (ltb i w && test_bit x (w - 1 - i))
+unfolding bitrev
+test_bit_bitrev zero x i =
+    let hf : ltb i 0 ≡ false = (ltb-eq-false_iff i 0).1 omega in
+    zero-test_bit i ∙ sym (ap (λ b. b && test_bit x (0 - 1 - i)) hf)
+test_bit_bitrev (suc w) x i =
+    let ih = test_bit_bitrev w (x / 2) i in
+    let hor = test_bit-bit_or ((x % 2) * 2 ^ w) (bitrev w (x / 2)) i in
+    let hmul = test_bit-mul-two-pow w (x % 2) i in
+    let hmod = test_bit-mod-two x (i - w) in
+    let hdiv = test_bit-div-two x (w - 1 - i) in
+    let h_idx_eq : i < w → 1 + (w - 1 - i) ≡ suc w - 1 - i = λ h. omega only (h) in
+    let h_top_eq : i ≡ w → suc w - 1 - i ≡ 0 = λ h. omega only (h) in
+    let h_sub_zero : i ≡ w → i - w ≡ 0 = λ h. omega only (h) in
+    grind only (ih, hor, hmul, hmod, hdiv, h_idx_eq, h_top_eq, h_sub_zero,
+                ltb-eq-true_iff, ltb-eq-false_iff, leb-eq-true_iff, leb-eq-false_iff)
+
+-- Bit-reversal is an exact involution on [0, 2^w) for ALL widths w.
+pub bitrev_involution : (w x : ℕ) → x < 2 ^ w → bitrev w (bitrev w x) ≡ x
+bitrev_involution w x hx =
+    eq_of_test_bit-eq (bitrev w (bitrev w x)) x (λ i.
+        let h1 = test_bit_bitrev w (bitrev w x) i in
+        let h2 = test_bit_bitrev w x (w - 1 - i) in
+        let h3 : w ≤ i → test_bit x i ≡ false = λ hle. test_bit_of_lt-two-pow w x i hx hle in
+        let h4 : i < w → w - 1 - (w - 1 - i) ≡ i = λ h. omega only (h) in
+        let h5 : i < w → w - 1 - i < w = λ h. omega only (h) in
+        grind only (h1, h2, h3, h4, h5, ltb-eq-true_iff, ltb-eq-false_iff))
+
+-- Bit-reversal is injective on [0, 2^w).
+pub bitrev_injective : (w x y : ℕ)
+    → x < 2 ^ w → y < 2 ^ w
+    → bitrev w x ≡ bitrev w y
+    → x ≡ y
+bitrev_injective w x y hx hy eq =
+    sym (bitrev_involution w x hx)
+    ∙ ap (bitrev w) eq
+    ∙ bitrev_involution w y hy
+
+-- ============================================================================
+-- 5. Cooley-Tukey Stage Butterfly Index Disjointness & Bounds
+-- ============================================================================
+
+pub bf_lo_ne_hi : (s g j : ℕ) → bf_lo s g j ≢ bf_hi s g j
+bf_lo_ne_hi s g j eq =
+    let hp = two-pow-pos s in
+    omega only (hp, eq)
+
+pub bf_in_bounds : (s num_groups g j : ℕ)
+    → g < num_groups
+    → j < 2 ^ s
+    → bf_hi s g j < num_groups * (2 * 2 ^ s)
+bf_in_bounds s num_groups g j hg hj =
+    let h1 : suc g * (2 * 2 ^ s) ≤ num_groups * (2 * 2 ^ s) = mul-le-mul_right (2 * 2 ^ s) omega in
+    omega only (h1, hj)
+
+-- Any two butterflies in the same stage s with different (g, j) access completely disjoint slots.
+bf_same_group : (s g1 g2 off1 off2 : ℕ)
+    → off1 < 2 * 2 ^ s → off2 < 2 * 2 ^ s
+    → g1 * (2 * 2 ^ s) + off1 ≡ g2 * (2 * 2 ^ s) + off2
+    → (g1 ≡ g2) × (off1 ≡ off2)
+bf_same_group s g1 g2 off1 off2 h1 h2 eq =
+    let hg : g1 ≡ g2 =
+        let n1 : ¬ (g1 < g2) = λ lt.
+            let m : suc g1 * (2 * 2 ^ s) ≤ g2 * (2 * 2 ^ s) = mul-le-mul_right (2 * 2 ^ s) omega in
+            omega only (m, h1, eq) in
+        let n2 : ¬ (g2 < g1) = λ lt.
+            let m : suc g2 * (2 * 2 ^ s) ≤ g1 * (2 * 2 ^ s) = mul-le-mul_right (2 * 2 ^ s) omega in
+            omega only (m, h2, eq) in
+        grind only (n1, n2) in
+    let e2 : g2 * (2 * 2 ^ s) + off1 ≡ g2 * (2 * 2 ^ s) + off2 = rw hg at eq in
+    (hg, omega only (e2))
+
+pub bf_lo_lo_inj : (s g1 j1 g2 j2 : ℕ)
+    → j1 < 2 ^ s → j2 < 2 ^ s
+    → bf_lo s g1 j1 ≡ bf_lo s g2 j2
+    → (g1 ≡ g2) × (j1 ≡ j2)
+bf_lo_lo_inj s g1 j1 g2 j2 hj1 hj2 eq =
+    bf_same_group s g1 g2 j1 j2 (omega only (hj1)) (omega only (hj2)) eq
+
+pub bf_hi_hi_inj : (s g1 j1 g2 j2 : ℕ)
+    → j1 < 2 ^ s → j2 < 2 ^ s
+    → bf_hi s g1 j1 ≡ bf_hi s g2 j2
+    → (g1 ≡ g2) × (j1 ≡ j2)
+bf_hi_hi_inj s g1 j1 g2 j2 hj1 hj2 eq =
+    let r = bf_same_group s g1 g2 (j1 + 2 ^ s) (j2 + 2 ^ s)
+                (omega only (hj1)) (omega only (hj2)) (omega only (eq)) in
+    (r.0, omega only (r.1))
+
+pub bf_lo_hi_disjoint : (s g1 j1 g2 j2 : ℕ)
+    → j1 < 2 ^ s → j2 < 2 ^ s
+    → bf_lo s g1 j1 ≢ bf_hi s g2 j2
+bf_lo_hi_disjoint s g1 j1 g2 j2 hj1 hj2 eq =
+    let r = bf_same_group s g1 g2 j1 (j2 + 2 ^ s)
+                (omega only (hj1)) (omega only (hj2)) (omega only (eq)) in
+    omega only (r.1, hj1)
+
+-- Iterative bit-reversal accumulator step:
+--   bit_or (bit_or (acc * 2) (cur % 2) * 2^r) (bitrev r (cur / 2))
+--   = bit_or (acc * 2^(suc r)) (bitrev (suc r) cur)
+pub bitrev_acc_step : (acc cur r : ℕ)
+    → bit_or (bit_or (acc * 2) (cur % 2) * 2 ^ r) (bitrev r (cur / 2))
+      ≡ bit_or (acc * 2 ^ suc r) (bitrev (suc r) cur)
+unfolding bitrev
+bitrev_acc_step acc cur r =
+    let hmul : bit_or (acc * 2) (cur % 2) * 2 ^ r ≡ bit_or ((acc * 2) * 2 ^ r) ((cur % 2) * 2 ^ r) =
+        bit_or-mul-two-pow r (acc * 2) (cur % 2) in
+    let hpow : (acc * 2) * 2 ^ r ≡ acc * 2 ^ suc r = omega in
+    let h1 : bit_or (bit_or (acc * 2) (cur % 2) * 2 ^ r) (bitrev r (cur / 2))
+             ≡ bit_or (bit_or (acc * 2 ^ suc r) ((cur % 2) * 2 ^ r)) (bitrev r (cur / 2)) =
+        ap (λ x. bit_or x (bitrev r (cur / 2))) (hmul ∙ ap (λ y. bit_or y ((cur % 2) * 2 ^ r)) hpow) in
+    h1 ∙ bit_or_assoc (acc * 2 ^ suc r) ((cur % 2) * 2 ^ r) (bitrev r (cur / 2))
+
+pub bitrev_acc_init : (w x : ℕ) → bit_or (0 * 2 ^ w) (bitrev w x) ≡ bitrev w x
+bitrev_acc_init w x =
+    let h0 : 0 * 2 ^ w ≡ 0 = omega in
+    ap (λ y. bit_or y (bitrev w x)) h0 ∙ zero-bit_or (bitrev w x)
+
+pub bitrev_acc_done : (acc cur : ℕ) → bit_or (acc * 2 ^ 0) (bitrev 0 cur) ≡ acc
+unfolding bitrev
+bitrev_acc_done acc cur =
+    let h1 : acc * 2 ^ 0 ≡ acc = omega in
+    ap (λ y. bit_or y 0) h1 ∙ bit_or-zero acc
+
+-- Bound on one accumulator shift-and-or step: if acc < 2^k, then (acc * 2 | (cur % 2)) < 2^(suc k).
+pub bitrev_acc_bound : (acc cur k : ℕ)
+    → acc < 2 ^ k
+    → bit_or (acc * 2) (cur % 2) < 2 ^ suc k
+bitrev_acc_bound acc cur k hlt =
+    let h_sum = bit_or-add-bit_and (acc * 2) (cur % 2) in
+    omega only (hlt, h_sum)

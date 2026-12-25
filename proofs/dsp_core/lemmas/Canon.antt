@@ -50,6 +50,9 @@ div-canon-r fmt x y = grind
 pub fma-canon-a : (fmt : Format) (a b c : Float) → mul_add fmt (canonicalize a) b c ≡ mul_add fmt a b c
 fma-canon-a fmt a b c = grind
 
+pub fma-canon-b : (fmt : Format) (a b c : Float) → mul_add fmt a (canonicalize b) c ≡ mul_add fmt a b c
+fma-canon-b fmt a b c = grind
+
 pub canon-idem : (x : Float) → canonicalize (canonicalize x) ≡ canonicalize x
 canon-idem x = grind
 
@@ -61,5 +64,5 @@ rounded-canon fmt x = grind
 
 pub ruleset canon =
     ( add-canon-l, add-canon-r, sub-canon-l, sub-canon-r, mul-canon-l, mul-canon-r
-    , add-neg-canon-l, sub-neg-canon-l, fma-canon-c, fma-neg-canon-c, sqrt-canon, div-canon-l, div-canon-r, fma-canon-a
+    , add-neg-canon-l, sub-neg-canon-l, fma-canon-c, fma-neg-canon-c, sqrt-canon, div-canon-l, div-canon-r, fma-canon-a, fma-canon-b
     , canon-idem, canon-neg, rounded-canon )

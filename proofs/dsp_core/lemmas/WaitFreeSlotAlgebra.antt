@@ -1,0 +1,115 @@
+-- Exact 0-axiom universal safety proofs for the 4-bank wait-free crossfade protocol.
+-- Proves for ALL arbitrary-length concurrent interleavings of Control publish & Audio acquire:
+--   1. The 4 bank indices remain a valid permutation of {0, 1, 2, 3}
+--   2. Zero data races: Control's `staging` bank is NEVER equal to `audio_cur` or `audio_prev`
+--   3. Smooth crossfade liveness: `publish` stages a fresh bank and `acquire` promotes it cleanly
+
+from Rattle.dsp_core.specs.WaitFreeSlot use
+    BankState, SlotAction, ValidPerm, init_bank_state, run_trace, step_acquire, step_publish,
+    step_slot
+from std.Bool use Bool, false, true
+from std.List use List, [], ◌∷◌
+from std.Logic use ◌≢◌
+from std.Path use refl, sym, ◌≡◌
+
+pub init_bank_valid : ValidPerm init_bank_state
+init_bank_valid = record {
+  cur_lt = omega;
+  prev_lt = omega;
+  mid_lt = omega;
+  stg_lt = omega;
+  cur_ne_prev = λ e. omega;
+  cur_ne_mid = λ e. omega;
+  cur_ne_stg = λ e. omega;
+  prev_ne_mid = λ e. omega;
+  prev_ne_stg = λ e. omega;
+  mid_ne_stg = λ e. omega;
+}
+
+pub publish_preserves_valid : (s : BankState) → ValidPerm s → ValidPerm (step_publish s)
+publish_preserves_valid s v = record {
+  cur_lt = v.cur_lt;
+  prev_lt = v.prev_lt;
+  mid_lt = v.stg_lt;
+  stg_lt = v.mid_lt;
+  cur_ne_prev = v.cur_ne_prev;
+  cur_ne_mid = v.cur_ne_stg;
+  cur_ne_stg = v.cur_ne_mid;
+  prev_ne_mid = v.prev_ne_stg;
+  prev_ne_stg = v.prev_ne_mid;
+  mid_ne_stg = λ e. v.mid_ne_stg (sym e);
+}
+
+acquire_true_preserves_valid : (s : BankState)
+    → s.pending ≡ true → ValidPerm s → ValidPerm (step_acquire s)
+acquire_true_preserves_valid s hp v =
+    rw hp (record {
+      cur_lt = v.mid_lt;
+      prev_lt = v.cur_lt;
+      mid_lt = v.prev_lt;
+      stg_lt = v.stg_lt;
+      cur_ne_prev = λ e. v.cur_ne_mid (sym e);
+      cur_ne_mid = λ e. v.prev_ne_mid (sym e);
+      cur_ne_stg = v.mid_ne_stg;
+      prev_ne_mid = v.cur_ne_prev;
+      prev_ne_stg = v.cur_ne_stg;
+      mid_ne_stg = v.prev_ne_stg;
+    })
+
+acquire_false_preserves_valid : (s : BankState)
+    → s.pending ≡ false → ValidPerm s → ValidPerm (step_acquire s)
+acquire_false_preserves_valid s hp v =
+    rw hp (record {
+      cur_lt = v.cur_lt;
+      prev_lt = v.prev_lt;
+      mid_lt = v.mid_lt;
+      stg_lt = v.stg_lt;
+      cur_ne_prev = v.cur_ne_prev;
+      cur_ne_mid = v.cur_ne_mid;
+      cur_ne_stg = v.cur_ne_stg;
+      prev_ne_mid = v.prev_ne_mid;
+      prev_ne_stg = v.prev_ne_stg;
+      mid_ne_stg = v.mid_ne_stg;
+    })
+
+pub acquire_preserves_valid : (s : BankState) → ValidPerm s → ValidPerm (step_acquire s)
+acquire_preserves_valid s v = go s.pending refl
+  where
+    go : (b : Bool) → s.pending ≡ b → ValidPerm (step_acquire s)
+    go true e = acquire_true_preserves_valid s e v
+    go false e = acquire_false_preserves_valid s e v
+
+pub step_preserves_valid : (act : SlotAction) (s : BankState) → ValidPerm s → ValidPerm (step_slot act s)
+step_preserves_valid SlotAction.publish s v = publish_preserves_valid s v
+step_preserves_valid SlotAction.acquire s v = acquire_preserves_valid s v
+
+-- Universal inductive invariant over ANY arbitrary-length interleaving trace.
+pub trace_preserves_valid : (trace : List SlotAction) (s : BankState)
+    → ValidPerm s → ValidPerm (run_trace s trace)
+unfolding run_trace
+trace_preserves_valid [] s v = v
+trace_preserves_valid (act ∷ rest) s v =
+    trace_preserves_valid rest (step_slot act s) (step_preserves_valid act s v)
+
+-- Main Zero-Data-Race Theorem: from init_bank_state, after ANY interleaving trace of
+-- Control publish and Audio acquire calls, Control's write bank (`staging`) is disjoint from
+-- both active Audio read banks (`audio_cur` and `audio_prev`), and the crossfade pair is distinct.
+pub wait_free_zero_data_race : (trace : List SlotAction)
+    → let s = run_trace init_bank_state trace in
+      (s.staging ≢ s.audio_cur) × (s.staging ≢ s.audio_prev) × (s.audio_cur ≢ s.audio_prev)
+wait_free_zero_data_race trace =
+    let v = trace_preserves_valid trace init_bank_state init_bank_valid in
+    (λ e. v.cur_ne_stg (sym e), λ e. v.prev_ne_stg (sym e), v.cur_ne_prev)
+
+-- Liveness / handoff correctness: publishing exposes staging in mailbox and sets pending = true.
+pub publish_handoff : (s : BankState)
+    → ((step_publish s).middle ≡ s.staging) × ((step_publish s).pending ≡ true)
+publish_handoff _ = (refl, refl)
+
+-- Liveness / crossfade transition: acquiring a pending mailbox promotes middle -> audio_cur
+-- and demotes old audio_cur -> audio_prev while clearing pending.
+pub acquire_handoff : (s : BankState) → s.pending ≡ true
+    → ((step_acquire s).audio_cur ≡ s.middle)
+      × ((step_acquire s).audio_prev ≡ s.audio_cur)
+      × ((step_acquire s).pending ≡ false)
+acquire_handoff s hp = rw hp (refl, refl, refl)

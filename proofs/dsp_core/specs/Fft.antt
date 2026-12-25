@@ -1,0 +1,57 @@
+-- FFT butterfly building blocks: radix-2 complex butterfly (binary32, binary64, ℚ)
+-- and twiddled radix-2 DIT butterfly (FMA binary32, binary64, ℚ).
+
+from Rattle.dsp_core.specs.Complex use cmul_fma32, cmul_fma64, cmul_q_im, cmul_q_re
+from RattleIeee.Arithmetic use add, sub
+from RattleIeee.Float use Float, Format, binary32, binary64
+from reals.Rational.Rat use ℚ, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌*◌ as ◌*ℚ◌
+
+-- Radix-2 complex butterfly: (x0 + x1, x0 - x1).
+abbrev pub dft2_ieee : Format → Float → Float → Float → Float → ((Float × Float) × (Float × Float))
+dft2_ieee fmt x0r x0i x1r x1i =
+    ((add fmt x0r x1r, add fmt x0i x1i), (sub fmt x0r x1r, sub fmt x0i x1i))
+
+abbrev pub dft2_32 : Float → Float → Float → Float → ((Float × Float) × (Float × Float))
+dft2_32 = dft2_ieee binary32
+
+abbrev pub dft2_64 : Float → Float → Float → Float → ((Float × Float) × (Float × Float))
+dft2_64 = dft2_ieee binary64
+
+-- Twiddled radix-2 DIT butterfly with FMA: t = cmul_fma(x1, w), y = dft2(x0, t).
+abbrev pub dit_butterfly_fma32 :
+    Float → Float → Float → Float → Float → Float → ((Float × Float) × (Float × Float))
+dit_butterfly_fma32 x0r x0i x1r x1i wr wi =
+    let t = cmul_fma32 x1r x1i wr wi in
+    dft2_32 x0r x0i t.0 t.1
+
+abbrev pub dit_butterfly_fma64 :
+    Float → Float → Float → Float → Float → Float → ((Float × Float) × (Float × Float))
+dit_butterfly_fma64 x0r x0i x1r x1i wr wi =
+    let t = cmul_fma64 x1r x1i wr wi in
+    dft2_64 x0r x0i t.0 t.1
+
+-- Exact ℚ radix-2 butterfly components.
+abbrev pub dft2_q_y0r : ℚ → ℚ → ℚ
+dft2_q_y0r x0r x1r = x0r +ℚ x1r
+
+abbrev pub dft2_q_y0i : ℚ → ℚ → ℚ
+dft2_q_y0i x0i x1i = x0i +ℚ x1i
+
+abbrev pub dft2_q_y1r : ℚ → ℚ → ℚ
+dft2_q_y1r x0r x1r = x0r -ℚ x1r
+
+abbrev pub dft2_q_y1i : ℚ → ℚ → ℚ
+dft2_q_y1i x0i x1i = x0i -ℚ x1i
+
+-- Exact ℚ twiddled radix-2 DIT butterfly: y0 = x0 + x1*w, y1 = x0 - x1*w.
+abbrev pub dit_butterfly_q_y0r : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+dit_butterfly_q_y0r x0r x1r x1i wr wi = x0r +ℚ cmul_q_re x1r x1i wr wi
+
+abbrev pub dit_butterfly_q_y0i : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+dit_butterfly_q_y0i x0i x1r x1i wr wi = x0i +ℚ cmul_q_im x1r x1i wr wi
+
+abbrev pub dit_butterfly_q_y1r : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+dit_butterfly_q_y1r x0r x1r x1i wr wi = x0r -ℚ cmul_q_re x1r x1i wr wi
+
+abbrev pub dit_butterfly_q_y1i : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+dit_butterfly_q_y1i x0i x1r x1i wr wi = x0i -ℚ cmul_q_im x1r x1i wr wi

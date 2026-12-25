@@ -78,6 +78,20 @@ conj_cmul_fma64 ar ai br bi =
     , mul_add binary64 (neg ar) bi (mul binary64 ai br)
     )
 
+-- Planar 4-FMA complex multiply-accumulate: acc += a * b.
+-- re = fma(-ai, bi, fma(ar, br, acc_r)), im = fma(ai, br, fma(ar, bi, acc_i)).
+abbrev pub cmac_fma32 : Float → Float → Float → Float → Float → Float → Float × Float
+cmac_fma32 acc_r acc_i ar ai br bi =
+    ( mul_add binary32 (neg ai) bi (mul_add binary32 ar br acc_r)
+    , mul_add binary32 ai br (mul_add binary32 ar bi acc_i)
+    )
+
+abbrev pub cmac_fma64 : Float → Float → Float → Float → Float → Float → Float × Float
+cmac_fma64 acc_r acc_i ar ai br bi =
+    ( mul_add binary64 (neg ai) bi (mul_add binary64 ar br acc_r)
+    , mul_add binary64 ai br (mul_add binary64 ar bi acc_i)
+    )
+
 -- |z|^2 = fma(re, re, im*im), and |z| its square root.
 abbrev pub magsq_fma32 : Float → Float → Float
 magsq_fma32 re im = mul_add binary32 re re (mul binary32 im im)
@@ -90,6 +104,13 @@ cmul_q_re ar ai br bi = ar *ℚ br -ℚ ai *ℚ bi
 
 abbrev pub cmul_q_im : ℚ → ℚ → ℚ → ℚ → ℚ
 cmul_q_im ar ai br bi = ar *ℚ bi +ℚ ai *ℚ br
+
+-- Exact complex multiply-accumulate over ℚ: acc + a * b.
+abbrev pub cmac_q_re : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+cmac_q_re acc_r ar ai br bi = (acc_r +ℚ ar *ℚ br) -ℚ ai *ℚ bi
+
+abbrev pub cmac_q_im : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+cmac_q_im acc_i ar ai br bi = (acc_i +ℚ ar *ℚ bi) +ℚ ai *ℚ br
 
 -- a * conj(b)
 abbrev pub conj_mul_q_re : ℚ → ℚ → ℚ → ℚ → ℚ

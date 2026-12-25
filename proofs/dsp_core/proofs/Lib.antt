@@ -1,25 +1,39 @@
 from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 
-from Prim.Native.Nat use ℕ, ◌<◌
+from Prim.Native.Nat use bit_or, suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.core.specs.Lemmas.Numbers.Simd use lanes
 use Rattle.dsp_core.crate.needs
-from Rattle.dsp_core.specs.Lanes use lane_f32
+from Rattle.dsp_core.specs.Lanes use lane_f32, lane_f64, lane_z
 from Rattle.dsp_core.specs.Lemmas.BiquadLanes use
     biquad_df1_f32_lane, biquad_df1_f64_lane, biquad_df2_f32_lane, biquad_df2_f64_lane,
     biquad_df2t_f32_lane, biquad_df2t_f64_lane, biquad_df2t_ma_f32_lane, biquad_df2t_ma_f64_lane
 from Rattle.dsp_core.specs.Lemmas.Canon use
-    add-canon-l, add-canon-r, canon, div-canon-l, div-canon-r, fma-canon-c, mul-canon-l,
-    mul-canon-r, sqrt-canon, sub-canon-l, sub-canon-r
+    add-canon-l, add-canon-r, canon, div-canon-l, div-canon-r, fma-canon-a, fma-canon-b,
+    fma-canon-c, fma-neg-canon-c, mul-canon-l, mul-canon-r, sqrt-canon, sub-canon-l, sub-canon-r
 from Rattle.dsp_core.specs.Lemmas.ComplexLanes use
-    cmul64_simd_lane, cmul_dot_fma_lane, cmul_fma64_lane, cmul_fma_lane, cmul_fnmadd64_lane,
-    cmul_fnmadd_lane, cmul_simd_lane, conj_cmul64_simd_lane, conj_cmul_fma64_lane,
-    conj_cmul_fma_lane, conj_cmul_simd_lane
-from Rattle.dsp_core.specs.Lemmas.SimdLanes use simd_add_rc, simd_fma, simd_mul, simd_sqrt
-from Rattle.dsp_core.specs.Lemmas.SimdLanes64 use simd_add64_rc, simd_mul64
-from RattleIeee.Float use binary32, binary64
+    cmac_fma64_lane, cmac_fma_lane, cmul64_simd_lane, cmul_dot_fma_lane, cmul_fma64_lane,
+    cmul_fma_lane, cmul_fnmadd64_lane, cmul_fnmadd_lane, cmul_simd_lane, conj_cmul64_simd_lane,
+    conj_cmul_fma64_lane, conj_cmul_fma_lane, conj_cmul_simd_lane
+from Rattle.dsp_core.specs.Lemmas.R2cFftAlgebra use
+    bitrev_acc_bound, bitrev_acc_done, bitrev_acc_init, bitrev_acc_step
+from Rattle.dsp_core.specs.Lemmas.ScheduleAlgebra use
+    bit_and_two_pow_sub_one, fdl_slot_lt, subframe_in_bounds, subframe_monotone
+from Rattle.dsp_core.specs.Lemmas.SimdLanes use
+    get_or-map-lt, simd_add_cc, simd_add_rc, simd_f32_op, simd_fma, simd_mul, simd_mul_cc,
+    simd_mul_cr, simd_mul_rc, simd_sqrt, simd_sub_cc, splat_lane_eq
+from Rattle.dsp_core.specs.Lemmas.SimdLanes64 use simd_add64_rc, simd_fma64, simd_mul64, simd_op64
+from RattleIeee.Arithmetic use add, div, mul, sub
+from RattleIeee.Convert use of_int
+from RattleIeee.Float use binary32, binary64, canonical_nan, neg
+from RattleIntegers.Integer use pos
 from RattleSep.Proofs.Floats use rounded_same
+from native.Bits use two-pow-le-two-pow, two-pow-lt-two-pow, two-pow-pos
+from native.List use get_or
+from native.Nat use mod-eq_of_lt, mod-lt, mod_self, mul-le-mul_right
+from std.Logic use inl, inr
+from std.Path use ap, sym, ◌∙◌, ◌≡◌
 
 pub ruleset default_tactic = (auto, lanes, canon)
 
@@ -450,3 +464,415 @@ fir_mac_f64x4-returns known l lt =
     let hp = simd_mul64 known.args.x known.args.h known.mul-prod.result l known.mul-prod.ensures.value omega omega in
     let ha = simd_add64_rc known.args.acc known.mul-prod.result known.add.result l known.add.ensures.value omega omega in
     grind_qf only (hp, ha)
+
+pub cw_reduce_fma_f32x8-returns {𝓁} : needs.cw_reduce_fma_f32x8-returns-goal {𝓁}
+cw_reduce_fma_f32x8-returns known l lt =
+    let ht = simd_fma known.args.q known.args.c_hi known.args.x known.mul_add-t.result l known.mul_add-t.ensures.value omega omega omega in
+    let hr = simd_fma known.args.q known.args.c_lo known.mul_add-t.result known.mul_add.result l known.mul_add.ensures.value omega omega omega in
+    let hc = fma-canon-c binary32 (lane_f32 known.args.q l) (lane_f32 known.args.c_lo l) (lane_f32 known.mul_add-t.result l) in
+    grind_qf only (ht, hr, hc)
+
+pub cw_reduce_fma_f64x4-returns {𝓁} : needs.cw_reduce_fma_f64x4-returns-goal {𝓁}
+cw_reduce_fma_f64x4-returns known l lt =
+    let ht = simd_fma64 known.args.q known.args.c_hi known.args.x known.mul_add-t.result l known.mul_add-t.ensures.value omega omega omega in
+    let hr = simd_fma64 known.args.q known.args.c_lo known.mul_add-t.result known.mul_add.result l known.mul_add.ensures.value omega omega omega in
+    let hc = fma-canon-c binary64 (lane_f64 known.args.q l) (lane_f64 known.args.c_lo l) (lane_f64 known.mul_add-t.result l) in
+    grind_qf only (ht, hr, hc)
+
+pub exp_horner5_fma_f32x8-returns {𝓁} : needs.exp_horner5_fma_f32x8-returns-goal {𝓁}
+exp_horner5_fma_f32x8-returns known l lt =
+    let hp4 = simd_fma known.args.c5 known.args.r known.args.c4 known.mul_add-p4.result l known.mul_add-p4.ensures.value omega omega omega in
+    let hp3 = simd_fma known.mul_add-p4.result known.args.r known.args.c3 known.mul_add-p3.result l known.mul_add-p3.ensures.value omega omega omega in
+    let hc3 = fma-canon-a binary32 (lane_f32 known.mul_add-p4.result l) (lane_f32 known.args.r l) (lane_f32 known.args.c3 l) in
+    let hp2 = simd_fma known.mul_add-p3.result known.args.r known.args.c2 known.mul_add-p2.result l known.mul_add-p2.ensures.value omega omega omega in
+    let hc2 = fma-canon-a binary32 (lane_f32 known.mul_add-p3.result l) (lane_f32 known.args.r l) (lane_f32 known.args.c2 l) in
+    let hp1 = simd_fma known.mul_add-p2.result known.args.r known.args.c1 known.mul_add-p1.result l known.mul_add-p1.ensures.value omega omega omega in
+    let hc1 = fma-canon-a binary32 (lane_f32 known.mul_add-p2.result l) (lane_f32 known.args.r l) (lane_f32 known.args.c1 l) in
+    let hp0 = simd_fma known.mul_add-p1.result known.args.r known.args.c0 known.mul_add-p0.result l known.mul_add-p0.ensures.value omega omega omega in
+    let hc0 = fma-canon-a binary32 (lane_f32 known.mul_add-p1.result l) (lane_f32 known.args.r l) (lane_f32 known.args.c0 l) in
+    let hr2 = simd_mul known.args.r known.args.r known.mul-r2.result l known.mul-r2.ensures.value omega omega in
+    let hbd = simd_fma known.mul-r2.result known.mul_add-p0.result known.args.r known.mul_add-body.result l known.mul_add-body.ensures.value omega omega omega in
+    let hca = fma-canon-a binary32 (lane_f32 known.mul-r2.result l) (lane_f32 known.mul_add-p0.result l) (lane_f32 known.args.r l) in
+    let hcb = fma-canon-b binary32 (lane_f32 known.mul-r2.result l) (lane_f32 known.mul_add-p0.result l) (lane_f32 known.args.r l) in
+    let h1 = splat_lane_eq 8 _ known.splat-one.result l known.splat-one.ensures.value lt in
+    let had = simd_add_rc known.splat-one.result known.mul_add-body.result known.add.result l known.add.ensures.value omega omega in
+    grind_qf only (hp4, hp3, hc3, hp2, hc2, hp1, hc1, hp0, hc0, hr2, hbd, hca, hcb, h1, had)
+
+pub exp_estrin5_fma_f32x8-returns {𝓁} : needs.exp_estrin5_fma_f32x8-returns-goal {𝓁}
+exp_estrin5_fma_f32x8-returns known l lt =
+    let hq0 = simd_fma known.args.r known.args.c1 known.args.c0 known.mul_add-q0.result l known.mul_add-q0.ensures.value omega omega omega in
+    let hq1 = simd_fma known.args.r known.args.c3 known.args.c2 known.mul_add-q1.result l known.mul_add-q1.ensures.value omega omega omega in
+    let hq2 = simd_fma known.args.r known.args.c5 known.args.c4 known.mul_add-q2.result l known.mul_add-q2.ensures.value omega omega omega in
+    let hr2 = simd_mul known.args.r known.args.r known.mul-r2.result l known.mul-r2.ensures.value omega omega in
+    let hr4 = simd_mul_cc known.mul-r2.result known.mul-r2.result known.mul-r4.result l known.mul-r4.ensures.value omega omega in
+    let hlo = simd_fma known.mul-r2.result known.mul_add-q1.result known.mul_add-q0.result known.mul_add-lo.result l known.mul_add-lo.ensures.value omega omega omega in
+    let hlo_a = fma-canon-a binary32 (lane_f32 known.mul-r2.result l) (lane_f32 known.mul_add-q1.result l) (lane_f32 known.mul_add-q0.result l) in
+    let hlo_b = fma-canon-b binary32 (lane_f32 known.mul-r2.result l) (lane_f32 known.mul_add-q1.result l) (lane_f32 known.mul_add-q0.result l) in
+    let hlo_c = fma-canon-c binary32 (lane_f32 known.mul-r2.result l) (lane_f32 known.mul_add-q1.result l) (lane_f32 known.mul_add-q0.result l) in
+    let hp0 = simd_fma known.mul-r4.result known.mul_add-q2.result known.mul_add-lo.result known.mul_add-p0.result l known.mul_add-p0.ensures.value omega omega omega in
+    let hp0_a = fma-canon-a binary32 (lane_f32 known.mul-r4.result l) (lane_f32 known.mul_add-q2.result l) (lane_f32 known.mul_add-lo.result l) in
+    let hp0_b = fma-canon-b binary32 (lane_f32 known.mul-r4.result l) (lane_f32 known.mul_add-q2.result l) (lane_f32 known.mul_add-lo.result l) in
+    let hp0_c = fma-canon-c binary32 (lane_f32 known.mul-r4.result l) (lane_f32 known.mul_add-q2.result l) (lane_f32 known.mul_add-lo.result l) in
+    let hbd = simd_fma known.mul-r2.result known.mul_add-p0.result known.args.r known.mul_add-body.result l known.mul_add-body.ensures.value omega omega omega in
+    let hbd_a = fma-canon-a binary32 (lane_f32 known.mul-r2.result l) (lane_f32 known.mul_add-p0.result l) (lane_f32 known.args.r l) in
+    let hbd_b = fma-canon-b binary32 (lane_f32 known.mul-r2.result l) (lane_f32 known.mul_add-p0.result l) (lane_f32 known.args.r l) in
+    let h1 = splat_lane_eq 8 _ known.splat-one.result l known.splat-one.ensures.value lt in
+    let had = simd_add_rc known.splat-one.result known.mul_add-body.result known.add.result l known.add.ensures.value omega omega in
+    grind_qf only (hq0, hq1, hq2, hr2, hr4, hlo, hlo_a, hlo_b, hlo_c, hp0, hp0_a, hp0_b, hp0_c, hbd, hbd_a, hbd_b, h1, had)
+
+pub dft2_f32x8-returns {𝓁} : needs.dft2_f32x8-returns-goal {𝓁}
+dft2_f32x8-returns known l lt =
+    let hy0r = simd_f32_op (add binary32) known.args.x0r known.args.x1r known.add-y0r.result l known.add-y0r.ensures.value omega omega in
+    let hy0i = simd_f32_op (add binary32) known.args.x0i known.args.x1i known.add-y0i.result l known.add-y0i.ensures.value omega omega in
+    let hy1r = simd_f32_op (sub binary32) known.args.x0r known.args.x1r known.sub-y1r.result l known.sub-y1r.ensures.value omega omega in
+    let hy1i = simd_f32_op (sub binary32) known.args.x0i known.args.x1i known.sub-y1i.result l known.sub-y1i.ensures.value omega omega in
+    grind_qf only (hy0r, hy0i, hy1r, hy1i)
+
+pub tanh_rational_f32x8-returns {𝓁} : needs.tanh_rational_f32x8-returns-goal {𝓁}
+tanh_rational_f32x8-returns known l lt =
+    let h2 = splat_lane_eq 8 _ known.splat-two.result l known.splat-two.ensures.value lt in
+    let hden = simd_f32_op (add binary32) known.args.em1 known.splat-two.result known.add-den.result l known.add-den.ensures.value omega omega in
+    let hdiv = simd_f32_op (div binary32) known.args.em1 known.add-den.result known.div.result l known.div.ensures.value omega omega in
+    let hc = div-canon-r binary32 (lane_f32 known.args.em1 l) (lane_f32 known.add-den.result l) in
+    grind_qf only (h2, hden, hdiv, hc)
+
+pub hypot_core_fma_f32x8-returns {𝓁} : needs.hypot_core_fma_f32x8-returns-goal {𝓁}
+hypot_core_fma_f32x8-returns known l lt =
+    let hr = simd_f32_op (div binary32) known.args.mn known.args.mx known.div-r.result l known.div-r.ensures.value omega omega in
+    let h1 = splat_lane_eq 8 _ known.splat-one.result l known.splat-one.ensures.value lt in
+    let hs = simd_fma known.div-r.result known.div-r.result known.splat-one.result known.mul_add-s.result l known.mul_add-s.ensures.value omega omega omega in
+    let hca = fma-canon-a binary32 (lane_f32 known.div-r.result l) (lane_f32 known.div-r.result l) (lane_f32 known.splat-one.result l) in
+    let hcb = fma-canon-b binary32 (lane_f32 known.div-r.result l) (lane_f32 known.div-r.result l) (lane_f32 known.splat-one.result l) in
+    let hsq = simd_sqrt known.mul_add-s.result known.sqrt-sq.result l known.sqrt-sq.ensures.value omega in
+    let hcsq = sqrt-canon binary32 (lane_f32 known.mul_add-s.result l) in
+    let hm = simd_mul_rc known.args.mx known.sqrt-sq.result known.mul.result l known.mul.ensures.value omega omega in
+    grind_qf only (hr, h1, hs, hca, hcb, hsq, hcsq, hm)
+
+pub cmac_fma_f32x8-returns {𝓁} : needs.cmac_fma_f32x8-returns-goal {𝓁}
+cmac_fma_f32x8-returns known l lt =
+    cmac_fma_lane 8
+      known.args.acc_r known.args.acc_i known.args.ar known.args.ai known.args.br known.args.bi
+      known.neg-neg_ai.result known.mul_add-t_re.result known.mul_add-re.result
+      known.mul_add-t_im.result known.mul_add-im.result
+      l lt
+      known.ranges.acc_r-length known.ranges.acc_i-length
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.neg-neg_ai.range-length known.mul_add-t_re.range-length known.mul_add-t_im.range-length
+      known.neg-neg_ai.ensures.value known.mul_add-t_re.ensures.value known.mul_add-re.ensures.value
+      known.mul_add-t_im.ensures.value known.mul_add-im.ensures.value
+
+pub cmac_fma_f32x4-returns {𝓁} : needs.cmac_fma_f32x4-returns-goal {𝓁}
+cmac_fma_f32x4-returns known l lt =
+    cmac_fma_lane 4
+      known.args.acc_r known.args.acc_i known.args.ar known.args.ai known.args.br known.args.bi
+      known.neg-neg_ai.result known.mul_add-t_re.result known.mul_add-re.result
+      known.mul_add-t_im.result known.mul_add-im.result
+      l lt
+      known.ranges.acc_r-length known.ranges.acc_i-length
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.neg-neg_ai.range-length known.mul_add-t_re.range-length known.mul_add-t_im.range-length
+      known.neg-neg_ai.ensures.value known.mul_add-t_re.ensures.value known.mul_add-re.ensures.value
+      known.mul_add-t_im.ensures.value known.mul_add-im.ensures.value
+
+pub cmac_fma_f64x4-returns {𝓁} : needs.cmac_fma_f64x4-returns-goal {𝓁}
+cmac_fma_f64x4-returns known l lt =
+    cmac_fma64_lane 4
+      known.args.acc_r known.args.acc_i known.args.ar known.args.ai known.args.br known.args.bi
+      known.neg-neg_ai.result known.mul_add-t_re.result known.mul_add-re.result
+      known.mul_add-t_im.result known.mul_add-im.result
+      l lt
+      known.ranges.acc_r-length known.ranges.acc_i-length
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.neg-neg_ai.range-length known.mul_add-t_re.range-length known.mul_add-t_im.range-length
+      known.neg-neg_ai.ensures.value known.mul_add-t_re.ensures.value known.mul_add-re.ensures.value
+      known.mul_add-t_im.ensures.value known.mul_add-im.ensures.value
+
+pub crossfade_fma_f32x8-returns {𝓁} : needs.crossfade_fma_f32x8-returns-goal {𝓁}
+crossfade_fma_f32x8-returns known l lt =
+    let hd = simd_f32_op (sub binary32) known.args.b known.args.a known.sub-diff.result l known.sub-diff.ensures.value omega omega in
+    let hf = simd_fma known.args.w known.sub-diff.result known.args.a known.mul_add.result l known.mul_add.ensures.value omega omega omega in
+    let hc = fma-canon-b binary32 (lane_f32 known.args.w l) (lane_f32 known.sub-diff.result l) (lane_f32 known.args.a l) in
+    grind_qf only (hd, hf, hc)
+
+pub crossfade_fma_f64x4-returns {𝓁} : needs.crossfade_fma_f64x4-returns-goal {𝓁}
+crossfade_fma_f64x4-returns known l lt =
+    let hd = simd_op64 (sub binary64) known.args.b known.args.a known.sub-diff.result l known.sub-diff.ensures.value omega omega in
+    let hf = simd_fma64 known.args.w known.sub-diff.result known.args.a known.mul_add.result l known.mul_add.ensures.value omega omega omega in
+    let hc = fma-canon-b binary64 (lane_f64 known.args.w l) (lane_f64 known.sub-diff.result l) (lane_f64 known.args.a l) in
+    grind_qf only (hd, hf, hc)
+
+pub s16_to_f32_scale_f32x8-returns {𝓁} : needs.s16_to_f32_scale_f32x8-returns-goal {𝓁}
+s16_to_f32_scale_f32x8-returns known l lt =
+    let hcast =
+        ap (λ xs. get_or xs l canonical_nan) known.cast-flt.ensures.value
+        ∙ get_or-map-lt (of_int binary32) known.args.samples l (pos 0) canonical_nan omega in
+    let hmul = simd_mul known.cast-flt.result known.args.scale known.mul.result l known.mul.ensures.value omega omega in
+    grind_qf only (hcast, hmul)
+
+pub mix_add_f32x8-returns {𝓁} : needs.mix_add_f32x8-returns-goal {𝓁}
+mix_add_f32x8-returns known l lt =
+    simd_f32_op (add binary32) known.args.acc known.args.src known.add.result l known.add.ensures.value omega omega
+
+pub mix_add_f32x16-returns {𝓁} : needs.mix_add_f32x16-returns-goal {𝓁}
+mix_add_f32x16-returns known l lt =
+    simd_f32_op (add binary32) known.args.acc known.args.src known.add.result l known.add.ensures.value omega omega
+
+pub cmul_fma_f32x16-returns {𝓁} : needs.cmul_fma_f32x16-returns-goal {𝓁}
+cmul_fma_f32x16-returns known l lt =
+    cmul_fma_lane 16
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.mul.result known.neg-neg_aibi.result known.mul_add-re.result
+      known.mul-aibr.result known.mul_add-im.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.mul.range-length known.neg-neg_aibi.range-length known.mul-aibr.range-length
+      known.mul.ensures.value known.neg-neg_aibi.ensures.value known.mul_add-re.ensures.value
+      known.mul-aibr.ensures.value known.mul_add-im.ensures.value
+
+pub conj_cmul_fma_f32x16-returns {𝓁} : needs.conj_cmul_fma_f32x16-returns-goal {𝓁}
+conj_cmul_fma_f32x16-returns known l lt =
+    conj_cmul_fma_lane 16
+      known.args.ar known.args.ai known.args.br known.args.bi
+      known.mul-aibi.result known.mul_add-re.result known.neg-neg_ar.result
+      known.mul-aibr.result known.mul_add-im.result
+      l lt
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.mul-aibi.range-length known.neg-neg_ar.range-length known.mul-aibr.range-length
+      known.mul-aibi.ensures.value known.mul_add-re.ensures.value
+      known.neg-neg_ar.ensures.value known.mul-aibr.ensures.value known.mul_add-im.ensures.value
+
+pub cmac_fma_f32x16-returns {𝓁} : needs.cmac_fma_f32x16-returns-goal {𝓁}
+cmac_fma_f32x16-returns known l lt =
+    cmac_fma_lane 16
+      known.args.acc_r known.args.acc_i known.args.ar known.args.ai known.args.br known.args.bi
+      known.neg-neg_ai.result known.mul_add-t_re.result known.mul_add-re.result
+      known.mul_add-t_im.result known.mul_add-im.result
+      l lt
+      known.ranges.acc_r-length known.ranges.acc_i-length
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.neg-neg_ai.range-length known.mul_add-t_re.range-length known.mul_add-t_im.range-length
+      known.neg-neg_ai.ensures.value known.mul_add-t_re.ensures.value known.mul_add-re.ensures.value
+      known.mul_add-t_im.ensures.value known.mul_add-im.ensures.value
+
+pub cmac_fma_f64x8-returns {𝓁} : needs.cmac_fma_f64x8-returns-goal {𝓁}
+cmac_fma_f64x8-returns known l lt =
+    cmac_fma64_lane 8
+      known.args.acc_r known.args.acc_i known.args.ar known.args.ai known.args.br known.args.bi
+      known.neg-neg_ai.result known.mul_add-t_re.result known.mul_add-re.result
+      known.mul_add-t_im.result known.mul_add-im.result
+      l lt
+      known.ranges.acc_r-length known.ranges.acc_i-length
+      known.ranges.ar-length known.ranges.ai-length known.ranges.br-length known.ranges.bi-length
+      known.neg-neg_ai.range-length known.mul_add-t_re.range-length known.mul_add-t_im.range-length
+      known.neg-neg_ai.ensures.value known.mul_add-t_re.ensures.value known.mul_add-re.ensures.value
+      known.mul_add-t_im.ensures.value known.mul_add-im.ensures.value
+
+pub dft2_f32x16-returns {𝓁} : needs.dft2_f32x16-returns-goal {𝓁}
+dft2_f32x16-returns known l lt =
+    let hy0r = simd_f32_op (add binary32) known.args.x0r known.args.x1r known.add-y0r.result l known.add-y0r.ensures.value omega omega in
+    let hy0i = simd_f32_op (add binary32) known.args.x0i known.args.x1i known.add-y0i.result l known.add-y0i.ensures.value omega omega in
+    let hy1r = simd_f32_op (sub binary32) known.args.x0r known.args.x1r known.sub-y1r.result l known.sub-y1r.ensures.value omega omega in
+    let hy1i = simd_f32_op (sub binary32) known.args.x0i known.args.x1i known.sub-y1i.result l known.sub-y1i.ensures.value omega omega in
+    grind_qf only (hy0r, hy0i, hy1r, hy1i)
+
+pub crossfade_fma_f32x16-returns {𝓁} : needs.crossfade_fma_f32x16-returns-goal {𝓁}
+crossfade_fma_f32x16-returns known l lt =
+    let hd = simd_f32_op (sub binary32) known.args.b known.args.a known.sub-diff.result l known.sub-diff.ensures.value omega omega in
+    let hf = simd_fma known.args.w known.sub-diff.result known.args.a known.mul_add.result l known.mul_add.ensures.value omega omega omega in
+    let hc = fma-canon-b binary32 (lane_f32 known.args.w l) (lane_f32 known.sub-diff.result l) (lane_f32 known.args.a l) in
+    grind_qf only (hd, hf, hc)
+
+pub crossfade_fma_f64x8-returns {𝓁} : needs.crossfade_fma_f64x8-returns-goal {𝓁}
+crossfade_fma_f64x8-returns known l lt =
+    let hd = simd_op64 (sub binary64) known.args.b known.args.a known.sub-diff.result l known.sub-diff.ensures.value omega omega in
+    let hf = simd_fma64 known.args.w known.sub-diff.result known.args.a known.mul_add.result l known.mul_add.ensures.value omega omega omega in
+    let hc = fma-canon-b binary64 (lane_f64 known.args.w l) (lane_f64 known.sub-diff.result l) (lane_f64 known.args.a l) in
+    grind_qf only (hd, hf, hc)
+
+pub s16_to_f32_scale_f32x16-returns {𝓁} : needs.s16_to_f32_scale_f32x16-returns-goal {𝓁}
+s16_to_f32_scale_f32x16-returns known l lt =
+    let hcast =
+        ap (λ xs. get_or xs l canonical_nan) known.cast-flt.ensures.value
+        ∙ get_or-map-lt (of_int binary32) known.args.samples l (pos 0) canonical_nan omega in
+    let hmul = simd_mul known.cast-flt.result known.args.scale known.mul.result l known.mul.ensures.value omega omega in
+    grind_qf only (hcast, hmul)
+
+pub dit_butterfly_fma_f32x8-returns {𝓁} : needs.dit_butterfly_fma_f32x8-returns-goal {𝓁}
+dit_butterfly_fma_f32x8-returns known l lt =
+    let ht = known.cmul_fma_f32x8-t.ensures.value l lt in
+    let hd = known.dft2_f32x8.ensures.value l lt in
+    let c1 = add-canon-r binary32 (lane_f32 known.args.x0r l) (lane_f32 known.cmul_fma_f32x8-t.result.0 l) in
+    let c2 = add-canon-r binary32 (lane_f32 known.args.x0i l) (lane_f32 known.cmul_fma_f32x8-t.result.1 l) in
+    let c3 = sub-canon-r binary32 (lane_f32 known.args.x0r l) (lane_f32 known.cmul_fma_f32x8-t.result.0 l) in
+    let c4 = sub-canon-r binary32 (lane_f32 known.args.x0i l) (lane_f32 known.cmul_fma_f32x8-t.result.1 l) in
+    grind_qf only (ht, hd, c1, c2, c3, c4)
+
+pub dit_butterfly_fma_f32x16-returns {𝓁} : needs.dit_butterfly_fma_f32x16-returns-goal {𝓁}
+dit_butterfly_fma_f32x16-returns known l lt =
+    let ht = known.cmul_fma_f32x16-t.ensures.value l lt in
+    let hd = known.dft2_f32x16.ensures.value l lt in
+    let c1 = add-canon-r binary32 (lane_f32 known.args.x0r l) (lane_f32 known.cmul_fma_f32x16-t.result.0 l) in
+    let c2 = add-canon-r binary32 (lane_f32 known.args.x0i l) (lane_f32 known.cmul_fma_f32x16-t.result.1 l) in
+    let c3 = sub-canon-r binary32 (lane_f32 known.args.x0r l) (lane_f32 known.cmul_fma_f32x16-t.result.0 l) in
+    let c4 = sub-canon-r binary32 (lane_f32 known.args.x0i l) (lane_f32 known.cmul_fma_f32x16-t.result.1 l) in
+    grind_qf only (ht, hd, c1, c2, c3, c4)
+
+pub r2c_unpack_fma_f32x8-returns {𝓁} : needs.r2c_unpack_fma_f32x8-returns-goal {𝓁}
+r2c_unpack_fma_f32x8-returns known l lt =
+    let hszr = simd_f32_op (add binary32) known.args.zr known.args.cr known.add-szr.result l known.add-szr.ensures.value omega omega in
+    let her = simd_mul_cr known.add-szr.result known.args.half known.mul-er.result l known.mul-er.ensures.value omega omega in
+    let hdzi = simd_f32_op (sub binary32) known.args.zi known.args.ci known.sub-dzi.result l known.sub-dzi.ensures.value omega omega in
+    let hei = simd_mul_cr known.sub-dzi.result known.args.half known.mul-ei.result l known.mul-ei.ensures.value omega omega in
+    let hszi = simd_f32_op (add binary32) known.args.zi known.args.ci known.add-szi.result l known.add-szi.ensures.value omega omega in
+    let hor = simd_mul_cr known.add-szi.result known.args.half known.mul-or_.result l known.mul-or_.ensures.value omega omega in
+    let hdcr = simd_f32_op (sub binary32) known.args.cr known.args.zr known.sub-dcr.result l known.sub-dcr.ensures.value omega omega in
+    let hoi = simd_mul_cr known.sub-dcr.result known.args.half known.mul-oi.result l known.mul-oi.ensures.value omega omega in
+    let ht = known.cmul_fma_f32x8-t.ensures.value l lt in
+    let ctr1 = fma-canon-b binary32 (lane_f32 known.args.wr l) (lane_f32 known.mul-or_.result l) (neg (mul binary32 (lane_f32 known.args.wi l) (lane_f32 known.mul-oi.result l))) in
+    let ctr2 = mul-canon-r binary32 (lane_f32 known.args.wi l) (lane_f32 known.mul-oi.result l) in
+    let cti1 = fma-canon-b binary32 (lane_f32 known.args.wr l) (lane_f32 known.mul-oi.result l) (mul binary32 (lane_f32 known.args.wi l) (lane_f32 known.mul-or_.result l)) in
+    let cti2 = mul-canon-r binary32 (lane_f32 known.args.wi l) (lane_f32 known.mul-or_.result l) in
+    let hxkr = simd_add_cc known.mul-er.result known.cmul_fma_f32x8-t.result.0 known.add-xkr.result l known.add-xkr.ensures.value omega omega in
+    let hxki = simd_add_cc known.mul-ei.result known.cmul_fma_f32x8-t.result.1 known.add-xki.result l known.add-xki.ensures.value omega omega in
+    let hxmkr = simd_sub_cc known.mul-er.result known.cmul_fma_f32x8-t.result.0 known.sub-xmkr.result l known.sub-xmkr.ensures.value omega omega in
+    let hxmki = simd_sub_cc known.cmul_fma_f32x8-t.result.1 known.mul-ei.result known.sub-xmki.result l known.sub-xmki.ensures.value omega omega in
+    grind_qf only (hszr, her, hdzi, hei, hszi, hor, hdcr, hoi, ht, ctr1, ctr2, cti1, cti2, hxkr, hxki, hxmkr, hxmki)
+
+pub r2c_unpack_fma_f32x16-returns {𝓁} : needs.r2c_unpack_fma_f32x16-returns-goal {𝓁}
+r2c_unpack_fma_f32x16-returns known l lt =
+    let hszr = simd_f32_op (add binary32) known.args.zr known.args.cr known.add-szr.result l known.add-szr.ensures.value omega omega in
+    let her = simd_mul_cr known.add-szr.result known.args.half known.mul-er.result l known.mul-er.ensures.value omega omega in
+    let hdzi = simd_f32_op (sub binary32) known.args.zi known.args.ci known.sub-dzi.result l known.sub-dzi.ensures.value omega omega in
+    let hei = simd_mul_cr known.sub-dzi.result known.args.half known.mul-ei.result l known.mul-ei.ensures.value omega omega in
+    let hszi = simd_f32_op (add binary32) known.args.zi known.args.ci known.add-szi.result l known.add-szi.ensures.value omega omega in
+    let hor = simd_mul_cr known.add-szi.result known.args.half known.mul-or_.result l known.mul-or_.ensures.value omega omega in
+    let hdcr = simd_f32_op (sub binary32) known.args.cr known.args.zr known.sub-dcr.result l known.sub-dcr.ensures.value omega omega in
+    let hoi = simd_mul_cr known.sub-dcr.result known.args.half known.mul-oi.result l known.mul-oi.ensures.value omega omega in
+    let ht = known.cmul_fma_f32x16-t.ensures.value l lt in
+    let ctr1 = fma-canon-b binary32 (lane_f32 known.args.wr l) (lane_f32 known.mul-or_.result l) (neg (mul binary32 (lane_f32 known.args.wi l) (lane_f32 known.mul-oi.result l))) in
+    let ctr2 = mul-canon-r binary32 (lane_f32 known.args.wi l) (lane_f32 known.mul-oi.result l) in
+    let cti1 = fma-canon-b binary32 (lane_f32 known.args.wr l) (lane_f32 known.mul-oi.result l) (mul binary32 (lane_f32 known.args.wi l) (lane_f32 known.mul-or_.result l)) in
+    let cti2 = mul-canon-r binary32 (lane_f32 known.args.wi l) (lane_f32 known.mul-or_.result l) in
+    let hxkr = simd_add_cc known.mul-er.result known.cmul_fma_f32x16-t.result.0 known.add-xkr.result l known.add-xkr.ensures.value omega omega in
+    let hxki = simd_add_cc known.mul-ei.result known.cmul_fma_f32x16-t.result.1 known.add-xki.result l known.add-xki.ensures.value omega omega in
+    let hxmkr = simd_sub_cc known.mul-er.result known.cmul_fma_f32x16-t.result.0 known.sub-xmkr.result l known.sub-xmkr.ensures.value omega omega in
+    let hxmki = simd_sub_cc known.cmul_fma_f32x16-t.result.1 known.mul-ei.result known.sub-xmki.result l known.sub-xmki.ensures.value omega omega in
+    grind_qf only (hszr, her, hdzi, hei, hszi, hor, hdcr, hoi, ht, ctr1, ctr2, cti1, cti2, hxkr, hxki, hxmkr, hxmki)
+
+pub r2c_pack_fma_f32x8-returns {𝓁} : needs.r2c_pack_fma_f32x8-returns-goal {𝓁}
+r2c_pack_fma_f32x8-returns known l lt =
+    let hsxr = simd_f32_op (add binary32) known.args.xr known.args.yr known.add-sxr.result l known.add-sxr.ensures.value omega omega in
+    let her = simd_mul_cr known.add-sxr.result known.args.half known.mul-er.result l known.mul-er.ensures.value omega omega in
+    let hdxi = simd_f32_op (sub binary32) known.args.xi known.args.yi known.sub-dxi.result l known.sub-dxi.ensures.value omega omega in
+    let hei = simd_mul_cr known.sub-dxi.result known.args.half known.mul-ei.result l known.mul-ei.ensures.value omega omega in
+    let hdxr = simd_f32_op (sub binary32) known.args.xr known.args.yr known.sub-dxr.result l known.sub-dxr.ensures.value omega omega in
+    let hdr = simd_mul_cr known.sub-dxr.result known.args.half known.mul-dr.result l known.mul-dr.ensures.value omega omega in
+    let hsxi = simd_f32_op (add binary32) known.args.xi known.args.yi known.add-sxi.result l known.add-sxi.ensures.value omega omega in
+    let hdi = simd_mul_cr known.add-sxi.result known.args.half known.mul-di.result l known.mul-di.ensures.value omega omega in
+    let ho = known.conj_cmul_fma_f32x8-o.ensures.value l lt in
+    let cor1 = fma-canon-a binary32 (lane_f32 known.mul-dr.result l) (lane_f32 known.args.wr l) (mul binary32 (lane_f32 known.mul-di.result l) (lane_f32 known.args.wi l)) in
+    let cor2 = mul-canon-l binary32 (lane_f32 known.mul-di.result l) (lane_f32 known.args.wi l) in
+    let coi1 = fma-canon-a binary32 (neg (lane_f32 known.mul-dr.result l)) (lane_f32 known.args.wi l) (mul binary32 (lane_f32 known.mul-di.result l) (lane_f32 known.args.wr l)) in
+    let coi2 = mul-canon-l binary32 (lane_f32 known.mul-di.result l) (lane_f32 known.args.wr l) in
+    let hzkr = simd_sub_cc known.mul-er.result known.conj_cmul_fma_f32x8-o.result.1 known.sub-zkr.result l known.sub-zkr.ensures.value omega omega in
+    let hzki = simd_add_cc known.mul-ei.result known.conj_cmul_fma_f32x8-o.result.0 known.add-zki.result l known.add-zki.ensures.value omega omega in
+    let hzmkr = simd_add_cc known.mul-er.result known.conj_cmul_fma_f32x8-o.result.1 known.add-zmkr.result l known.add-zmkr.ensures.value omega omega in
+    let hzmki = simd_sub_cc known.conj_cmul_fma_f32x8-o.result.0 known.mul-ei.result known.sub-zmki.result l known.sub-zmki.ensures.value omega omega in
+    grind_qf only (hsxr, her, hdxi, hei, hdxr, hdr, hsxi, hdi, ho, cor1, cor2, coi1, coi2, hzkr, hzki, hzmkr, hzmki)
+
+pub r2c_pack_fma_f32x16-returns {𝓁} : needs.r2c_pack_fma_f32x16-returns-goal {𝓁}
+r2c_pack_fma_f32x16-returns known l lt =
+    let hsxr = simd_f32_op (add binary32) known.args.xr known.args.yr known.add-sxr.result l known.add-sxr.ensures.value omega omega in
+    let her = simd_mul_cr known.add-sxr.result known.args.half known.mul-er.result l known.mul-er.ensures.value omega omega in
+    let hdxi = simd_f32_op (sub binary32) known.args.xi known.args.yi known.sub-dxi.result l known.sub-dxi.ensures.value omega omega in
+    let hei = simd_mul_cr known.sub-dxi.result known.args.half known.mul-ei.result l known.mul-ei.ensures.value omega omega in
+    let hdxr = simd_f32_op (sub binary32) known.args.xr known.args.yr known.sub-dxr.result l known.sub-dxr.ensures.value omega omega in
+    let hdr = simd_mul_cr known.sub-dxr.result known.args.half known.mul-dr.result l known.mul-dr.ensures.value omega omega in
+    let hsxi = simd_f32_op (add binary32) known.args.xi known.args.yi known.add-sxi.result l known.add-sxi.ensures.value omega omega in
+    let hdi = simd_mul_cr known.add-sxi.result known.args.half known.mul-di.result l known.mul-di.ensures.value omega omega in
+    let ho = known.conj_cmul_fma_f32x16-o.ensures.value l lt in
+    let cor1 = fma-canon-a binary32 (lane_f32 known.mul-dr.result l) (lane_f32 known.args.wr l) (mul binary32 (lane_f32 known.mul-di.result l) (lane_f32 known.args.wi l)) in
+    let cor2 = mul-canon-l binary32 (lane_f32 known.mul-di.result l) (lane_f32 known.args.wi l) in
+    let coi1 = fma-canon-a binary32 (neg (lane_f32 known.mul-dr.result l)) (lane_f32 known.args.wi l) (mul binary32 (lane_f32 known.mul-di.result l) (lane_f32 known.args.wr l)) in
+    let coi2 = mul-canon-l binary32 (lane_f32 known.mul-di.result l) (lane_f32 known.args.wr l) in
+    let hzkr = simd_sub_cc known.mul-er.result known.conj_cmul_fma_f32x16-o.result.1 known.sub-zkr.result l known.sub-zkr.ensures.value omega omega in
+    let hzki = simd_add_cc known.mul-ei.result known.conj_cmul_fma_f32x16-o.result.0 known.add-zki.result l known.add-zki.ensures.value omega omega in
+    let hzmkr = simd_add_cc known.mul-er.result known.conj_cmul_fma_f32x16-o.result.1 known.add-zmkr.result l known.add-zmkr.ensures.value omega omega in
+    let hzmki = simd_sub_cc known.conj_cmul_fma_f32x16-o.result.0 known.mul-ei.result known.sub-zmki.result l known.sub-zmki.ensures.value omega omega in
+    grind_qf only (hsxr, her, hdxi, hei, hdxr, hdr, hsxi, hdi, ho, cor1, cor2, coi1, coi2, hzkr, hzki, hzmkr, hzmki)
+
+pub fdl_slot_idx-returns {𝓁} : needs.fdl_slot_idx-returns-goal {𝓁}
+fdl_slot_idx-returns known =
+    let hlt = fdl_slot_lt known.args.head known.args.age known.args.n known.requires.0 in
+    grind only (hlt, known.a.is, known.sum.is, known.requires)
+
+pub fdl_advance_idx-returns {𝓁} : needs.fdl_advance_idx-returns-goal {𝓁}
+fdl_advance_idx-returns known =
+    elim known.if-next-n.branch
+      [ inl way ↦
+          let hm : known.args.n % known.args.n ≡ 0 = mod_self known.args.n in
+          grind only (hm, known.next.is, way.if-next-n.is, known.requires, way.value-is)
+      | inr way ↦
+          let hlt : known.args.head + 1 < known.args.n = omega only (known.next.is, way.if-next-n.is, known.requires) in
+          let hm : (known.args.head + 1) % known.args.n ≡ known.args.head + 1 = mod-eq_of_lt hlt in
+          grind only (hm, hlt, known.next.is, way.value-is)
+      ]
+
+pub subframe_range-returns {𝓁} : needs.subframe_range-returns-goal {𝓁}
+subframe_range-returns known =
+    let hmono = subframe_monotone known.args.p known.args.r known.args.s known.requires.0 in
+    let hbound = subframe_in_bounds known.args.p known.args.r known.args.s known.requires.0 known.requires.1 in
+    grind only (hmono, hbound, known.lo.is, known.hi.is, known.requires)
+
+pub two_adic_triggers-overflow_sub-mask {𝓁} : needs.two_adic_triggers-overflow_sub-mask-goal {𝓁}
+two_adic_triggers-overflow_sub-mask known =
+    let hp_lt : 2 ^ known.args.j < 2 ^ 64 = two-pow-lt-two-pow known.args.j 64 omega in
+    let hper_lt : 2 ^ suc known.args.j < 2 ^ 64 = two-pow-lt-two-pow (suc known.args.j) 64 omega in
+    let hp_mod : 2 ^ known.args.j % 2 ^ 64 ≡ 2 ^ known.args.j = mod-eq_of_lt hp_lt in
+    let hper_mod : 2 ^ suc known.args.j % 2 ^ 64 ≡ 2 ^ suc known.args.j = mod-eq_of_lt hper_lt in
+    let hp_pos = two-pow-pos (suc known.args.j) in
+    grind only (hp_mod, hper_mod, hp_pos, known.phase.is, known.period.is)
+
+pub two_adic_triggers-returns {𝓁} : needs.two_adic_triggers-returns-goal {𝓁}
+two_adic_triggers-returns known =
+    let hp_lt : 2 ^ known.args.j < 2 ^ 64 = two-pow-lt-two-pow known.args.j 64 omega in
+    let hper_lt : 2 ^ suc known.args.j < 2 ^ 64 = two-pow-lt-two-pow (suc known.args.j) 64 omega in
+    let hp_mod : 2 ^ known.args.j % 2 ^ 64 ≡ 2 ^ known.args.j = mod-eq_of_lt hp_lt in
+    let hper_mod : 2 ^ suc known.args.j % 2 ^ 64 ≡ 2 ^ suc known.args.j = mod-eq_of_lt hper_lt in
+    let hand = bit_and_two_pow_sub_one (suc known.args.j) known.args.n in
+    grind only (hp_mod, hper_mod, hand, known.phase.is, known.period.is, known.mask.is)
+
+pub bf_indices-returns {𝓁} : needs.bf_indices-returns-goal {𝓁}
+bf_indices-returns known =
+    let hp = two-pow-pos known.args.s in
+    let hhalf_lt : 2 ^ known.args.s < 2 ^ 64 = two-pow-lt-two-pow known.args.s 64 omega in
+    let hbase_lt : known.args.g * 2 ^ suc known.args.s < 2 ^ 64 = omega only (known.requires) in
+    let hhalf_mod : 2 ^ known.args.s % 2 ^ 64 ≡ 2 ^ known.args.s = mod-eq_of_lt hhalf_lt in
+    let hbase_mod : (known.args.g * 2 ^ suc known.args.s) % 2 ^ 64 ≡ known.args.g * 2 ^ suc known.args.s = mod-eq_of_lt hbase_lt in
+    grind only (hp, hhalf_mod, hbase_mod, known.half.is, known.base.is, known.lo.is, known.hi.is, known.wide_words.address_space)
+
+pub bitrev_u32-loop-rem-init {𝓁} : needs.bitrev_u32-loop-rem-init-goal {𝓁}
+bitrev_u32-loop-rem-init known =
+    let h1 = bitrev_acc_init known.args.w known.args.x in
+    let hp = two-pow-pos (known.args.w - known.args.w) in
+    grind only (h1, hp)
+
+pub bitrev_u32-loop-rem-preserved {𝓁} : needs.bitrev_u32-loop-rem-preserved-goal {𝓁}
+bitrev_u32-loop-rem-preserved known =
+    let r = known.rem.result in
+    let hrem_eq : known.loop-rem.rem ≡ suc r = omega only (known.rem.is, known.loop-rem-test.is) in
+    let hk_le : known.args.w - known.loop-rem.rem ≤ 31 = omega only (known.requires, known.loop-rem.invariant.0, known.loop-rem-test.is) in
+    let hpow_le : 2 ^ (known.args.w - known.loop-rem.rem) ≤ 2 ^ 31 = two-pow-le-two-pow (known.args.w - known.loop-rem.rem) 31 hk_le in
+    let hsh_lt : known.loop-rem.acc * 2 < 2 ^ 32 = omega only (known.loop-rem.invariant.1, hpow_le) in
+    let hsh_mod : (known.loop-rem.acc * 2) % 2 ^ 32 ≡ known.loop-rem.acc * 2 = mod-eq_of_lt hsh_lt in
+    let hbit_eq = bit_and_two_pow_sub_one 1 known.loop-rem.cur in
+    let hbound = bitrev_acc_bound known.loop-rem.acc known.loop-rem.cur (known.args.w - known.loop-rem.rem) known.loop-rem.invariant.1 in
+    let hstep = bitrev_acc_step known.loop-rem.acc known.loop-rem.cur r in
+    let hk_eq : known.args.w - r ≡ suc (known.args.w - known.loop-rem.rem) = omega only (known.rem.is, known.loop-rem.invariant.0, known.loop-rem-test.is) in
+    grind only (hrem_eq, hsh_mod, hbit_eq, hbound, hstep, hk_eq, known.rem.is, known.shifted.is, known.bit.is, known.acc.is, known.cur.is, known.loop-rem.invariant)
+
+pub bitrev_u32-returns {𝓁} : needs.bitrev_u32-returns-goal {𝓁}
+bitrev_u32-returns known =
+    let h0 : known.loop-rem.rem ≡ 0 = omega only (known.loop-rem-test.is) in
+    let hdone = bitrev_acc_done known.loop-rem.acc known.loop-rem.cur in
+    grind only (h0, hdone, known.loop-rem.invariant)

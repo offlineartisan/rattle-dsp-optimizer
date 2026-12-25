@@ -1,0 +1,153 @@
+-- Real-to-Complex (R2C) FFT Hermitian unpack/pack, bit-reversal permutation, and
+-- Cooley-Tukey stage butterfly index specs. Zero axioms.
+
+from Prim.Native.Nat use bit_or, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌/◌, ◌^◌
+from Rattle.dsp_core.specs.Complex use
+    cmul_fma32, cmul_fma64, cmul_q_im, cmul_q_re, conj_cmul_fma32, conj_cmul_fma64, conj_mul_q_im,
+    conj_mul_q_re
+from RattleIeee.Arithmetic use add, mul, sub
+from RattleIeee.Float use Float, binary32, binary64
+from reals.Rational.Rat use ℚ, ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌//◌
+
+-- Exact rational 1/2.
+abbrev pub q_half : ℚ
+q_half = 1 // 2
+
+-- ============================================================================
+-- R2C Hermitian Unpack (from half-length complex DFT bins Z_k, Z_{M-k})
+-- ============================================================================
+-- Given Z_k = (zr, zi), Z_{M-k} = (cr, ci), and twiddle W = (wr, wi):
+--   E = (Z_k + conj(Z_{M-k})) / 2 = ((zr + cr)/2, (zi - ci)/2)
+--   O = -j*(Z_k - conj(Z_{M-k})) / 2 = ((zi + ci)/2, (cr - zr)/2)
+--   T = W * O
+--   X_k     = E + T
+--   X_{M-k} = conj(E - T)
+
+abbrev pub r2c_even_re_q : ℚ → ℚ → ℚ → ℚ
+r2c_even_re_q half zr cr = (zr +ℚ cr) *ℚ half
+
+abbrev pub r2c_even_im_q : ℚ → ℚ → ℚ → ℚ
+r2c_even_im_q half zi ci = (zi -ℚ ci) *ℚ half
+
+abbrev pub r2c_odd_re_q : ℚ → ℚ → ℚ → ℚ
+r2c_odd_re_q half zi ci = (zi +ℚ ci) *ℚ half
+
+abbrev pub r2c_odd_im_q : ℚ → ℚ → ℚ → ℚ
+r2c_odd_im_q half zr cr = (cr -ℚ zr) *ℚ half
+
+abbrev pub r2c_unpack_xk_re_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+r2c_unpack_xk_re_q half zr zi cr ci wr wi =
+    r2c_even_re_q half zr cr +ℚ cmul_q_re wr wi (r2c_odd_re_q half zi ci) (r2c_odd_im_q half zr cr)
+
+abbrev pub r2c_unpack_xk_im_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+r2c_unpack_xk_im_q half zr zi cr ci wr wi =
+    r2c_even_im_q half zi ci +ℚ cmul_q_im wr wi (r2c_odd_re_q half zi ci) (r2c_odd_im_q half zr cr)
+
+abbrev pub r2c_unpack_xmk_re_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+r2c_unpack_xmk_re_q half zr zi cr ci wr wi =
+    r2c_even_re_q half zr cr -ℚ cmul_q_re wr wi (r2c_odd_re_q half zi ci) (r2c_odd_im_q half zr cr)
+
+abbrev pub r2c_unpack_xmk_im_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+r2c_unpack_xmk_im_q half zr zi cr ci wr wi =
+    cmul_q_im wr wi (r2c_odd_re_q half zi ci) (r2c_odd_im_q half zr cr) -ℚ r2c_even_im_q half zi ci
+
+-- ============================================================================
+-- R2C Hermitian Inverse Pack (from Hermitian spectrum bins X_k, X_{M-k})
+-- ============================================================================
+-- Given X_k = (xr, xi), X_{M-k} = (yr, yi), and twiddle W = (wr, wi):
+--   E = (X_k + conj(X_{M-k})) / 2 = ((xr + yr)/2, (xi - yi)/2)
+--   D = (X_k - conj(X_{M-k})) / 2 = ((xr - yr)/2, (xi + yi)/2)
+--   O = D * conj(W)
+--   Z_k     = E + j*O = (E_r - O_i, E_i + O_r)
+--   Z_{M-k} = conj(E - j*O) = (E_r + O_i, O_r - E_i)
+
+abbrev pub r2c_pack_zk_re_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+r2c_pack_zk_re_q half xr xi yr yi wr wi =
+    (xr +ℚ yr) *ℚ half
+    -ℚ conj_mul_q_im ((xr -ℚ yr) *ℚ half) ((xi +ℚ yi) *ℚ half) wr wi
+
+abbrev pub r2c_pack_zk_im_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+r2c_pack_zk_im_q half xr xi yr yi wr wi =
+    (xi -ℚ yi) *ℚ half
+    +ℚ conj_mul_q_re ((xr -ℚ yr) *ℚ half) ((xi +ℚ yi) *ℚ half) wr wi
+
+abbrev pub r2c_pack_zmk_re_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+r2c_pack_zmk_re_q half xr xi yr yi wr wi =
+    (xr +ℚ yr) *ℚ half
+    +ℚ conj_mul_q_im ((xr -ℚ yr) *ℚ half) ((xi +ℚ yi) *ℚ half) wr wi
+
+abbrev pub r2c_pack_zmk_im_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+r2c_pack_zmk_im_q half xr xi yr yi wr wi =
+    conj_mul_q_re ((xr -ℚ yr) *ℚ half) ((xi +ℚ yi) *ℚ half) wr wi
+    -ℚ (xi -ℚ yi) *ℚ half
+
+-- DC and Nyquist unpack / pack over ℚ.
+abbrev pub r2c_dc_q : ℚ → ℚ → ℚ
+r2c_dc_q zr zi = zr +ℚ zi
+
+abbrev pub r2c_nyq_q : ℚ → ℚ → ℚ
+r2c_nyq_q zr zi = zr -ℚ zi
+
+-- ============================================================================
+-- Bit-Reversal Permutation & Cooley-Tukey Stage Butterfly Indexing over ℕ
+-- ============================================================================
+
+-- Reverse the lowest `w` bits of `x`.
+unfoldable pub bitrev : ℕ → ℕ → ℕ
+bitrev zero _ = zero
+bitrev (suc w) x = bit_or ((x % 2) * 2 ^ w) (bitrev w (x / 2))
+
+-- Cooley-Tukey radix-2 butterfly index pair at stage `s` (half-stride 2^s), group `g`, offset `j`.
+abbrev pub bf_lo : ℕ → ℕ → ℕ → ℕ
+bf_lo s g j = g * (2 * 2 ^ s) + j
+
+abbrev pub bf_hi : ℕ → ℕ → ℕ → ℕ
+bf_hi s g j = g * (2 * 2 ^ s) + j + 2 ^ s
+
+-- ============================================================================
+-- IEEE-754 FMA R2C Hermitian Unpack & Pack (binary32 & binary64, 0 ULP)
+-- ============================================================================
+
+abbrev pub r2c_unpack_fma32 :
+    Float → Float → Float → Float → Float → Float → Float → ((Float × Float) × (Float × Float))
+r2c_unpack_fma32 half zr zi cr ci wr wi =
+    let er = mul binary32 (add binary32 zr cr) half in
+    let ei = mul binary32 (sub binary32 zi ci) half in
+    let or_ = mul binary32 (add binary32 zi ci) half in
+    let oi = mul binary32 (sub binary32 cr zr) half in
+    let t = cmul_fma32 wr wi or_ oi in
+    ((add binary32 er t.0, add binary32 ei t.1),
+     (sub binary32 er t.0, sub binary32 t.1 ei))
+
+abbrev pub r2c_unpack_fma64 :
+    Float → Float → Float → Float → Float → Float → Float → ((Float × Float) × (Float × Float))
+r2c_unpack_fma64 half zr zi cr ci wr wi =
+    let er = mul binary64 (add binary64 zr cr) half in
+    let ei = mul binary64 (sub binary64 zi ci) half in
+    let or_ = mul binary64 (add binary64 zi ci) half in
+    let oi = mul binary64 (sub binary64 cr zr) half in
+    let t = cmul_fma64 wr wi or_ oi in
+    ((add binary64 er t.0, add binary64 ei t.1),
+     (sub binary64 er t.0, sub binary64 t.1 ei))
+
+abbrev pub r2c_pack_fma32 :
+    Float → Float → Float → Float → Float → Float → Float → ((Float × Float) × (Float × Float))
+r2c_pack_fma32 half xr xi yr yi wr wi =
+    let er = mul binary32 (add binary32 xr yr) half in
+    let ei = mul binary32 (sub binary32 xi yi) half in
+    let dr = mul binary32 (sub binary32 xr yr) half in
+    let di = mul binary32 (add binary32 xi yi) half in
+    let o = conj_cmul_fma32 dr di wr wi in
+    ((sub binary32 er o.1, add binary32 ei o.0),
+     (add binary32 er o.1, sub binary32 o.0 ei))
+
+abbrev pub r2c_pack_fma64 :
+    Float → Float → Float → Float → Float → Float → Float → ((Float × Float) × (Float × Float))
+r2c_pack_fma64 half xr xi yr yi wr wi =
+    let er = mul binary64 (add binary64 xr yr) half in
+    let ei = mul binary64 (sub binary64 xi yi) half in
+    let dr = mul binary64 (sub binary64 xr yr) half in
+    let di = mul binary64 (add binary64 xi yi) half in
+    let o = conj_cmul_fma64 dr di wr wi in
+    ((sub binary64 er o.1, add binary64 ei o.0),
+     (add binary64 er o.1, sub binary64 o.0 ei))

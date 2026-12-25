@@ -1,0 +1,19 @@
+-- Exact algebraic scaling identity for overflow-safe hypot over ℚ.
+
+from RattleFloats.Solve.Rat use alike, atom, ring
+from reals.Rational.Rat use ℚ, 𝟙, ◌+◌ as ◌+ℚ◌, ◌*◌ as ◌*ℚ◌
+from std.Path use ap, sym, ◌∙◌, ◌≡◌
+
+-- When mx * inv = 1, mx^2 * ((mn * inv)^2 + 1) = mn^2 + mx^2.
+pub hypot_scale_sq_q : (mn mx inv : ℚ) → mx *ℚ inv ≡ 𝟙
+    → (mx *ℚ mx) *ℚ ((mn *ℚ inv) *ℚ (mn *ℚ inv) +ℚ 𝟙) ≡ mn *ℚ mn +ℚ mx *ℚ mx
+hypot_scale_sq_q mn mx inv h =
+    let step1 : (mx *ℚ mx) *ℚ ((mn *ℚ inv) *ℚ (mn *ℚ inv) +ℚ 𝟙)
+                ≡ (mn *ℚ mn) *ℚ ((mx *ℚ inv) *ℚ (mx *ℚ inv)) +ℚ mx *ℚ mx =
+        ring (reify atom) unfold alike in tt in
+    let step2 : (mn *ℚ mn) *ℚ ((mx *ℚ inv) *ℚ (mx *ℚ inv)) +ℚ mx *ℚ mx
+                ≡ (mn *ℚ mn) *ℚ (𝟙 *ℚ 𝟙) +ℚ mx *ℚ mx =
+        ap (λ u. (mn *ℚ mn) *ℚ (u *ℚ u) +ℚ mx *ℚ mx) h in
+    let step3 : (mn *ℚ mn) *ℚ (𝟙 *ℚ 𝟙) +ℚ mx *ℚ mx ≡ mn *ℚ mn +ℚ mx *ℚ mx =
+        ring (reify atom) unfold alike in tt in
+    step1 ∙ step2 ∙ step3

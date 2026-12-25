@@ -1,0 +1,30 @@
+-- Exact algebraic and IEEE-754 bit-level lemmas for exponential range reduction,
+-- polynomial evaluation (Estrin ≡ Horner), and 2^e exponent reconstruction.
+
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌*◌, ◌/◌, ◌%◌, ◌<◌
+from Rattle.dsp_core.specs.Exp use poly5_estrin_q, poly5_horner_q
+from RattleFloats.Solve.Rat use alike, atom, ring
+from reals.Rational.Rat use ℚ
+from std.Path use ◌≡◌
+
+-- Degree-5 Estrin evaluation is algebraically identical to Horner over ℚ.
+pub estrin5_eq_horner5_q : (r c0 c1 c2 c3 c4 c5 : ℚ)
+    → poly5_estrin_q r c0 c1 c2 c3 c4 c5 ≡ poly5_horner_q r c0 c1 c2 c3 c4 c5
+estrin5_eq_horner5_q r c0 c1 c2 c3 c4 c5 = ring (reify atom) unfold alike in tt
+
+-- IEEE-754 binary32 exponent bit-packing roundtrip: ((q << 23) >> 23) & 0xff = q for q < 256.
+pub pow2i_exp_roundtrip_f32 : (q : ℕ) → q < 256 → ((q * 8388608) / 8388608) % 256 ≡ q
+pow2i_exp_roundtrip_f32 q lt = omega
+
+-- IEEE-754 binary64 exponent bit-packing roundtrip: ((q << 52) >> 52) & 0x7ff = q for q < 2048.
+pub pow2i_exp_roundtrip_f64 : (q : ℕ) → q < 2048 → ((q * 4503599627370496) / 4503599627370496) % 2048 ≡ q
+pow2i_exp_roundtrip_f64 q lt = omega
+
+-- Split-exponent reconstruction (LoadExpShortRange / ldexp2): e/2 + (e - e/2) = e.
+pub ldexp2_split_exact : (e : ℕ) → (e / 2) + (e - e / 2) ≡ e
+ldexp2_split_exact e = omega
+
+-- Magic-number rounding LSB parity for binary32 (kMagic = 1.5 * 2^23 = 0x4b400000):
+-- adding 0x4b400000 preserves parity.
+pub magic_lsb_parity_f32 : (q : ℕ) → (q + 1262485504) % 2 ≡ q % 2
+magic_lsb_parity_f32 q = omega

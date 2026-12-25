@@ -7,4 +7,12 @@ pub mod ComplexAlgebra
 pub mod SimdLanes64
 pub mod BiquadAlgebra
 pub mod BiquadLanes
+pub mod ExpAlgebra
+pub mod FftAlgebra
+pub mod HypotAlgebra
 pub mod ZRing
+pub mod ScheduleAlgebra
+pub mod R2cFftAlgebra
+pub mod CrossfadeAlgebra
+pub mod PcmConvertAlgebra
+pub mod WaitFreeSlotAlgebra

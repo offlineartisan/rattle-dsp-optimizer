@@ -1,0 +1,68 @@
+-- Exact 0-axiom linear crossfade theorems over ℚ:
+--   1. Partition of unity: (1 - w) + w = 1
+--   2. Algebraic equivalence of 1-FMA lerp `a + w*(b - a)` with `(1 - w)*a + w*b`
+--   3. Endpoints (w = 0 -> a, w = 1 -> b) and constant-signal preservation
+--   4. Convexity / zero-overshoot bounds: if lo <= a, b <= hi and 0 <= w <= 1, then lo <= y <= hi
+--   5. Discrete linear ramp weight bounds & partition of unity for i / n (i <= n, 0 < n)
+
+from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌<◌, ◌≤◌
+from Rattle.dsp_core.specs.Crossfade use crossfade_q
+from RattleFloats.Solve.Rat use alike, atom, follows, lin, ring, ◌&◌, ◌✕◌
+from reals.Rational.Rat use nat, ℚ, 𝟘, 𝟙, ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌//◌, ◌≤◌ as ◌≤ℚ◌
+from reals.Rational.RatLaws use //-mul, nat-add, nat_mono
+from std.Path use ap, sym, ◌∙◌, ◌≡◌
+
+pub crossfade_partition_of_unity_q : (w : ℚ) → (𝟙 -ℚ w) +ℚ w ≡ 𝟙
+crossfade_partition_of_unity_q w = ring (reify atom) unfold alike in tt
+
+-- Proves that 1-FMA lerp `a + w*(b - a)` is algebraically identical to `(1 - w)*a + w*b`.
+pub crossfade_fma_equiv_q : (a b w : ℚ) → a +ℚ w *ℚ (b -ℚ a) ≡ crossfade_q a b w
+crossfade_fma_equiv_q a b w = ring (reify atom) unfold alike in tt
+
+pub crossfade_at_zero_q : (a b : ℚ) → crossfade_q a b 𝟘 ≡ a
+crossfade_at_zero_q a b = ring (reify atom) unfold alike in tt
+
+pub crossfade_at_one_q : (a b : ℚ) → crossfade_q a b 𝟙 ≡ b
+crossfade_at_one_q a b = ring (reify atom) unfold alike in tt
+
+pub crossfade_constant_q : (x w : ℚ) → crossfade_q x x w ≡ x
+crossfade_constant_q x w = ring (reify atom) unfold alike in tt
+
+-- Convexity lower bound: no undershoot below min(a, b) for any 0 <= w <= 1.
+pub crossfade_convex_lower_q : (lo a b w : ℚ)
+    → 𝟘 ≤ℚ w → w ≤ℚ 𝟙
+    → lo ≤ℚ a → lo ≤ℚ b
+    → lo ≤ℚ crossfade_q a b w
+crossfade_convex_lower_q lo a b w hw0 hw1 ha hb =
+    let h1w : 𝟘 ≤ℚ 𝟙 -ℚ w = lin hw1 (reify atom) unfold follows in tt in
+    let hlo_a : 𝟘 ≤ℚ a -ℚ lo = lin ha (reify atom) unfold follows in tt in
+    let hlo_b : 𝟘 ≤ℚ b -ℚ lo = lin hb (reify atom) unfold follows in tt in
+    lin (h1w ✕ hlo_a & hw0 ✕ hlo_b) (reify atom) unfold follows in tt
+
+-- Convexity upper bound: no overshoot / clipping above max(a, b) for any 0 <= w <= 1.
+pub crossfade_convex_upper_q : (hi a b w : ℚ)
+    → 𝟘 ≤ℚ w → w ≤ℚ 𝟙
+    → a ≤ℚ hi → b ≤ℚ hi
+    → crossfade_q a b w ≤ℚ hi
+crossfade_convex_upper_q hi a b w hw0 hw1 ha hb =
+    let h1w : 𝟘 ≤ℚ 𝟙 -ℚ w = lin hw1 (reify atom) unfold follows in tt in
+    let ha_hi : 𝟘 ≤ℚ hi -ℚ a = lin ha (reify atom) unfold follows in tt in
+    let hb_hi : 𝟘 ≤ℚ hi -ℚ b = lin hb (reify atom) unfold follows in tt in
+    lin (h1w ✕ ha_hi & hw0 ✕ hb_hi) (reify atom) unfold follows in tt
+
+-- Discrete linear ramp weights w_i = i // n and (n - i) // n sum to 1 (for i <= n, 0 < n).
+pub crossfade_discrete_unity_q : (i n : ℕ)
+    → 0 < n → i ≤ n
+    → ((n - i) // n) +ℚ (i // n) ≡ 𝟙
+crossfade_discrete_unity_q i n hn hle =
+    let h_sum_n : (n - i) + i ≡ n = omega only (hle) in
+    let h1 : ((n - i) // n) *ℚ nat n ≡ nat (n - i) = //-mul (n - i) n hn in
+    let h2 : (i // n) *ℚ nat n ≡ nat i = //-mul i n hn in
+    let h3 : nat (n - i) +ℚ nat i ≡ nat n = sym (nat-add (n - i) i) ∙ ap nat h_sum_n in
+    let h_mul : (((n - i) // n) +ℚ (i // n)) *ℚ nat n ≡ 𝟙 *ℚ nat n =
+        lin (h1 & h2 & h3) (reify atom) unfold follows in tt in
+    let h_inv : (1 // n) *ℚ nat n ≡ 𝟙 = //-mul 1 n hn in
+    let hm2 : ((((n - i) // n) +ℚ (i // n)) *ℚ nat n) *ℚ (1 // n) ≡ (𝟙 *ℚ nat n) *ℚ (1 // n) =
+        ap (λ x. x *ℚ (1 // n)) h_mul in
+    let inv_lhs = ap (λ x. (((n - i) // n) +ℚ (i // n)) *ℚ x) h_inv in
+    lin (hm2 & h_inv & inv_lhs) (reify atom) unfold follows in tt

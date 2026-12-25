@@ -1,0 +1,78 @@
+-- Exponential building blocks: 2-part Cody-Waite range reduction and generic degree-5
+-- Horner / Estrin FMA polynomials (binary32, binary64, and exact ℚ).
+-- Parameterized by coefficients so Highway, ISPC, SLEEF, and Kokkos can share the same specs.
+
+from RattleIeee.Arithmetic use add, div, mul, mul_add, sub
+from RattleIeee.Bits use of_bits
+from RattleIeee.Float use Float, Format, binary32, binary64
+from reals.Rational.Rat use ℚ, ◌+◌ as ◌+ℚ◌, ◌*◌ as ◌*ℚ◌
+
+-- 2-part Cody-Waite FMA range reduction: r = fma(q, c_lo, fma(q, c_hi, x)).
+abbrev pub cw_reduce_fma : Format → Float → Float → Float → Float → Float
+cw_reduce_fma fmt x q c_hi c_lo = mul_add fmt q c_lo (mul_add fmt q c_hi x)
+
+abbrev pub cw_reduce_fma32 : Float → Float → Float → Float → Float
+cw_reduce_fma32 = cw_reduce_fma binary32
+
+abbrev pub cw_reduce_fma64 : Float → Float → Float → Float → Float
+cw_reduce_fma64 = cw_reduce_fma binary64
+
+-- 2-part Cody-Waite non-FMA range reduction: r = (x - q * c_hi) - q * c_lo.
+abbrev pub cw_reduce_nofma : Format → Float → Float → Float → Float → Float
+cw_reduce_nofma fmt x q c_hi c_lo = sub fmt (sub fmt x (mul fmt q c_hi)) (mul fmt q c_lo)
+
+abbrev pub cw_reduce_nofma32 : Float → Float → Float → Float → Float
+cw_reduce_nofma32 = cw_reduce_nofma binary32
+
+abbrev pub cw_reduce_nofma64 : Float → Float → Float → Float → Float
+cw_reduce_nofma64 = cw_reduce_nofma binary64
+
+-- Degree-5 Horner FMA polynomial for exp(r) - 1 - r:
+--   P_5(r) = c0 + r*(c1 + r*(c2 + r*(c3 + r*(c4 + r*c5))))
+--   exp_horner5_fma32(r) = 1.0 + fma(r * r, P_5(r), r)
+abbrev pub exp_horner5_fma32 : Float → Float → Float → Float → Float → Float → Float → Float
+exp_horner5_fma32 r c0 c1 c2 c3 c4 c5 =
+    let p4 = mul_add binary32 c5 r c4 in
+    let p3 = mul_add binary32 p4 r c3 in
+    let p2 = mul_add binary32 p3 r c2 in
+    let p1 = mul_add binary32 p2 r c1 in
+    let p0 = mul_add binary32 p1 r c0 in
+    let r2 = mul binary32 r r in
+    add binary32 (of_bits binary32 0x3f800000) (mul_add binary32 r2 p0 r)
+
+-- Degree-5 Estrin FMA polynomial for exp(r) - 1 - r:
+--   q0 = fma(r, c1, c0), q1 = fma(r, c3, c2), q2 = fma(r, c5, c4)
+--   r2 = r * r, r4 = r2 * r2
+--   P_5(r) = fma(r4, q2, fma(r2, q1, q0))
+--   exp_estrin5_fma32(r) = 1.0 + fma(r2, P_5(r), r)
+abbrev pub exp_estrin5_fma32 : Float → Float → Float → Float → Float → Float → Float → Float
+exp_estrin5_fma32 r c0 c1 c2 c3 c4 c5 =
+    let q0 = mul_add binary32 r c1 c0 in
+    let q1 = mul_add binary32 r c3 c2 in
+    let q2 = mul_add binary32 r c5 c4 in
+    let r2 = mul binary32 r r in
+    let r4 = mul binary32 r2 r2 in
+    let lo = mul_add binary32 r2 q1 q0 in
+    let p0 = mul_add binary32 r4 q2 lo in
+    add binary32 (of_bits binary32 0x3f800000) (mul_add binary32 r2 p0 r)
+
+-- Exact ℚ polynomial forms for algebraic equivalence (Estrin ≡ Horner).
+abbrev pub poly5_horner_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+poly5_horner_q r c0 c1 c2 c3 c4 c5 =
+    c0 +ℚ r *ℚ (c1 +ℚ r *ℚ (c2 +ℚ r *ℚ (c3 +ℚ r *ℚ (c4 +ℚ r *ℚ c5))))
+
+abbrev pub poly5_estrin_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+poly5_estrin_q r c0 c1 c2 c3 c4 c5 =
+    let q0 = c0 +ℚ r *ℚ c1 in
+    let q1 = c2 +ℚ r *ℚ c3 in
+    let q2 = c4 +ℚ r *ℚ c5 in
+    let r2 = r *ℚ r in
+    let r4 = r2 *ℚ r2 in
+    q0 +ℚ r2 *ℚ q1 +ℚ r4 *ℚ q2
+
+-- Tanh rational reconstruction from em1 = exp(2*x) - 1: em1 / (em1 + 2.0).
+abbrev pub tanh_rational32 : Float → Float
+tanh_rational32 em1 = div binary32 em1 (add binary32 em1 (of_bits binary32 0x40000000))
+
+abbrev pub tanh_rational64 : Float → Float
+tanh_rational64 em1 = div binary64 em1 (add binary64 em1 (of_bits binary64 0x4000000000000000))

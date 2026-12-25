@@ -1,0 +1,16 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use bit_or, ℕ, ◌*◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.dsp_core.crate.given use bitrev_u32-given
+from Rattle.dsp_core.specs.R2cFft use bitrev
+from std.Path use ◌≡◌
+
+abbrev pub bitrev_u32 {𝓁} : bitrev_u32-given {𝓁, _}
+bitrev_u32 = record {
+  loop-rem = λ now.
+      (now.rem ≤ now.args.w)
+      × (now.acc < 2 ^ (now.args.w - now.rem))
+      × (bit_or (now.acc * 2 ^ now.rem) (bitrev now.rem now.cur) ≡ bitrev now.args.w now.args.x);
+  loop-rem-measure = λ now. now.rem;
+}

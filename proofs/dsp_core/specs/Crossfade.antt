@@ -1,0 +1,16 @@
+-- Linear crossfade specs over ℚ (exact convex combination) and IEEE-754 binary32/64 (1-FMA lerp).
+
+from RattleIeee.Arithmetic use mul_add, sub
+from RattleIeee.Float use Float, binary32, binary64
+from reals.Rational.Rat use ℚ, 𝟙, ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌
+
+-- Exact rational linear crossfade: (1 - w) * a + w * b.
+abbrev pub crossfade_q : ℚ → ℚ → ℚ → ℚ
+crossfade_q a b w = (𝟙 -ℚ w) *ℚ a +ℚ w *ℚ b
+
+-- Single-FMA lerp form: fma(w, b - a, a), binary32 & binary64.
+abbrev pub crossfade_fma32 : Float → Float → Float → Float
+crossfade_fma32 a b w = mul_add binary32 w (sub binary32 b a) a
+
+abbrev pub crossfade_fma64 : Float → Float → Float → Float
+crossfade_fma64 a b w = mul_add binary64 w (sub binary64 b a) a

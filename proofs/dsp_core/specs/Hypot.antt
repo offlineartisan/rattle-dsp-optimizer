@@ -1,0 +1,15 @@
+-- Overflow-safe hypot core: mx * sqrt(fma(mn / mx, mn / mx, 1.0)).
+
+from RattleIeee.Arithmetic use div, mul, mul_add, sqrt
+from RattleIeee.Bits use of_bits
+from RattleIeee.Float use Float, binary32, binary64
+
+abbrev pub hypot_core_fma32 : Float → Float → Float
+hypot_core_fma32 mn mx =
+    let r = div binary32 mn mx in
+    mul binary32 mx (sqrt binary32 (mul_add binary32 r r (of_bits binary32 0x3f800000)))
+
+abbrev pub hypot_core_fma64 : Float → Float → Float
+hypot_core_fma64 mn mx =
+    let r = div binary64 mn mx in
+    mul binary64 mx (sqrt binary64 (mul_add binary64 r r (of_bits binary64 0x3ff0000000000000)))

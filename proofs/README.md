@@ -8,7 +8,7 @@ This directory is a standalone Bazel module (`module(name = "rattle_dsp_proofs")
 
 | Package | Contents |
 |---|---|
-| `//dsp_core` | Proved scalar/SIMD binary32 & binary64 arithmetic, complex multiply/FMA/conjugate/magnitude, DF1/DF2T biquads, canonicalization rules (`Canon`), SIMD lane extraction (`SimdLanes`, `SimdLanes64`, `ComplexLanes`, `BiquadLanes`), ℚ algebra (`ComplexAlgebra`, `BiquadAlgebra`), and ℤ → ℚ ring embedding (`ZRing`). See [docs/dsp/DSP_CORE.md](../docs/dsp/DSP_CORE.md). |
+| `//dsp_core` | Proved scalar/AVX2/AVX-512 binary32 & binary64 arithmetic, complex multiply/CMAC/conjugate/magnitude, DF1/DF2/DF2T biquads, radix-2/DIT butterflies & R2C Hermitian unpack/pack, crossfade & PCM conversion, executable schedule/bit-reversal/clamp primitives, canonicalization (`Canon`), SIMD lane extraction (`SimdLanes`, `SimdLanes64`, `ComplexLanes`, `BiquadLanes`), exact algebra (`ComplexAlgebra`, `BiquadAlgebra`, `FftAlgebra`, `R2cFftAlgebra`, `ScheduleAlgebra`, `WaitFreeSlotAlgebra`, `CrossfadeAlgebra`, `PcmConvertAlgebra`, `ExpAlgebra`, `HypotAlgebra`), and ℤ → ℚ ring embedding (`ZRing`). See [docs/dsp/DSP_CORE.md](../docs/dsp/DSP_CORE.md). |
 
 ## Test standalone
 

@@ -1,0 +1,258 @@
+-- Exact 0-axiom theorems for partitioned convolution scheduling:
+--   1. 2-Adic Disjoint Residue Theorem (zero multi-rate FFT collisions for all stages j1 != j2)
+--   2. Gardner Staggered Causality (lookahead >= 2 base blocks for every stage)
+--   3. Sub-frame Work Telescoping (exact partition coverage, zero skipped or duplicated partitions)
+--   4. Bijective IR Partition Tiling (in-bounds, injective, surjective)
+--   5. FDL Circular Ring Bijection & Zero-Copy Rotation Shift
+
+from Prim.Native.Nat use bit_and, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
+from Rattle.dsp_core.specs.Schedule use
+    fdl_advance, fdl_slot, ir_tile_idx, subframe_hi, subframe_lo, subframe_total_work,
+    subframe_work, two_adic_period, two_adic_phase
+from native.Bits use
+    eq_of_test_bit-eq, test_bit, test_bit-bit_and, test_bit-mod-two-pow, test_bit-two-pow,
+    test_bit-two-pow-sub-one, two-pow-pos
+from native.Bool use eqb, eqb-eq-false_iff, eqb-eq-true_iff, ltb, ltb-eq-true_iff
+from native.Nat use
+    add-mod_right, div-add-mod', div-lt_iff_lt-mul, le-div_iff_mul-le, mod-add-mod,
+    mod-eq_of_lt, mod-lt, mul-le-mul_right
+from std.Bool use false, true, ◌&&◌
+from std.Logic use inl, inr, ◌≢◌, ◌⊎◌
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
+
+-- ============================================================================
+-- 1. 2-Adic Disjoint Residue Theorem & Gardner Staggered Causality
+-- ============================================================================
+
+-- Helper: if j1 < j2 and n % 2^(j1+1) = 2^j1 and n % 2^(j2+1) = 2^j2, contradiction via bit j1.
+two_adic_lt_absurd : (n j1 j2 : ℕ)
+    → j1 < j2
+    → n % two_adic_period j1 ≡ two_adic_phase j1
+    → n % two_adic_period j2 ≡ two_adic_phase j2
+    → ⊥
+two_adic_lt_absurd n j1 j2 lt h1 h2 =
+    let lt1 : ltb j1 (suc j1) ≡ true = (ltb-eq-true_iff j1 (suc j1)).1 omega in
+    let lt2 : ltb j1 (suc j2) ≡ true = (ltb-eq-true_iff j1 (suc j2)).1 omega in
+    let eq1 : eqb j1 j1 ≡ true = (eqb-eq-true_iff j1 j1).1 refl in
+    let ne2 : eqb j1 j2 ≡ false = (eqb-eq-false_iff j1 j2).1 (λ eq. omega) in
+    let b1 : test_bit n j1 ≡ true =
+        sym (ap (λ b. b && test_bit n j1) lt1)
+        ∙ sym (test_bit-mod-two-pow (suc j1) n j1)
+        ∙ ap (λ x. test_bit x j1) h1
+        ∙ test_bit-two-pow j1 j1
+        ∙ eq1 in
+    let b2 : test_bit n j1 ≡ false =
+        sym (ap (λ b. b && test_bit n j1) lt2)
+        ∙ sym (test_bit-mod-two-pow (suc j2) n j1)
+        ∙ ap (λ x. test_bit x j1) h2
+        ∙ test_bit-two-pow j2 j1
+        ∙ ne2 in
+    let tf : true ≡ false = sym b1 ∙ b2 in
+    cc only (tf)
+
+-- Universal 2-Adic Disjoint Residue Theorem:
+-- At most one staggered 2-adic stage can trigger on any block index n.
+pub two_adic_disjoint_residues : (n j1 j2 : ℕ)
+    → n % two_adic_period j1 ≡ two_adic_phase j1
+    → n % two_adic_period j2 ≡ two_adic_phase j2
+    → j1 ≡ j2
+two_adic_disjoint_residues n j1 j2 h1 h2 =
+    grind only (two_adic_lt_absurd n j1 j2, two_adic_lt_absurd n j2 j1, h1, h2)
+
+-- Contrapositive: distinct stages (j1 < j2) never collide on the same block n.
+pub two_adic_no_collision : (n j1 j2 : ℕ)
+    → j1 < j2
+    → n % two_adic_period j1 ≡ two_adic_phase j1
+    → n % two_adic_period j2 ≢ two_adic_phase j2
+two_adic_no_collision n j1 j2 lt h1 h2 = two_adic_lt_absurd n j1 j2 lt h1 h2
+
+-- Positive-index form (k >= 1): period 2^k, phase 2^(k-1).
+pub two_adic_disjoint_pos : (n k1 k2 : ℕ)
+    → 1 ≤ k1 → 1 ≤ k2
+    → n % 2 ^ k1 ≡ 2 ^ (k1 - 1)
+    → n % 2 ^ k2 ≡ 2 ^ (k2 - 1)
+    → k1 ≡ k2
+two_adic_disjoint_pos n zero _ le1 _ _ _ = absurd omega
+two_adic_disjoint_pos n (suc j1) zero _ le2 _ _ = absurd omega
+two_adic_disjoint_pos n (suc j1) (suc j2) _ _ h1 h2 =
+    let e1 : suc j1 - 1 ≡ j1 = omega in
+    let e2 : suc j2 - 1 ≡ j2 = omega in
+    let h1' : n % two_adic_period j1 ≡ two_adic_phase j1 = rw e1 at h1 in
+    let h2' : n % two_adic_period j2 ≡ two_adic_phase j2 = rw e2 at h2 in
+    ap suc (two_adic_disjoint_residues n j1 j2 h1' h2')
+
+-- Gardner Staggered Causality: for every stage j >= 0, phase + 1 = 2^j + 1 >= 2 base blocks
+-- of causal lookahead are available before the stage's first output block is consumed.
+pub two_adic_gardner_causal : (j : ℕ) → 2 ≤ two_adic_phase j + 1
+two_adic_gardner_causal j =
+    let hp = two-pow-pos j in
+    omega only (hp)
+
+-- ============================================================================
+-- 2. Sub-Frame Work Telescoping (Exact Partition Coverage)
+-- ============================================================================
+
+pub subframe_start_zero : (p r : ℕ) → subframe_lo p r 0 ≡ 0
+subframe_start_zero p r = omega
+
+mul_div_cancel_r : (p r : ℕ) → 0 < r → (r * p) / r ≡ p
+mul_div_cancel_r p r hr =
+    let hge : p ≤ (r * p) / r = (le-div_iff_mul-le hr).1 (omega only (hr)) in
+    let hlt : (r * p) / r < suc p = (div-lt_iff_lt-mul hr).1 (omega only (hr)) in
+    omega only (hge, hlt)
+
+pub subframe_end_full : (p r : ℕ) → 0 < r → subframe_lo p r r ≡ p
+subframe_end_full p r hr = mul_div_cancel_r p r hr
+
+pub subframe_contiguous : (p r s : ℕ) → subframe_hi p r s ≡ subframe_lo p r (suc s)
+subframe_contiguous _ _ _ = refl
+
+pub subframe_monotone : (p r s : ℕ) → 0 < r → subframe_lo p r s ≤ subframe_hi p r s
+subframe_monotone p r s hr =
+    let hmul : s * p ≤ suc s * p = mul-le-mul_right p omega in
+    let hdiv : (s * p) / r * r ≤ s * p = omega in
+    (le-div_iff_mul-le hr).1 (omega only (hmul, hdiv))
+
+pub subframe_in_bounds : (p r s : ℕ) → 0 < r → s < r → subframe_hi p r s ≤ p
+subframe_in_bounds p r s hr hs =
+    let hmul : suc s * p ≤ r * p = mul-le-mul_right p omega in
+    let hdiv : (suc s * p) / r * r ≤ suc s * p = omega in
+    let hle : (suc s * p) / r < suc p = (div-lt_iff_lt-mul hr).1 (omega only (hmul, hr)) in
+    omega only (hle)
+
+-- Telescoping sum: total partitions processed over sub-frames 0..k-1 equals subframe_lo p r k.
+pub subframe_telescoping : (p r k : ℕ) → 0 < r → subframe_total_work p r k ≡ subframe_lo p r k
+unfolding subframe_total_work
+subframe_telescoping p r zero hr = sym (subframe_start_zero p r)
+subframe_telescoping p r (suc k) hr =
+    let ih = subframe_telescoping p r k hr in
+    let hm = subframe_monotone p r k hr in
+    omega only (ih, hm)
+
+-- Full frame conservation: across all r sub-frames, exactly p partitions are processed (0 skipped, 0 dup).
+pub subframe_covers_all : (p r : ℕ) → 0 < r → subframe_total_work p r r ≡ p
+subframe_covers_all p r hr = subframe_telescoping p r r hr ∙ subframe_end_full p r hr
+
+-- ============================================================================
+-- 3. Bijective IR Partition Tiling
+-- ============================================================================
+
+pub ir_tile_in_bounds : (off block_size num_parts part sample : ℕ)
+    → part < num_parts
+    → sample < block_size
+    → ir_tile_idx off block_size part sample < off + num_parts * block_size
+ir_tile_in_bounds off block_size num_parts part sample hp hs =
+    let h1 : suc part * block_size ≤ num_parts * block_size = mul-le-mul_right block_size omega in
+    omega only (h1, hs)
+
+pub ir_tile_injective : (off block_size p1 s1 p2 s2 : ℕ)
+    → s1 < block_size → s2 < block_size
+    → ir_tile_idx off block_size p1 s1 ≡ ir_tile_idx off block_size p2 s2
+    → (p1 ≡ p2) × (s1 ≡ s2)
+ir_tile_injective off block_size p1 s1 p2 s2 hs1 hs2 eq =
+    let e : p1 * block_size + s1 ≡ p2 * block_size + s2 = omega only (eq) in
+    let hp : p1 ≡ p2 =
+        let h1 : ¬ (p1 < p2) = λ lt.
+            let m : suc p1 * block_size ≤ p2 * block_size = mul-le-mul_right block_size omega in
+            omega only (m, hs1, e) in
+        let h2 : ¬ (p2 < p1) = λ lt.
+            let m : suc p2 * block_size ≤ p1 * block_size = mul-le-mul_right block_size omega in
+            omega only (m, hs2, e) in
+        grind only (h1, h2) in
+    let e2 : p2 * block_size + s1 ≡ p2 * block_size + s2 = rw hp at e in
+    (hp, omega only (e2))
+
+pub ir_tile_surjective : (off block_size num_parts k : ℕ)
+    → 0 < block_size
+    → k < num_parts * block_size
+    → (k / block_size < num_parts)
+      × (k % block_size < block_size)
+      × (ir_tile_idx off block_size (k / block_size) (k % block_size) ≡ off + k)
+ir_tile_surjective off block_size num_parts k hb hk =
+    let hq : k / block_size < num_parts = (div-lt_iff_lt-mul hb).1 hk in
+    let hr : k % block_size < block_size = mod-lt k hb in
+    let hdm : k / block_size * block_size + k % block_size ≡ k = div-add-mod' k block_size in
+    (hq, hr, omega only (hdm))
+
+-- ============================================================================
+-- 4. FDL Circular Ring Bijection & Zero-Copy Rotation Shift
+-- ============================================================================
+
+pub fdl_slot_lt : (head age n : ℕ) → 0 < n → fdl_slot head age n < n
+fdl_slot_lt head age n hn = mod-lt (head + n - age % n) hn
+
+-- Injectivity on ages 0..n-1: distinct ages map to distinct physical slots.
+pub fdl_slot_inj : (head a1 a2 n : ℕ)
+    → head < n → a1 < n → a2 < n
+    → fdl_slot head a1 n ≡ fdl_slot head a2 n
+    → a1 ≡ a2
+fdl_slot_inj head a1 a2 n hh ha1 ha2 eq =
+    let m1 : a1 % n ≡ a1 = mod-eq_of_lt ha1 in
+    let m2 : a2 % n ≡ a2 = mod-eq_of_lt ha2 in
+    let eq' : (head + n - a1) % n ≡ (head + n - a2) % n =
+        sym (ap (λ x. (head + n - x) % n) m1) ∙ eq ∙ ap (λ x. (head + n - x) % n) m2 in
+    let hn : 0 < n = omega only (hh) in
+    let q1 : (head + n - a1) / n * n + (head + n - a1) % n ≡ head + n - a1 = div-add-mod' (head + n - a1) n in
+    let q2 : (head + n - a2) / n * n + (head + n - a2) % n ≡ head + n - a2 = div-add-mod' (head + n - a2) n in
+    let r1 : (head + n - a1) % n < n = mod-lt (head + n - a1) hn in
+    let r2 : (head + n - a2) % n < n = mod-lt (head + n - a2) hn in
+    let q1_lt : (head + n - a1) / n < 2 = (div-lt_iff_lt-mul hn).1 (omega only (hh, ha1)) in
+    let q2_lt : (head + n - a2) / n < 2 = (div-lt_iff_lt-mul hn).1 (omega only (hh, ha2)) in
+    grind only (hh, ha1, ha2, eq', q1, q2, r1, r2, q1_lt, q2_lt)
+
+-- Surjectivity: every physical slot s < n is hit by a unique age a < n.
+pub fdl_slot_surj : (head s n : ℕ)
+    → head < n → s < n
+    → (a : ℕ) × (a < n) × (fdl_slot head a n ≡ s)
+fdl_slot_surj head s n hh hs =
+    let hn : 0 < n = omega only (hh) in
+    let a : ℕ = (head + n - s) % n in
+    let ha : a < n = mod-lt (head + n - s) hn in
+    let ma : a % n ≡ a = mod-eq_of_lt ha in
+    let qa : (head + n - s) / n * n + a ≡ head + n - s = div-add-mod' (head + n - s) n in
+    let step : (head + n - a) % n ≡ s =
+        let h_case : (head + n - a ≡ s) ⊎ (head + n - a ≡ s + n) =
+            let qle : (head + n - s) / n < 2 = (div-lt_iff_lt-mul hn).1 (omega only (hh, hs)) in
+            grind only (hh, hs, ha, qa, qle) in
+        elim h_case
+          [ inl e0 ↦ rw e0 (mod-eq_of_lt hs)
+          | inr e1 ↦ rw e1 (add-mod_right s n ∙ mod-eq_of_lt hs)
+          ] in
+    (a, ha, ap (λ x. (head + n - x) % n) ma ∙ step)
+
+-- Zero-copy rotation invariant: advancing head by 1 mod n shifts age a to age (a + 1)
+-- at the exact same physical slot, so history never moves in memory.
+pub fdl_advance_age_shift : (head a n : ℕ)
+    → head < n → a < n
+    → fdl_slot (fdl_advance head n) (a + 1) n ≡ fdl_slot head a n
+fdl_advance_age_shift head a n hh ha =
+    let hn : 0 < n = omega only (hh) in
+    let ma : a % n ≡ a = mod-eq_of_lt ha in
+    let qh : (head + 1) / n * n + (head + 1) % n ≡ head + 1 = div-add-mod' (head + 1) n in
+    let rh : (head + 1) % n < n = mod-lt (head + 1) hn in
+    let qa : (a + 1) / n * n + (a + 1) % n ≡ a + 1 = div-add-mod' (a + 1) n in
+    let ra : (a + 1) % n < n = mod-lt (a + 1) hn in
+    let qh_lt : (head + 1) / n < 2 = (div-lt_iff_lt-mul hn).1 (omega only (hh)) in
+    let qa_lt : (a + 1) / n < 2 = (div-lt_iff_lt-mul hn).1 (omega only (ha)) in
+    let lhs_val : ℕ = (head + 1) % n + n - (a + 1) % n in
+    let rhs_val : ℕ = head + n - a in
+    let h_rel : (lhs_val ≡ rhs_val) ⊎ ((lhs_val ≡ rhs_val + n) ⊎ (rhs_val ≡ lhs_val + n)) =
+        grind only (hh, ha, qh, rh, qa, ra, qh_lt, qa_lt) in
+    let h_mod : lhs_val % n ≡ rhs_val % n =
+        elim h_rel
+          [ inl e0 ↦ ap (λ x. x % n) e0
+          | inr r ↦ elim r
+              [ inl e1 ↦ rw e1 (add-mod_right rhs_val n)
+              | inr e2 ↦ sym (rw e2 (add-mod_right lhs_val n))
+              ]
+          ] in
+    h_mod ∙ sym (ap (λ x. (head + n - x) % n) ma)
+
+-- Bitmask modulo identity: n & (2^k - 1) = n % 2^k (enables branchless power-of-2 modulo).
+pub bit_and_two_pow_sub_one : (k n : ℕ) → bit_and n (2 ^ k - 1) ≡ n % 2 ^ k
+bit_and_two_pow_sub_one k n =
+    eq_of_test_bit-eq (bit_and n (2 ^ k - 1)) (n % 2 ^ k) (λ i.
+        let h1 = test_bit-bit_and n (2 ^ k - 1) i in
+        let h2 = test_bit-two-pow-sub-one k i in
+        let h3 = test_bit-mod-two-pow k n i in
+        grind only (h1, h2, h3))

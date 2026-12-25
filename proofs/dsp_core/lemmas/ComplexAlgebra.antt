@@ -1,6 +1,7 @@
 -- Exact complex-number identities over ℚ, each closed by the ring solver.
 
-from Rattle.dsp_core.specs.Complex use cmul_q_im, cmul_q_re, conj_mul_q_im, conj_mul_q_re, magsq_q
+from Rattle.dsp_core.specs.Complex use
+    cmac_q_im, cmac_q_re, cmul_q_im, cmul_q_re, conj_mul_q_im, conj_mul_q_re, magsq_q
 from RattleFloats.Solve.Rat use alike, atom, ring
 from reals.Rational.Rat use ℚ, 𝟘, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌*◌ as ◌*ℚ◌
 from std.Path use ◌≡◌
@@ -45,3 +46,39 @@ hermitian_self_im_q ar ai = ring (reify atom) unfold alike in tt
 -- |t a|^2 = t^2 |a|^2 for a real tap t.
 pub scale_norm_sq_q : (t ar ai : ℚ) → magsq_q (t *ℚ ar) (t *ℚ ai) ≡ (t *ℚ t) *ℚ magsq_q ar ai
 scale_norm_sq_q t ar ai = ring (reify atom) unfold alike in tt
+
+-- Planar complex multiply-accumulate algebraic identities over ℚ.
+pub cmac_re_eq_add_cmul_q : (acc_r ar ai br bi : ℚ)
+    → cmac_q_re acc_r ar ai br bi ≡ acc_r +ℚ cmul_q_re ar ai br bi
+cmac_re_eq_add_cmul_q acc_r ar ai br bi = ring (reify atom) unfold alike in tt
+
+pub cmac_im_eq_add_cmul_q : (acc_i ar ai br bi : ℚ)
+    → cmac_q_im acc_i ar ai br bi ≡ acc_i +ℚ cmul_q_im ar ai br bi
+cmac_im_eq_add_cmul_q acc_i ar ai br bi = ring (reify atom) unfold alike in tt
+
+pub cmac_comm_re_q : (acc_r ar ai br bi : ℚ)
+    → cmac_q_re acc_r ar ai br bi ≡ cmac_q_re acc_r br bi ar ai
+cmac_comm_re_q acc_r ar ai br bi = ring (reify atom) unfold alike in tt
+
+pub cmac_comm_im_q : (acc_i ar ai br bi : ℚ)
+    → cmac_q_im acc_i ar ai br bi ≡ cmac_q_im acc_i br bi ar ai
+cmac_comm_im_q acc_i ar ai br bi = ring (reify atom) unfold alike in tt
+
+pub cmac_zero_acc_re_q : (ar ai br bi : ℚ)
+    → cmac_q_re 𝟘 ar ai br bi ≡ cmul_q_re ar ai br bi
+cmac_zero_acc_re_q ar ai br bi = ring (reify atom) unfold alike in tt
+
+pub cmac_zero_acc_im_q : (ar ai br bi : ℚ)
+    → cmac_q_im 𝟘 ar ai br bi ≡ cmul_q_im ar ai br bi
+cmac_zero_acc_im_q ar ai br bi = ring (reify atom) unfold alike in tt
+
+-- Linearity of partition accumulation: acc + (a + b) * c = (acc + a * c) + b * c.
+pub cmac_distrib_re_q : (acc_r ar ai br bi cr ci : ℚ)
+    → cmac_q_re acc_r (ar +ℚ br) (ai +ℚ bi) cr ci
+      ≡ cmac_q_re (cmac_q_re acc_r ar ai cr ci) br bi cr ci
+cmac_distrib_re_q acc_r ar ai br bi cr ci = ring (reify atom) unfold alike in tt
+
+pub cmac_distrib_im_q : (acc_i ar ai br bi cr ci : ℚ)
+    → cmac_q_im acc_i (ar +ℚ br) (ai +ℚ bi) cr ci
+      ≡ cmac_q_im (cmac_q_im acc_i ar ai cr ci) br bi cr ci
+cmac_distrib_im_q acc_i ar ai br bi cr ci = ring (reify atom) unfold alike in tt

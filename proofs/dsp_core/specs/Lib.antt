@@ -5,14 +5,47 @@
 pub mod Lanes
 pub mod Complex
 pub mod Biquad
+pub mod Exp
+pub mod Fft
+pub mod Hypot
+pub mod Schedule
+pub mod R2cFft
+pub mod Crossfade
+pub mod PcmConvert
+pub mod WaitFreeSlot
 pub mod Lemmas
 
 pub from Rattle.dsp_core.specs.Lanes use clane_f32, clane_f64, lane_f32, lane_f64, lane_z
 pub from Rattle.dsp_core.specs.Complex use
-    cmul32, cmul64, cmul_dot_fma32, cmul_fma32, cmul_fma64, cmul_fnmadd32, cmul_fnmadd64,
-    cmul_q_im, cmul_q_re, conj_cmul32, conj_cmul64, conj_cmul_fma32, conj_cmul_fma64,
-    conj_mul_q_im, conj_mul_q_re, mag_fma32, magsq_fma32, magsq_q
+    cmac_fma32, cmac_fma64, cmac_q_im, cmac_q_re, cmul32, cmul64, cmul_dot_fma32, cmul_fma32,
+    cmul_fma64, cmul_fnmadd32, cmul_fnmadd64, cmul_q_im, cmul_q_re, conj_cmul32, conj_cmul64,
+    conj_cmul_fma32, conj_cmul_fma64, conj_mul_q_im, conj_mul_q_re, mag_fma32, magsq_fma32, magsq_q
 pub from Rattle.dsp_core.specs.Biquad use
     biquad_df1_32, biquad_df1_64, biquad_df1_q, biquad_df2_32, biquad_df2_64, biquad_df2t_32,
     biquad_df2t_64, biquad_df2t_ma32, biquad_df2t_ma64, biquad_jury_p1, biquad_jury_pm1,
     biquad_lyapunov_det
+pub from Rattle.dsp_core.specs.Exp use
+    cw_reduce_fma, cw_reduce_fma32, cw_reduce_fma64, cw_reduce_nofma, cw_reduce_nofma32,
+    cw_reduce_nofma64, exp_estrin5_fma32, exp_horner5_fma32, poly5_estrin_q, poly5_horner_q,
+    tanh_rational32, tanh_rational64
+pub from Rattle.dsp_core.specs.Fft use
+    dft2_32, dft2_64, dft2_ieee, dft2_q_y0i, dft2_q_y0r, dft2_q_y1i, dft2_q_y1r,
+    dit_butterfly_fma32, dit_butterfly_fma64, dit_butterfly_q_y0i, dit_butterfly_q_y0r,
+    dit_butterfly_q_y1i, dit_butterfly_q_y1r
+pub from Rattle.dsp_core.specs.Hypot use hypot_core_fma32, hypot_core_fma64
+unfoldable pub from Rattle.dsp_core.specs.Schedule use subframe_total_work
+pub from Rattle.dsp_core.specs.Schedule use
+    fdl_advance, fdl_slot, ir_tile_idx, subframe_hi, subframe_lo, subframe_work, two_adic_period,
+    two_adic_phase
+unfoldable pub from Rattle.dsp_core.specs.R2cFft use bitrev
+pub from Rattle.dsp_core.specs.R2cFft use
+    bf_hi, bf_lo, q_half, r2c_dc_q, r2c_even_im_q, r2c_even_re_q, r2c_nyq_q, r2c_odd_im_q,
+    r2c_odd_re_q, r2c_pack_fma32, r2c_pack_fma64, r2c_pack_zk_im_q, r2c_pack_zk_re_q,
+    r2c_pack_zmk_im_q, r2c_pack_zmk_re_q, r2c_unpack_fma32, r2c_unpack_fma64, r2c_unpack_xk_im_q,
+    r2c_unpack_xk_re_q, r2c_unpack_xmk_im_q, r2c_unpack_xmk_re_q
+pub from Rattle.dsp_core.specs.Crossfade use crossfade_fma32, crossfade_fma64, crossfade_q
+pub from Rattle.dsp_core.specs.PcmConvert use
+    clamp_i16_z, pcm_s16_scale_q, s16_max_z, s16_min_z, s16_to_f32_q, s16_to_f32_scale32
+unfoldable pub from Rattle.dsp_core.specs.WaitFreeSlot use run_trace
+pub from Rattle.dsp_core.specs.WaitFreeSlot use
+    BankState, SlotAction, ValidPerm, init_bank_state, step_acquire, step_publish, step_slot

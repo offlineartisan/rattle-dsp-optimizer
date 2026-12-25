@@ -1,0 +1,56 @@
+-- Exact 0-axiom PCM S16 <-> float conversion theorems over ℤ and ℚ:
+--   1. Saturating clamp always stays in [-32768, 32767]
+--   2. Saturating clamp is the identity on [-32768, 32767]
+--   3. Normalized s16 * (1/32768) lies strictly inside [-1, 1] over ℚ
+--   4. Exact algebraic inverse: (to_rat s * (1/32768)) * 32768 = to_rat s
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌≤◌
+from Rattle.dsp_core.specs.Lemmas.ZRing use to_rat
+from Rattle.dsp_core.specs.PcmConvert use
+    clamp_i16_z, pcm_s16_scale_q, s16_max_z, s16_min_z, s16_to_f32_q
+from RattleFloats.Solve.Rat use alike, atom, follows, lin, ring, ◌&◌, ◌✕◌
+from RattleIntegers.Integer use negative_part, negsuc, pos, positive_part, ℤ, ◌≤ℤ◌
+from RattleIntegers.Proofs.Integer use one_part_zero
+from reals.Rational.Rat use nat, neg, ℚ, 𝟘, 𝟙, ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌//◌, ◌≤◌ as ◌≤ℚ◌
+from reals.Rational.RatLaws use //-mul, //_nonneg, nat_mono
+from std.Path use ap, refl, ◌≡◌
+
+-- 1. Clamp output always satisfies -32768 <= clamp_i16_z x <= 32767.
+pub clamp_i16_bounds_z : (x : ℤ) → (s16_min_z ≤ℤ clamp_i16_z x) × (clamp_i16_z x ≤ℤ s16_max_z)
+clamp_i16_bounds_z x = grind
+
+-- 2. Clamp is the identity on in-range signed 16-bit integers.
+pub clamp_i16_idem_z : (x : ℤ)
+    → s16_min_z ≤ℤ x → x ≤ℤ s16_max_z
+    → clamp_i16_z x ≡ x
+clamp_i16_idem_z x hlo hhi = grind
+
+-- 3. Any signed 16-bit sample s in [-32768, 32767] maps under scale 1/32768 into [-1, 1] over ℚ.
+pub s16_normalized_bounds_q : (s : ℤ)
+    → s16_min_z ≤ℤ s → s ≤ℤ s16_max_z
+    → (neg 𝟙 ≤ℚ s16_to_f32_q s pcm_s16_scale_q)
+      × (s16_to_f32_q s pcm_s16_scale_q ≤ℚ 𝟙)
+s16_normalized_bounds_q s hlo hhi =
+    let hp_le : positive_part s ≤ 32767 = omega only (hhi, one_part_zero s) in
+    let hn_le : negative_part s ≤ 32768 = omega only (hlo, one_part_zero s) in
+    let h_pos_q : nat (positive_part s) ≤ℚ nat 32768 = nat_mono (positive_part s) 32768 (omega only (hp_le)) in
+    let h_neg_q : nat (negative_part s) ≤ℚ nat 32768 = nat_mono (negative_part s) 32768 hn_le in
+    let h_p0 : 𝟘 ≤ℚ nat (positive_part s) = nat_mono 0 (positive_part s) omega in
+    let h_n0 : 𝟘 ≤ℚ nat (negative_part s) = nat_mono 0 (negative_part s) omega in
+    let h_inv : pcm_s16_scale_q *ℚ nat 32768 ≡ 𝟙 = //-mul 1 32768 omega in
+    let h_sc0 : 𝟘 ≤ℚ pcm_s16_scale_q = //_nonneg 1 32768 in
+    let h_lo_diff : 𝟘 ≤ℚ to_rat s +ℚ nat 32768 =
+        lin (h_p0 & h_neg_q) (reify atom) unfold follows in tt in
+    let h_hi_diff : 𝟘 ≤ℚ nat 32768 -ℚ to_rat s =
+        lin (h_n0 & h_pos_q) (reify atom) unfold follows in tt in
+    ( lin (h_sc0 ✕ h_lo_diff & h_inv) (reify atom) unfold follows in tt
+    , lin (h_sc0 ✕ h_hi_diff & h_inv) (reify atom) unfold follows in tt
+    )
+
+-- 4. Exact rational roundtrip: (to_rat s * (1/32768)) * 32768 = to_rat s.
+pub s16_scale_roundtrip_q : (s : ℤ)
+    → s16_to_f32_q s pcm_s16_scale_q *ℚ nat 32768 ≡ to_rat s
+s16_scale_roundtrip_q s =
+    let h_inv : pcm_s16_scale_q *ℚ nat 32768 ≡ 𝟙 = //-mul 1 32768 omega in
+    let h_mul = ap (λ x. to_rat s *ℚ x) h_inv in
+    lin h_mul (reify atom) unfold follows in tt

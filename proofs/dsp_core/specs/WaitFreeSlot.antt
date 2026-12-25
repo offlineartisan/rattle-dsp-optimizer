@@ -1,0 +1,78 @@
+-- 4-Bank Wait-Free Real-Time Crossfade Slot Protocol Specification.
+--
+-- Models a lock-free / wait-free double-buffered IR swap with live audio crossfade:
+--   - `audio_cur`  : bank actively read by the real-time audio thread (new IR)
+--   - `audio_prev` : bank actively read by the real-time audio thread (old IR during crossfade)
+--   - `middle`     : atomic mailbox bank exchanged between control and audio threads
+--   - `staging`    : private write bank owned exclusively by the control thread
+--   - `pending`    : atomic mailbox freshness flag
+
+from Prim.Native.Nat use ℕ, ◌<◌
+from std.Bool use Bool, cond, false, true
+from std.List use List, [], ◌∷◌
+from std.Logic use ◌≢◌
+
+pub record BankState : Type 0 where
+  pub audio_cur : ℕ
+  pub audio_prev : ℕ
+  pub middle : ℕ
+  pub staging : ℕ
+  pub pending : Bool
+
+pub data SlotAction : Type 0 where
+  publish : SlotAction
+  acquire : SlotAction
+
+-- Initial clean permutation (0, 1, 2, 3) with no pending update.
+abbrev pub init_bank_state : BankState
+init_bank_state = record {
+  audio_cur = 0;
+  audio_prev = 1;
+  middle = 2;
+  staging = 3;
+  pending = false;
+}
+
+-- Control-thread publish: atomic swap(staging <-> middle), pending := true.
+abbrev pub step_publish : BankState → BankState
+step_publish s = record {
+  audio_cur = s.audio_cur;
+  audio_prev = s.audio_prev;
+  middle = s.staging;
+  staging = s.middle;
+  pending = true;
+}
+
+-- Audio-thread acquire: if pending, retire audio_prev -> middle, shift cur -> prev, middle -> cur.
+abbrev pub step_acquire : BankState → BankState
+step_acquire s = cond s.pending
+    (record {
+      audio_cur = s.middle;
+      audio_prev = s.audio_cur;
+      middle = s.audio_prev;
+      staging = s.staging;
+      pending = false;
+    })
+    s
+
+abbrev pub step_slot : SlotAction → BankState → BankState
+step_slot SlotAction.publish s = step_publish s
+step_slot SlotAction.acquire s = step_acquire s
+
+-- Run an arbitrary interleaving trace of Control publish and Audio acquire actions.
+unfoldable pub run_trace : BankState → List SlotAction → BankState
+run_trace s [] = s
+run_trace s (act ∷ rest) = run_trace (step_slot act s) rest
+
+-- Safety invariant: the 4 slots form a permutation of {0, 1, 2, 3} (all in-bounds and pairwise distinct).
+pub record ValidPerm (s : BankState) : Type 0 where
+  pub cur_lt : s.audio_cur < 4
+  pub prev_lt : s.audio_prev < 4
+  pub mid_lt : s.middle < 4
+  pub stg_lt : s.staging < 4
+  pub cur_ne_prev : s.audio_cur ≢ s.audio_prev
+  pub cur_ne_mid : s.audio_cur ≢ s.middle
+  pub cur_ne_stg : s.audio_cur ≢ s.staging
+  pub prev_ne_mid : s.audio_prev ≢ s.middle
+  pub prev_ne_stg : s.audio_prev ≢ s.staging
+  pub mid_ne_stg : s.middle ≢ s.staging

@@ -1,0 +1,32 @@
+-- PCM signed 16-bit integer <-> floating-point conversion specs over ℤ, ℚ, and IEEE-754 binary32.
+
+from Rattle.dsp_core.specs.Lemmas.ZRing use to_rat
+from RattleIeee.Arithmetic use mul
+from RattleIeee.Convert use of_int
+from RattleIeee.Float use Float, binary32
+from RattleIntegers.Integer use leb_ℤ, ltb_ℤ, negsuc, pos, ℤ
+from reals.Rational.Rat use ℚ, ◌*◌ as ◌*ℚ◌, ◌//◌
+from std.Bool use cond
+
+-- Signed 16-bit integer endpoints: [-32768, 32767].
+abbrev pub s16_min_z : ℤ
+s16_min_z = negsuc 32767
+
+abbrev pub s16_max_z : ℤ
+s16_max_z = pos 32767
+
+-- Exact rational PCM scale 1 / 32768.
+abbrev pub pcm_s16_scale_q : ℚ
+pcm_s16_scale_q = 1 // 32768
+
+-- Exact saturating clamp to [-32768, 32767] over ℤ.
+abbrev pub clamp_i16_z : ℤ → ℤ
+clamp_i16_z x = cond (ltb_ℤ x s16_min_z) s16_min_z (cond (ltb_ℤ s16_max_z x) s16_max_z x)
+
+-- Exact rational s16 -> float scaling: to_rat(s) * scale.
+abbrev pub s16_to_f32_q : ℤ → ℚ → ℚ
+s16_to_f32_q s scale = to_rat s *ℚ scale
+
+-- IEEE-754 binary32 s16 -> f32 with scale: mul binary32 (of_int binary32 s) scale.
+abbrev pub s16_to_f32_scale32 : ℤ → Float → Float
+s16_to_f32_scale32 s scale = mul binary32 (of_int binary32 s) scale

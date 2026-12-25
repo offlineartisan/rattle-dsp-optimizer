@@ -1,0 +1,76 @@
+-- Exact algebraic FFT butterfly theorems over ℚ (involution, Parseval, W_8 twiddle factoring,
+-- and unit-twiddle DIT butterfly Parseval & inversion).
+
+from Rattle.dsp_core.specs.Complex use cmul_q_im, cmul_q_re, conj_mul_q_im, conj_mul_q_re, magsq_q
+from Rattle.dsp_core.specs.Fft use
+    dft2_q_y0i, dft2_q_y0r, dft2_q_y1i, dft2_q_y1r, dit_butterfly_q_y0i, dit_butterfly_q_y0r,
+    dit_butterfly_q_y1i, dit_butterfly_q_y1r
+from RattleFloats.Solve.Rat use alike, atom, follows, lin, multiple, ring
+from reals.Rational.Rat use ℚ, 𝟙, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌*◌ as ◌*ℚ◌
+from std.Path use ◌≡◌
+
+-- Radix-2 involution: dft2(dft2(x)) = 2 * x.
+pub dft2_involution_0_q : (x0 x1 : ℚ) → dft2_q_y0r (dft2_q_y0r x0 x1) (dft2_q_y1r x0 x1) ≡ x0 +ℚ x0
+dft2_involution_0_q x0 x1 = ring (reify atom) unfold alike in tt
+
+pub dft2_involution_1_q : (x0 x1 : ℚ) → dft2_q_y1r (dft2_q_y0r x0 x1) (dft2_q_y1r x0 x1) ≡ x1 +ℚ x1
+dft2_involution_1_q x0 x1 = ring (reify atom) unfold alike in tt
+
+-- Radix-2 Parseval energy conservation: |X0|^2 + |X1|^2 = 2 * (|x0|^2 + |x1|^2).
+pub dft2_parseval_q : (x0r x0i x1r x1i : ℚ)
+    → magsq_q (dft2_q_y0r x0r x1r) (dft2_q_y0i x0i x1i)
+      +ℚ magsq_q (dft2_q_y1r x0r x1r) (dft2_q_y1i x0i x1i)
+      ≡ (magsq_q x0r x0i +ℚ magsq_q x1r x1i) +ℚ (magsq_q x0r x0i +ℚ magsq_q x1r x1i)
+dft2_parseval_q x0r x0i x1r x1i = ring (reify atom) unfold alike in tt
+
+-- Twiddled radix-2 DIT butterfly Parseval for any unit twiddle (wr^2 + wi^2 = 1):
+-- |x0 + x1*w|^2 + |x0 - x1*w|^2 = 2 * (|x0|^2 + |x1|^2).
+pub dit_butterfly_parseval_q : (x0r x0i x1r x1i wr wi : ℚ)
+    → wr *ℚ wr +ℚ wi *ℚ wi ≡ 𝟙
+    → magsq_q (dit_butterfly_q_y0r x0r x1r x1i wr wi) (dit_butterfly_q_y0i x0i x1r x1i wr wi)
+      +ℚ magsq_q (dit_butterfly_q_y1r x0r x1r x1i wr wi) (dit_butterfly_q_y1i x0i x1r x1i wr wi)
+      ≡ (𝟙 +ℚ 𝟙) *ℚ (magsq_q x0r x0i +ℚ magsq_q x1r x1i)
+dit_butterfly_parseval_q x0r x0i x1r x1i wr wi hunit =
+    let h1 = multiple ((𝟙 +ℚ 𝟙) *ℚ magsq_q x1r x1i) hunit in
+    lin h1 (reify atom) unfold follows in tt
+
+-- Twiddled radix-2 DIT butterfly inversion:
+-- (y0 + y1) = 2*x0, and (y0 - y1) * conj(w) = 2*x1 when |w|^2 = 1.
+pub dit_butterfly_inv_x0_re_q : (x0r x1r x1i wr wi : ℚ)
+    → dit_butterfly_q_y0r x0r x1r x1i wr wi +ℚ dit_butterfly_q_y1r x0r x1r x1i wr wi
+      ≡ (𝟙 +ℚ 𝟙) *ℚ x0r
+dit_butterfly_inv_x0_re_q x0r x1r x1i wr wi = ring (reify atom) unfold alike in tt
+
+pub dit_butterfly_inv_x0_im_q : (x0i x1r x1i wr wi : ℚ)
+    → dit_butterfly_q_y0i x0i x1r x1i wr wi +ℚ dit_butterfly_q_y1i x0i x1r x1i wr wi
+      ≡ (𝟙 +ℚ 𝟙) *ℚ x0i
+dit_butterfly_inv_x0_im_q x0i x1r x1i wr wi = ring (reify atom) unfold alike in tt
+
+pub dit_butterfly_inv_x1_re_q : (x0r x0i x1r x1i wr wi : ℚ)
+    → wr *ℚ wr +ℚ wi *ℚ wi ≡ 𝟙
+    → conj_mul_q_re
+        (dit_butterfly_q_y0r x0r x1r x1i wr wi -ℚ dit_butterfly_q_y1r x0r x1r x1i wr wi)
+        (dit_butterfly_q_y0i x0i x1r x1i wr wi -ℚ dit_butterfly_q_y1i x0i x1r x1i wr wi)
+        wr wi
+      ≡ (𝟙 +ℚ 𝟙) *ℚ x1r
+dit_butterfly_inv_x1_re_q x0r x0i x1r x1i wr wi hunit =
+    let h1 = multiple ((𝟙 +ℚ 𝟙) *ℚ x1r) hunit in
+    lin h1 (reify atom) unfold follows in tt
+
+pub dit_butterfly_inv_x1_im_q : (x0r x0i x1r x1i wr wi : ℚ)
+    → wr *ℚ wr +ℚ wi *ℚ wi ≡ 𝟙
+    → conj_mul_q_im
+        (dit_butterfly_q_y0r x0r x1r x1i wr wi -ℚ dit_butterfly_q_y1r x0r x1r x1i wr wi)
+        (dit_butterfly_q_y0i x0i x1r x1i wr wi -ℚ dit_butterfly_q_y1i x0i x1r x1i wr wi)
+        wr wi
+      ≡ (𝟙 +ℚ 𝟙) *ℚ x1i
+dit_butterfly_inv_x1_im_q x0r x0i x1r x1i wr wi hunit =
+    let h1 = multiple ((𝟙 +ℚ 𝟙) *ℚ x1i) hunit in
+    lin h1 (reify atom) unfold follows in tt
+
+-- Halide dft8 W_8 twiddle factoring: (a + j*b) * (c + j*c) = c*(a - b) + j*c*(a + b).
+pub w8_twiddle_factor_re_q : (a b c : ℚ) → cmul_q_re a b c c ≡ c *ℚ (a -ℚ b)
+w8_twiddle_factor_re_q a b c = ring (reify atom) unfold alike in tt
+
+pub w8_twiddle_factor_im_q : (a b c : ℚ) → cmul_q_im a b c c ≡ c *ℚ (a +ℚ b)
+w8_twiddle_factor_im_q a b c = ring (reify atom) unfold alike in tt

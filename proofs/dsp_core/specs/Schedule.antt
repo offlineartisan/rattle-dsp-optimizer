@@ -1,0 +1,41 @@
+-- Partitioned convolution scheduling, FDL circular-ring indexing, and 2-adic disjoint schedules.
+-- All definitions operate over exact natural numbers ℕ (zero floating-point approximations).
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌^◌
+
+-- 2-adic staggered non-uniform partition schedule (stage index j >= 0):
+--   period = 2^(j + 1), trigger phase = 2^j.
+-- Every stage triggers on blocks n ≡ 2^j (mod 2^(j + 1)), ensuring zero multi-rate collisions.
+abbrev pub two_adic_period : ℕ → ℕ
+two_adic_period j = 2 ^ suc j
+
+abbrev pub two_adic_phase : ℕ → ℕ
+two_adic_phase j = 2 ^ j
+
+-- Amortized sub-frame partition range [subframe_lo p r s, subframe_hi p r s)
+-- for p total partitions spread across r sub-frames, at sub-frame index s.
+abbrev pub subframe_lo : ℕ → ℕ → ℕ → ℕ
+subframe_lo p r s = (s * p) / r
+
+abbrev pub subframe_hi : ℕ → ℕ → ℕ → ℕ
+subframe_hi p r s = (suc s * p) / r
+
+abbrev pub subframe_work : ℕ → ℕ → ℕ → ℕ
+subframe_work p r s = subframe_hi p r s - subframe_lo p r s
+
+-- Cumulative number of partitions processed across sub-frames 0 .. k-1.
+unfoldable pub subframe_total_work : ℕ → ℕ → ℕ → ℕ
+subframe_total_work _ _ zero = zero
+subframe_total_work p r (suc k) = subframe_total_work p r k + subframe_work p r k
+
+-- Linear impulse-response sample index for partition `part`, sample `sample`, block size `block_size`.
+abbrev pub ir_tile_idx : ℕ → ℕ → ℕ → ℕ → ℕ
+ir_tile_idx off block_size part sample = off + part * block_size + sample
+
+-- Frequency-Domain Delay Line (FDL) circular ring slot at age `age` behind `head` modulo `n`.
+abbrev pub fdl_slot : ℕ → ℕ → ℕ → ℕ
+fdl_slot head age n = (head + n - age % n) % n
+
+-- Advance FDL write head by one block modulo `n`.
+abbrev pub fdl_advance : ℕ → ℕ → ℕ
+fdl_advance head n = (head + 1) % n
