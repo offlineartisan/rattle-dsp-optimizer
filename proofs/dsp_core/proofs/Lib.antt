@@ -1,11 +1,14 @@
 from RattleGenerated.Prelude use ThisTarget
 mod proofs ⦃this_target : ThisTarget⦄ where
 
-from Prim.Native.Nat use bit_or, suc, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌^◌, ◌≤◌
+from Prim.Native.Nat use bit_and, bit_or, bit_xor, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌≤◌
 from Rattle.core.specs.Lemmas.Auto use auto
 from Rattle.core.specs.Lemmas.Numbers.Simd use lanes
+use Rattle.dsp_core.crate.contracts as contracts
 use Rattle.dsp_core.crate.needs
-from Rattle.dsp_core.specs.Lanes use lane_f32, lane_f64, lane_z
+from Rattle.dsp_core.specs.Lanes use U32_MOD, U64_MOD, clane_f64, lane_f32, lane_f64, lane_z
+from Rattle.dsp_core.specs.Morton use shl32, shl64
+from Rattle.dsp_core.specs.XorShift64 use xorshift64_state_after, xorshift64_step_state
 from Rattle.dsp_core.specs.Lemmas.BiquadLanes use
     biquad_df1_f32_lane, biquad_df1_f64_lane, biquad_df2_f32_lane, biquad_df2_f64_lane,
     biquad_df2t_f32_lane, biquad_df2t_f64_lane, biquad_df2t_ma_f32_lane, biquad_df2t_ma_f64_lane
@@ -24,18 +27,28 @@ from Rattle.dsp_core.specs.Lemmas.ScheduleAlgebra use
     bit_and_two_pow_sub_one, fdl_slot_lt, subframe_in_bounds, subframe_monotone
 from Rattle.dsp_core.specs.Lemmas.SimdLanes use
     get_or-map-lt, simd_add_cc, simd_add_rc, simd_f32_op, simd_fma, simd_mul, simd_mul_cc,
-    simd_mul_cr, simd_mul_rc, simd_sqrt, simd_sub_cc, splat_lane_eq
-from Rattle.dsp_core.specs.Lemmas.SimdLanes64 use simd_add64_rc, simd_fma64, simd_mul64, simd_op64
-from RattleIeee.Arithmetic use add, div, mul, sub
+    simd_mul_cr, simd_mul_rc, simd_sqrt, simd_sub_cc, splat_lane_eq, u_bin_lane, u_splat_lane
+from Rattle.dsp_core.specs.Lemmas.SimdLanes64 use
+    elem_lane_f64, simd_add64_rc, simd_fma64, simd_mul64, simd_op64, simd_sqrt64
+from RattleIeee.Arithmetic use add, div, mul, mul_add, sqrt, sub
 from RattleIeee.Convert use of_int
-from RattleIeee.Float use binary32, binary64, canonical_nan, neg
+from RattleIeee.Float use binary32, binary64, canonical_nan, canonicalize, neg
 from RattleIntegers.Integer use pos
 from RattleSep.Proofs.Floats use rounded_same
-from native.Bits use two-pow-le-two-pow, two-pow-lt-two-pow, two-pow-pos
-from native.List use get_or
+from native.Bits use
+    bit_xor-lt-two-pow, digit_laws, eq_of_test_bit-eq, test_bit, test_bit-div-two-pow,
+    test_bit-mod-two-pow, test_bit-mul-two-pow, test_bit-two-pow, test_bit-two-pow-sub-one,
+    test_bit_of_lt-two-pow, two-pow-le-two-pow, two-pow-lt-two-pow, two-pow-pos
+from native.Bool use ltb
+from native.List use
+    drop, get_elem?, get_or, get_or-append, get_or-append_right, get_or-drop, get_or-map_of_lt,
+    get_or-take, length, length-append, length-drop, length-map, length-take_of_le, replicate, take
 from native.Nat use mod-eq_of_lt, mod-lt, mod_self, mul-le-mul_right
-from std.Logic use inl, inr
-from std.Path use ap, sym, ◌∙◌, ◌≡◌
+from std.Bool use Bool, cond, false, true
+from std.List use List, [], map, zip_with, ◌++◌, ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌
+from std.Option use some, some_inj
+from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 pub ruleset default_tactic = (auto, lanes, canon)
 
@@ -918,3 +931,774 @@ dot3_fma_f64x4-returns known l lt =
       known.ranges.bx-length known.ranges.by-length known.ranges.bz-length
       known.mul-p0.range-length known.mul_add-s1.range-length
       known.mul-p0.ensures.value known.mul_add-s1.ensures.value known.mul_add.ensures.value
+
+-- ============================================================================
+-- Polymorphic slice load/store helpers (for f64x4, f32x8, u32x8, u64x4)
+-- ============================================================================
+
+slice_load_lane :
+    {A : Type 0} (w : ℕ) (d : A) (xs vec : List A) (off l : ℕ)
+    → vec ≡ take w (drop off xs) → l < w
+    → get_or vec l d ≡ get_or xs (off + l) d
+slice_load_lane w d xs vec off l hvec hl =
+    ap (λ ys. get_or ys l d) hvec
+    ∙ get_or-take w (drop off xs) l d hl
+    ∙ get_or-drop off xs l d
+
+slice_store_len :
+    {A : Type 0} (w : ℕ) (s_old s_new v : List A) (off : ℕ)
+    → off + w ≤ length s_old → length v ≡ w
+    → s_new ≡ take off s_old ++ v ++ drop (off + w) s_old
+    → length s_new ≡ length s_old
+slice_store_len w s_old s_new v off hbound hvlen hsnew =
+    let htk : length (take off s_old) ≡ off = length-take_of_le off s_old omega in
+    let hfront : length (take off s_old ++ v) ≡ off + w =
+        length-append (take off s_old) v ∙ omega only (htk, hvlen) in
+    ap length hsnew
+    ∙ length-append (take off s_old ++ v) (drop (off + w) s_old)
+    ∙ omega only (hfront, length-drop (off + w) s_old, hbound)
+
+slice_store_inside :
+    {A : Type 0} (w : ℕ) (d : A) (s_old s_new v : List A) (off l : ℕ)
+    → off + w ≤ length s_old → length v ≡ w
+    → s_new ≡ take off s_old ++ v ++ drop (off + w) s_old
+    → l < w
+    → get_or s_new (off + l) d ≡ get_or v l d
+slice_store_inside w d s_old s_new v off l hbound hvlen hsnew hl =
+    let htk : length (take off s_old) ≡ off = length-take_of_le off s_old omega in
+    let hfront : length (take off s_old ++ v) ≡ off + w =
+        length-append (take off s_old) v ∙ omega only (htk, hvlen) in
+    let h0 = ap (λ ys. get_or ys (off + l) d) hsnew in
+    let h1 = get_or-append (take off s_old ++ v) (drop (off + w) s_old) d (off + l) (omega only (hfront, hl)) in
+    let h2 = get_or-append_right (take off s_old) v d (off + l) (omega only htk) in
+    let h3 = ap (λ idx. get_or v idx d) (omega only htk) in
+    h0 ∙ h1 ∙ h2 ∙ h3
+
+slice_store_before :
+    {A : Type 0} (w : ℕ) (d : A) (s_old s_new v : List A) (off k : ℕ)
+    → off + w ≤ length s_old → length v ≡ w
+    → s_new ≡ take off s_old ++ v ++ drop (off + w) s_old
+    → k < off
+    → get_or s_new k d ≡ get_or s_old k d
+slice_store_before w d s_old s_new v off k hbound hvlen hsnew hlt =
+    let htk : length (take off s_old) ≡ off = length-take_of_le off s_old omega in
+    let hfront : length (take off s_old ++ v) ≡ off + w =
+        length-append (take off s_old) v ∙ omega only (htk, hvlen) in
+    let h0 = ap (λ ys. get_or ys k d) hsnew in
+    let h1 = get_or-append (take off s_old ++ v) (drop (off + w) s_old) d k (omega only (hfront, hlt)) in
+    let h2 = get_or-append (take off s_old) v d k (omega only (htk, hlt)) in
+    let h3 = get_or-take off s_old k d hlt in
+    h0 ∙ h1 ∙ h2 ∙ h3
+
+slice_store_after :
+    {A : Type 0} (w : ℕ) (d : A) (s_old s_new v : List A) (off k : ℕ)
+    → off + w ≤ length s_old → length v ≡ w
+    → s_new ≡ take off s_old ++ v ++ drop (off + w) s_old
+    → off + w ≤ k
+    → get_or s_new k d ≡ get_or s_old k d
+slice_store_after w d s_old s_new v off k hbound hvlen hsnew hge =
+    let htk : length (take off s_old) ≡ off = length-take_of_le off s_old omega in
+    let hfront : length (take off s_old ++ v) ≡ off + w =
+        length-append (take off s_old) v ∙ omega only (htk, hvlen) in
+    let h0 = ap (λ ys. get_or ys k d) hsnew in
+    let h1 = get_or-append_right (take off s_old ++ v) (drop (off + w) s_old) d k (omega only (hfront, hge)) in
+    let h2 = ap (λ idx. get_or (drop (off + w) s_old) idx d) (omega only hfront) in
+    let h3 = get_or-drop (off + w) s_old (k - (off + w)) d in
+    let h4 = ap (λ idx. get_or s_old idx d) (omega only hge) in
+    h0 ∙ h1 ∙ h2 ∙ h3 ∙ h4
+
+pub load_f64x4-returns {𝓁} : needs.load_f64x4-returns-goal {𝓁}
+load_f64x4-returns known l lt =
+    slice_load_lane 4 canonical_nan known.args.s.now known.from_array.result known.args.off l
+      (known.from_array.ensures.value ∙ known.copy_chunk_at.ensures.value) lt
+
+pub store_f64x4-returns-clause-len {𝓁} : needs.store_f64x4-returns-clause-len-goal {𝓁}
+store_f64x4-returns-clause-len known =
+    let hlen : length known.chunk_at_mut.result.new ≡ 4 =
+        ap length (known.end-value ∙ known.to_array-chunk_at_mut.ensures.value) ∙ known.ranges.v-length in
+    let hsnew : known.args.s.new ≡ take known.args.off known.args.s.old ++ known.args.v ++ drop (known.args.off + 4) known.args.s.old =
+        grind_qf (known.chunk_at_mut.ensures.after hlen) in
+    slice_store_len 4 known.args.s.old known.args.s.new known.args.v known.args.off
+      known.requires known.ranges.v-length hsnew
+
+pub store_f64x4-returns-clause-inside {𝓁} : needs.store_f64x4-returns-clause-inside-goal {𝓁}
+store_f64x4-returns-clause-inside known l lt =
+    let hlen : length known.chunk_at_mut.result.new ≡ 4 =
+        ap length (known.end-value ∙ known.to_array-chunk_at_mut.ensures.value) ∙ known.ranges.v-length in
+    let hsnew : known.args.s.new ≡ take known.args.off known.args.s.old ++ known.args.v ++ drop (known.args.off + 4) known.args.s.old =
+        grind_qf (known.chunk_at_mut.ensures.after hlen) in
+    slice_store_inside 4 canonical_nan known.args.s.old known.args.s.new known.args.v known.args.off l
+      known.requires known.ranges.v-length hsnew lt
+
+pub store_f64x4-returns-clause-before {𝓁} : needs.store_f64x4-returns-clause-before-goal {𝓁}
+store_f64x4-returns-clause-before known k hlt =
+    let hlen : length known.chunk_at_mut.result.new ≡ 4 =
+        ap length (known.end-value ∙ known.to_array-chunk_at_mut.ensures.value) ∙ known.ranges.v-length in
+    let hsnew : known.args.s.new ≡ take known.args.off known.args.s.old ++ known.args.v ++ drop (known.args.off + 4) known.args.s.old =
+        grind_qf (known.chunk_at_mut.ensures.after hlen) in
+    slice_store_before 4 canonical_nan known.args.s.old known.args.s.new known.args.v known.args.off k
+      known.requires known.ranges.v-length hsnew hlt
+
+pub store_f64x4-returns-clause-after {𝓁} : needs.store_f64x4-returns-clause-after-goal {𝓁}
+store_f64x4-returns-clause-after known k hge =
+    let hlen : length known.chunk_at_mut.result.new ≡ 4 =
+        ap length (known.end-value ∙ known.to_array-chunk_at_mut.ensures.value) ∙ known.ranges.v-length in
+    let hsnew : known.args.s.new ≡ take known.args.off known.args.s.old ++ known.args.v ++ drop (known.args.off + 4) known.args.s.old =
+        grind_qf (known.chunk_at_mut.ensures.after hlen) in
+    slice_store_after 4 canonical_nan known.args.s.old known.args.s.new known.args.v known.args.off k
+      known.requires known.ranges.v-length hsnew hge
+
+pub load_f32x8-returns {𝓁} : needs.load_f32x8-returns-goal {𝓁}
+load_f32x8-returns known l lt =
+    slice_load_lane 8 canonical_nan known.args.s.now known.from_array.result known.args.off l
+      (known.from_array.ensures.value ∙ known.copy_chunk_at.ensures.value) lt
+
+pub store_f32x8-returns-clause-len {𝓁} : needs.store_f32x8-returns-clause-len-goal {𝓁}
+store_f32x8-returns-clause-len known =
+    let hlen : length known.chunk_at_mut.result.new ≡ 8 =
+        ap length (known.end-value ∙ known.to_array-chunk_at_mut.ensures.value) ∙ known.ranges.v-length in
+    let hsnew : known.args.s.new ≡ take known.args.off known.args.s.old ++ known.args.v ++ drop (known.args.off + 8) known.args.s.old =
+        grind_qf (known.chunk_at_mut.ensures.after hlen) in
+    slice_store_len 8 known.args.s.old known.args.s.new known.args.v known.args.off
+      known.requires known.ranges.v-length hsnew
+
+pub store_f32x8-returns-clause-inside {𝓁} : needs.store_f32x8-returns-clause-inside-goal {𝓁}
+store_f32x8-returns-clause-inside known l lt =
+    let hlen : length known.chunk_at_mut.result.new ≡ 8 =
+        ap length (known.end-value ∙ known.to_array-chunk_at_mut.ensures.value) ∙ known.ranges.v-length in
+    let hsnew : known.args.s.new ≡ take known.args.off known.args.s.old ++ known.args.v ++ drop (known.args.off + 8) known.args.s.old =
+        grind_qf (known.chunk_at_mut.ensures.after hlen) in
+    slice_store_inside 8 canonical_nan known.args.s.old known.args.s.new known.args.v known.args.off l
+      known.requires known.ranges.v-length hsnew lt
+
+pub store_f32x8-returns-clause-before {𝓁} : needs.store_f32x8-returns-clause-before-goal {𝓁}
+store_f32x8-returns-clause-before known k hlt =
+    let hlen : length known.chunk_at_mut.result.new ≡ 8 =
+        ap length (known.end-value ∙ known.to_array-chunk_at_mut.ensures.value) ∙ known.ranges.v-length in
+    let hsnew : known.args.s.new ≡ take known.args.off known.args.s.old ++ known.args.v ++ drop (known.args.off + 8) known.args.s.old =
+        grind_qf (known.chunk_at_mut.ensures.after hlen) in
+    slice_store_before 8 canonical_nan known.args.s.old known.args.s.new known.args.v known.args.off k
+      known.requires known.ranges.v-length hsnew hlt
+
+pub store_f32x8-returns-clause-after {𝓁} : needs.store_f32x8-returns-clause-after-goal {𝓁}
+store_f32x8-returns-clause-after known k hge =
+    let hlen : length known.chunk_at_mut.result.new ≡ 8 =
+        ap length (known.end-value ∙ known.to_array-chunk_at_mut.ensures.value) ∙ known.ranges.v-length in
+    let hsnew : known.args.s.new ≡ take known.args.off known.args.s.old ++ known.args.v ++ drop (known.args.off + 8) known.args.s.old =
+        grind_qf (known.chunk_at_mut.ensures.after hlen) in
+    slice_store_after 8 canonical_nan known.args.s.old known.args.s.new known.args.v known.args.off k
+      known.requires known.ranges.v-length hsnew hge
+
+pub load_u32x8-returns {𝓁} : needs.load_u32x8-returns-goal {𝓁}
+load_u32x8-returns known l lt =
+    slice_load_lane 8 0 known.args.s.now known.from_array.result known.args.off l
+      (known.from_array.ensures.value ∙ known.copy_chunk_at.ensures.value) lt
+
+pub store_u32x8-returns-clause-len {𝓁} : needs.store_u32x8-returns-clause-len-goal {𝓁}
+store_u32x8-returns-clause-len known =
+    let hlen : length known.chunk_at_mut.result.new ≡ 8 =
+        ap length (known.end-value ∙ known.to_array-chunk_at_mut.ensures.value) ∙ known.ranges.v-length in
+    let hsnew : known.args.s.new ≡ take known.args.off known.args.s.old ++ known.args.v ++ drop (known.args.off + 8) known.args.s.old =
+        grind_qf (known.chunk_at_mut.ensures.after hlen) in
+    slice_store_len 8 known.args.s.old known.args.s.new known.args.v known.args.off
+      known.requires known.ranges.v-length hsnew
+
+pub store_u32x8-returns-clause-inside {𝓁} : needs.store_u32x8-returns-clause-inside-goal {𝓁}
+store_u32x8-returns-clause-inside known l lt =
+    let hlen : length known.chunk_at_mut.result.new ≡ 8 =
+        ap length (known.end-value ∙ known.to_array-chunk_at_mut.ensures.value) ∙ known.ranges.v-length in
+    let hsnew : known.args.s.new ≡ take known.args.off known.args.s.old ++ known.args.v ++ drop (known.args.off + 8) known.args.s.old =
+        grind_qf (known.chunk_at_mut.ensures.after hlen) in
+    slice_store_inside 8 0 known.args.s.old known.args.s.new known.args.v known.args.off l
+      known.requires known.ranges.v-length hsnew lt
+
+pub store_u32x8-returns-clause-before {𝓁} : needs.store_u32x8-returns-clause-before-goal {𝓁}
+store_u32x8-returns-clause-before known k hlt =
+    let hlen : length known.chunk_at_mut.result.new ≡ 8 =
+        ap length (known.end-value ∙ known.to_array-chunk_at_mut.ensures.value) ∙ known.ranges.v-length in
+    let hsnew : known.args.s.new ≡ take known.args.off known.args.s.old ++ known.args.v ++ drop (known.args.off + 8) known.args.s.old =
+        grind_qf (known.chunk_at_mut.ensures.after hlen) in
+    slice_store_before 8 0 known.args.s.old known.args.s.new known.args.v known.args.off k
+      known.requires known.ranges.v-length hsnew hlt
+
+pub store_u32x8-returns-clause-after {𝓁} : needs.store_u32x8-returns-clause-after-goal {𝓁}
+store_u32x8-returns-clause-after known k hge =
+    let hlen : length known.chunk_at_mut.result.new ≡ 8 =
+        ap length (known.end-value ∙ known.to_array-chunk_at_mut.ensures.value) ∙ known.ranges.v-length in
+    let hsnew : known.args.s.new ≡ take known.args.off known.args.s.old ++ known.args.v ++ drop (known.args.off + 8) known.args.s.old =
+        grind_qf (known.chunk_at_mut.ensures.after hlen) in
+    slice_store_after 8 0 known.args.s.old known.args.s.new known.args.v known.args.off k
+      known.requires known.ranges.v-length hsnew hge
+
+pub load_u64x4-returns {𝓁} : needs.load_u64x4-returns-goal {𝓁}
+load_u64x4-returns known l lt =
+    slice_load_lane 4 0 known.args.s.now known.from_array.result known.args.off l
+      (known.from_array.ensures.value ∙ known.copy_chunk_at.ensures.value) lt
+
+pub store_u64x4-returns-clause-len {𝓁} : needs.store_u64x4-returns-clause-len-goal {𝓁}
+store_u64x4-returns-clause-len known =
+    let hlen : length known.chunk_at_mut.result.new ≡ 4 =
+        ap length (known.end-value ∙ known.to_array-chunk_at_mut.ensures.value) ∙ known.ranges.v-length in
+    let hsnew : known.args.s.new ≡ take known.args.off known.args.s.old ++ known.args.v ++ drop (known.args.off + 4) known.args.s.old =
+        grind_qf (known.chunk_at_mut.ensures.after hlen) in
+    slice_store_len 4 known.args.s.old known.args.s.new known.args.v known.args.off
+      known.requires known.ranges.v-length hsnew
+
+pub store_u64x4-returns-clause-inside {𝓁} : needs.store_u64x4-returns-clause-inside-goal {𝓁}
+store_u64x4-returns-clause-inside known l lt =
+    let hlen : length known.chunk_at_mut.result.new ≡ 4 =
+        ap length (known.end-value ∙ known.to_array-chunk_at_mut.ensures.value) ∙ known.ranges.v-length in
+    let hsnew : known.args.s.new ≡ take known.args.off known.args.s.old ++ known.args.v ++ drop (known.args.off + 4) known.args.s.old =
+        grind_qf (known.chunk_at_mut.ensures.after hlen) in
+    slice_store_inside 4 0 known.args.s.old known.args.s.new known.args.v known.args.off l
+      known.requires known.ranges.v-length hsnew lt
+
+pub store_u64x4-returns-clause-before {𝓁} : needs.store_u64x4-returns-clause-before-goal {𝓁}
+store_u64x4-returns-clause-before known k hlt =
+    let hlen : length known.chunk_at_mut.result.new ≡ 4 =
+        ap length (known.end-value ∙ known.to_array-chunk_at_mut.ensures.value) ∙ known.ranges.v-length in
+    let hsnew : known.args.s.new ≡ take known.args.off known.args.s.old ++ known.args.v ++ drop (known.args.off + 4) known.args.s.old =
+        grind_qf (known.chunk_at_mut.ensures.after hlen) in
+    slice_store_before 4 0 known.args.s.old known.args.s.new known.args.v known.args.off k
+      known.requires known.ranges.v-length hsnew hlt
+
+pub store_u64x4-returns-clause-after {𝓁} : needs.store_u64x4-returns-clause-after-goal {𝓁}
+store_u64x4-returns-clause-after known k hge =
+    let hlen : length known.chunk_at_mut.result.new ≡ 4 =
+        ap length (known.end-value ∙ known.to_array-chunk_at_mut.ensures.value) ∙ known.ranges.v-length in
+    let hsnew : known.args.s.new ≡ take known.args.off known.args.s.old ++ known.args.v ++ drop (known.args.off + 4) known.args.s.old =
+        grind_qf (known.chunk_at_mut.ensures.after hlen) in
+    slice_store_after 4 0 known.args.s.old known.args.s.new known.args.v known.args.off k
+      known.requires known.ranges.v-length hsnew hge
+
+-- ============================================================================
+-- Total binary64 sqrt & fused 4D dot product proofs
+-- ============================================================================
+
+pub sqrt64_total-returns {𝓁} : needs.sqrt64_total-returns-goal {𝓁}
+sqrt64_total-returns known =
+    let h0 = elem_lane_f64 known.to_array.result 0 0 known.element-value.value refl known.element-value.is in
+    let h1 = ap canonicalize (h0 ∙ ap (λ xs. lane_f64 xs 0) known.to_array.ensures.value) in
+    let h2 = simd_sqrt64 known.from_array.result known.sqrt.result 0 known.sqrt.ensures.value omega in
+    let h3 = ap (λ xs. sqrt binary64 (lane_f64 xs 0)) known.from_array.ensures.value in
+    h1 ∙ h2 ∙ h3
+
+pub dot4_fma_f64x4-returns {𝓁} : needs.dot4_fma_f64x4-returns-goal {𝓁}
+dot4_fma_f64x4-returns known l lt =
+    let a0 = lane_f64 known.args.a0 l in
+    let a1 = lane_f64 known.args.a1 l in
+    let a2 = lane_f64 known.args.a2 l in
+    let a3 = lane_f64 known.args.a3 l in
+    let b0 = lane_f64 known.args.b0 l in
+    let b1 = lane_f64 known.args.b1 l in
+    let b2 = lane_f64 known.args.b2 l in
+    let b3 = lane_f64 known.args.b3 l in
+    let ht0 = simd_mul64 known.args.a0 known.args.b0 known.mul-t0.result l known.mul-t0.ensures.value omega omega in
+    let ht1 : clane_f64 known.mul_add-t1.result l ≡ mul_add binary64 a1 b1 (mul binary64 a0 b0) =
+        simd_fma64 known.args.a1 known.args.b1 known.mul-t0.result known.mul_add-t1.result l known.mul_add-t1.ensures.value omega omega omega
+        ∙ sym (fma-canon-c binary64 a1 b1 (lane_f64 known.mul-t0.result l))
+        ∙ ap (mul_add binary64 a1 b1) ht0 in
+    let ht2 : clane_f64 known.mul_add-t2.result l ≡ mul_add binary64 a2 b2 (mul_add binary64 a1 b1 (mul binary64 a0 b0)) =
+        simd_fma64 known.args.a2 known.args.b2 known.mul_add-t1.result known.mul_add-t2.result l known.mul_add-t2.ensures.value omega omega omega
+        ∙ sym (fma-canon-c binary64 a2 b2 (lane_f64 known.mul_add-t1.result l))
+        ∙ ap (mul_add binary64 a2 b2) ht1 in
+    simd_fma64 known.args.a3 known.args.b3 known.mul_add-t2.result known.mul_add.result l known.mul_add.ensures.value omega omega omega
+    ∙ sym (fma-canon-c binary64 a3 b3 (lane_f64 known.mul_add-t2.result l))
+    ∙ ap (mul_add binary64 a3 b3) ht2
+
+-- ============================================================================
+-- SIMD Morton bit-expansion proofs (promoted from ArborX)
+-- ============================================================================
+
+pub expand_bits2_u32x8-returns {𝓁} : needs.expand_bits2_u32x8-returns-goal {𝓁}
+expand_bits2_u32x8-returns known l lt =
+    let s0 = u_splat_lane 8 0x000003ff l known.splat.result known.splat.ensures.value lt in
+    let h0 = u_bin_lane bit_and known.args.v known.splat.result known.bitand-x0.result l known.bitand-x0.ensures.value omega omega ∙ ap (bit_and (get_or known.args.v l 0)) s0 in
+    let s1 = u_splat_lane 8 16 l known.splat-2.result known.splat-2.ensures.value lt in
+    let hsh1 = u_bin_lane (λ a b. (a * (2 ^ (b % 32))) % U32_MOD) known.bitand-x0.result known.splat-2.result known.shl.result l known.shl.ensures.value omega omega in
+    let hsh1' : get_or known.shl.result l 0 ≡ shl32 (get_or known.bitand-x0.result l 0) 16 = hsh1 ∙ ap (λ k. (get_or known.bitand-x0.result l 0 * (2 ^ (k % 32))) % U32_MOD) s1 in
+    let hx1 = u_bin_lane bit_xor known.bitand-x0.result known.shl.result known.bitxor.result l known.bitxor.ensures.value omega omega ∙ ap (bit_xor (get_or known.bitand-x0.result l 0)) hsh1' in
+    let s2 = u_splat_lane 8 0xff0000ff l known.splat-3.result known.splat-3.ensures.value lt in
+    let h1 = u_bin_lane bit_and known.bitxor.result known.splat-3.result known.bitand-x1.result l known.bitand-x1.ensures.value omega omega ∙ ap (λ a. bit_and a (get_or known.splat-3.result l 0)) hx1 ∙ ap (λ m. bit_and (bit_xor (get_or known.bitand-x0.result l 0) (shl32 (get_or known.bitand-x0.result l 0) 16)) m) s2 in
+    let s3 = u_splat_lane 8 8 l known.splat-4.result known.splat-4.ensures.value lt in
+    let hsh2 = u_bin_lane (λ a b. (a * (2 ^ (b % 32))) % U32_MOD) known.bitand-x1.result known.splat-4.result known.shl-2.result l known.shl-2.ensures.value omega omega in
+    let hsh2' : get_or known.shl-2.result l 0 ≡ shl32 (get_or known.bitand-x1.result l 0) 8 = hsh2 ∙ ap (λ k. (get_or known.bitand-x1.result l 0 * (2 ^ (k % 32))) % U32_MOD) s3 in
+    let hx2 = u_bin_lane bit_xor known.bitand-x1.result known.shl-2.result known.bitxor-2.result l known.bitxor-2.ensures.value omega omega ∙ ap (bit_xor (get_or known.bitand-x1.result l 0)) hsh2' in
+    let s4 = u_splat_lane 8 0x0300f00f l known.splat-5.result known.splat-5.ensures.value lt in
+    let h2 = u_bin_lane bit_and known.bitxor-2.result known.splat-5.result known.bitand-x2.result l known.bitand-x2.ensures.value omega omega ∙ ap (λ a. bit_and a (get_or known.splat-5.result l 0)) hx2 ∙ ap (λ m. bit_and (bit_xor (get_or known.bitand-x1.result l 0) (shl32 (get_or known.bitand-x1.result l 0) 8)) m) s4 in
+    let s5 = u_splat_lane 8 4 l known.splat-6.result known.splat-6.ensures.value lt in
+    let hsh3 = u_bin_lane (λ a b. (a * (2 ^ (b % 32))) % U32_MOD) known.bitand-x2.result known.splat-6.result known.shl-3.result l known.shl-3.ensures.value omega omega in
+    let hsh3' : get_or known.shl-3.result l 0 ≡ shl32 (get_or known.bitand-x2.result l 0) 4 = hsh3 ∙ ap (λ k. (get_or known.bitand-x2.result l 0 * (2 ^ (k % 32))) % U32_MOD) s5 in
+    let hx3 = u_bin_lane bit_xor known.bitand-x2.result known.shl-3.result known.bitxor-3.result l known.bitxor-3.ensures.value omega omega ∙ ap (bit_xor (get_or known.bitand-x2.result l 0)) hsh3' in
+    let s6 = u_splat_lane 8 0x030c30c3 l known.splat-7.result known.splat-7.ensures.value lt in
+    let h3 = u_bin_lane bit_and known.bitxor-3.result known.splat-7.result known.bitand-x3.result l known.bitand-x3.ensures.value omega omega ∙ ap (λ a. bit_and a (get_or known.splat-7.result l 0)) hx3 ∙ ap (λ m. bit_and (bit_xor (get_or known.bitand-x2.result l 0) (shl32 (get_or known.bitand-x2.result l 0) 4)) m) s6 in
+    let s7 = u_splat_lane 8 2 l known.splat-8.result known.splat-8.ensures.value lt in
+    let hsh4 = u_bin_lane (λ a b. (a * (2 ^ (b % 32))) % U32_MOD) known.bitand-x3.result known.splat-8.result known.shl-4.result l known.shl-4.ensures.value omega omega in
+    let hsh4' : get_or known.shl-4.result l 0 ≡ shl32 (get_or known.bitand-x3.result l 0) 2 = hsh4 ∙ ap (λ k. (get_or known.bitand-x3.result l 0 * (2 ^ (k % 32))) % U32_MOD) s7 in
+    let hx4 = u_bin_lane bit_xor known.bitand-x3.result known.shl-4.result known.bitxor-4.result l known.bitxor-4.ensures.value omega omega ∙ ap (bit_xor (get_or known.bitand-x3.result l 0)) hsh4' in
+    let s8 = u_splat_lane 8 0x09249249 l known.splat-9.result known.splat-9.ensures.value lt in
+    let h4 = u_bin_lane bit_and known.bitxor-4.result known.splat-9.result known.bitand.result l known.bitand.ensures.value omega omega ∙ ap (λ a. bit_and a (get_or known.splat-9.result l 0)) hx4 ∙ ap (λ m. bit_and (bit_xor (get_or known.bitand-x3.result l 0) (shl32 (get_or known.bitand-x3.result l 0) 2)) m) s8 in
+    let f1 : ℕ → ℕ = λ a. bit_and (bit_xor a (shl32 a 16)) 0xff0000ff in
+    let f2 : ℕ → ℕ = λ a. bit_and (bit_xor a (shl32 a 8)) 0x0300f00f in
+    let f3 : ℕ → ℕ = λ a. bit_and (bit_xor a (shl32 a 4)) 0x030c30c3 in
+    let f4 : ℕ → ℕ = λ a. bit_and (bit_xor a (shl32 a 2)) 0x09249249 in
+    h4 ∙ ap f4 (h3 ∙ ap f3 (h2 ∙ ap f2 (h1 ∙ ap f1 h0)))
+
+pub expand_bits2_u64x4-returns {𝓁} : needs.expand_bits2_u64x4-returns-goal {𝓁}
+expand_bits2_u64x4-returns known l lt =
+    let s0 = u_splat_lane 4 0x1fffff l known.splat.result known.splat.ensures.value lt in
+    let h0 = u_bin_lane bit_and known.args.v known.splat.result known.bitand-x0.result l known.bitand-x0.ensures.value omega omega ∙ ap (bit_and (get_or known.args.v l 0)) s0 in
+    let s1 = u_splat_lane 4 32 l known.splat-2.result known.splat-2.ensures.value lt in
+    let hsh1 = u_bin_lane (λ a b. (a * (2 ^ (b % 64))) % U64_MOD) known.bitand-x0.result known.splat-2.result known.shl.result l known.shl.ensures.value omega omega in
+    let hsh1' : get_or known.shl.result l 0 ≡ shl64 (get_or known.bitand-x0.result l 0) 32 = hsh1 ∙ ap (λ k. (get_or known.bitand-x0.result l 0 * (2 ^ (k % 64))) % U64_MOD) s1 in
+    let hx1 = u_bin_lane bit_or known.bitand-x0.result known.shl.result known.bitor.result l known.bitor.ensures.value omega omega ∙ ap (bit_or (get_or known.bitand-x0.result l 0)) hsh1' in
+    let s2 = u_splat_lane 4 0x001f00000000ffff l known.splat-3.result known.splat-3.ensures.value lt in
+    let h1 = u_bin_lane bit_and known.bitor.result known.splat-3.result known.bitand-x1.result l known.bitand-x1.ensures.value omega omega ∙ ap (λ a. bit_and a (get_or known.splat-3.result l 0)) hx1 ∙ ap (λ m. bit_and (bit_or (get_or known.bitand-x0.result l 0) (shl64 (get_or known.bitand-x0.result l 0) 32)) m) s2 in
+    let s3 = u_splat_lane 4 16 l known.splat-4.result known.splat-4.ensures.value lt in
+    let hsh2 = u_bin_lane (λ a b. (a * (2 ^ (b % 64))) % U64_MOD) known.bitand-x1.result known.splat-4.result known.shl-2.result l known.shl-2.ensures.value omega omega in
+    let hsh2' : get_or known.shl-2.result l 0 ≡ shl64 (get_or known.bitand-x1.result l 0) 16 = hsh2 ∙ ap (λ k. (get_or known.bitand-x1.result l 0 * (2 ^ (k % 64))) % U64_MOD) s3 in
+    let hx2 = u_bin_lane bit_or known.bitand-x1.result known.shl-2.result known.bitor-2.result l known.bitor-2.ensures.value omega omega ∙ ap (bit_or (get_or known.bitand-x1.result l 0)) hsh2' in
+    let s4 = u_splat_lane 4 0x001f0000ff0000ff l known.splat-5.result known.splat-5.ensures.value lt in
+    let h2 = u_bin_lane bit_and known.bitor-2.result known.splat-5.result known.bitand-x2.result l known.bitand-x2.ensures.value omega omega ∙ ap (λ a. bit_and a (get_or known.splat-5.result l 0)) hx2 ∙ ap (λ m. bit_and (bit_or (get_or known.bitand-x1.result l 0) (shl64 (get_or known.bitand-x1.result l 0) 16)) m) s4 in
+    let s5 = u_splat_lane 4 8 l known.splat-6.result known.splat-6.ensures.value lt in
+    let hsh3 = u_bin_lane (λ a b. (a * (2 ^ (b % 64))) % U64_MOD) known.bitand-x2.result known.splat-6.result known.shl-3.result l known.shl-3.ensures.value omega omega in
+    let hsh3' : get_or known.shl-3.result l 0 ≡ shl64 (get_or known.bitand-x2.result l 0) 8 = hsh3 ∙ ap (λ k. (get_or known.bitand-x2.result l 0 * (2 ^ (k % 64))) % U64_MOD) s5 in
+    let hx3 = u_bin_lane bit_or known.bitand-x2.result known.shl-3.result known.bitor-3.result l known.bitor-3.ensures.value omega omega ∙ ap (bit_or (get_or known.bitand-x2.result l 0)) hsh3' in
+    let s6 = u_splat_lane 4 0x100f00f00f00f00f l known.splat-7.result known.splat-7.ensures.value lt in
+    let h3 = u_bin_lane bit_and known.bitor-3.result known.splat-7.result known.bitand-x3.result l known.bitand-x3.ensures.value omega omega ∙ ap (λ a. bit_and a (get_or known.splat-7.result l 0)) hx3 ∙ ap (λ m. bit_and (bit_or (get_or known.bitand-x2.result l 0) (shl64 (get_or known.bitand-x2.result l 0) 8)) m) s6 in
+    let s7 = u_splat_lane 4 4 l known.splat-8.result known.splat-8.ensures.value lt in
+    let hsh4 = u_bin_lane (λ a b. (a * (2 ^ (b % 64))) % U64_MOD) known.bitand-x3.result known.splat-8.result known.shl-4.result l known.shl-4.ensures.value omega omega in
+    let hsh4' : get_or known.shl-4.result l 0 ≡ shl64 (get_or known.bitand-x3.result l 0) 4 = hsh4 ∙ ap (λ k. (get_or known.bitand-x3.result l 0 * (2 ^ (k % 64))) % U64_MOD) s7 in
+    let hx4 = u_bin_lane bit_or known.bitand-x3.result known.shl-4.result known.bitor-4.result l known.bitor-4.ensures.value omega omega ∙ ap (bit_or (get_or known.bitand-x3.result l 0)) hsh4' in
+    let s8 = u_splat_lane 4 0x10c30c30c30c30c3 l known.splat-9.result known.splat-9.ensures.value lt in
+    let h4 = u_bin_lane bit_and known.bitor-4.result known.splat-9.result known.bitand-x4.result l known.bitand-x4.ensures.value omega omega ∙ ap (λ a. bit_and a (get_or known.splat-9.result l 0)) hx4 ∙ ap (λ m. bit_and (bit_or (get_or known.bitand-x3.result l 0) (shl64 (get_or known.bitand-x3.result l 0) 4)) m) s8 in
+    let s9 = u_splat_lane 4 2 l known.splat-10.result known.splat-10.ensures.value lt in
+    let hsh5 = u_bin_lane (λ a b. (a * (2 ^ (b % 64))) % U64_MOD) known.bitand-x4.result known.splat-10.result known.shl-5.result l known.shl-5.ensures.value omega omega in
+    let hsh5' : get_or known.shl-5.result l 0 ≡ shl64 (get_or known.bitand-x4.result l 0) 2 = hsh5 ∙ ap (λ k. (get_or known.bitand-x4.result l 0 * (2 ^ (k % 64))) % U64_MOD) s9 in
+    let hx5 = u_bin_lane bit_or known.bitand-x4.result known.shl-5.result known.bitor-5.result l known.bitor-5.ensures.value omega omega ∙ ap (bit_or (get_or known.bitand-x4.result l 0)) hsh5' in
+    let s10 = u_splat_lane 4 0x1249249249249249 l known.splat-11.result known.splat-11.ensures.value lt in
+    let h5 = u_bin_lane bit_and known.bitor-5.result known.splat-11.result known.bitand.result l known.bitand.ensures.value omega omega ∙ ap (λ a. bit_and a (get_or known.splat-11.result l 0)) hx5 ∙ ap (λ m. bit_and (bit_or (get_or known.bitand-x4.result l 0) (shl64 (get_or known.bitand-x4.result l 0) 2)) m) s10 in
+    let f1 : ℕ → ℕ = λ a. bit_and (bit_or a (shl64 a 32)) 0x001f00000000ffff in
+    let f2 : ℕ → ℕ = λ a. bit_and (bit_or a (shl64 a 16)) 0x001f0000ff0000ff in
+    let f3 : ℕ → ℕ = λ a. bit_and (bit_or a (shl64 a 8)) 0x100f00f00f00f00f in
+    let f4 : ℕ → ℕ = λ a. bit_and (bit_or a (shl64 a 4)) 0x10c30c30c30c30c3 in
+    let f5 : ℕ → ℕ = λ a. bit_and (bit_or a (shl64 a 2)) 0x1249249249249249 in
+    h5 ∙ ap f5 (h4 ∙ ap f4 (h3 ∙ ap f3 (h2 ∙ ap f2 (h1 ∙ ap f1 h0))))
+
+-- ============================================================================
+-- GF(2)^64 Linearity & 8-Squaring Computational Reflection for XorShift64*
+-- ============================================================================
+
+xs64_list_eq4 : (xs : List ℕ) → length xs ≡ 4
+    → xs ≡ [ get_or xs 0 0, get_or xs 1 0, get_or xs 2 0, get_or xs 3 0 ]
+xs64_list_eq4 [] h = absurd omega
+xs64_list_eq4 (_ ∷ []) h = absurd omega
+xs64_list_eq4 (_ ∷ _ ∷ []) h = absurd omega
+xs64_list_eq4 (_ ∷ _ ∷ _ ∷ []) h = absurd omega
+xs64_list_eq4 (_ ∷ _ ∷ _ ∷ _ ∷ []) _ = refl
+xs64_list_eq4 (_ ∷ _ ∷ _ ∷ _ ∷ _ ∷ _) h = absurd omega
+
+xs64_get_or_of_get_elem? : (xs : List ℕ) (i v : ℕ) → get_elem? xs i ≡ some v → get_or xs i 0 ≡ v
+xs64_get_or_of_get_elem? [] _ _ h = absurd (grind_qf h)
+xs64_get_or_of_get_elem? (_ ∷ _) zero _ h = some_inj.0 h
+xs64_get_or_of_get_elem? (_ ∷ xs) (suc i) v h = xs64_get_or_of_get_elem? xs i v h
+
+xs64_xor_swap4 : (a b c d : ℕ) → bit_xor (bit_xor a b) (bit_xor c d) ≡ bit_xor (bit_xor a c) (bit_xor b d)
+xs64_xor_swap4 a b c d = eq_of_test_bit-eq _ _ λ i. simp digit_laws grind_qf
+
+xs64_xor_shift_r12 : (a b : ℕ) → bit_xor a b / 2 ^ 12 ≡ bit_xor (a / 2 ^ 12) (b / 2 ^ 12)
+xs64_xor_shift_r12 a b = eq_of_test_bit-eq _ _ λ i. simp (digit_laws, test_bit-div-two-pow 12) grind_qf
+
+xs64_xor_shift_l25 : (a b : ℕ)
+    → bit_xor a b * 2 ^ 25 % U64_MOD ≡ bit_xor (a * 2 ^ 25 % U64_MOD) (b * 2 ^ 25 % U64_MOD)
+xs64_xor_shift_l25 a b = eq_of_test_bit-eq _ _ λ i. simp (digit_laws, test_bit-mod-two-pow 64, test_bit-mul-two-pow 25) grind_qf
+
+xs64_xor_shift_r27 : (a b : ℕ) → bit_xor a b / 2 ^ 27 ≡ bit_xor (a / 2 ^ 27) (b / 2 ^ 27)
+xs64_xor_shift_r27 a b = eq_of_test_bit-eq _ _ λ i. simp (digit_laws, test_bit-div-two-pow 27) grind_qf
+
+xs64_step_state_xor : (a b : ℕ)
+    → xorshift64_step_state (bit_xor a b) ≡ bit_xor (xorshift64_step_state a) (xorshift64_step_state b)
+xs64_step_state_xor a b =
+    let a1 = bit_xor a (a / 2 ^ 12) in
+    let b1 = bit_xor b (b / 2 ^ 12) in
+    let s1 : bit_xor (bit_xor a b) (bit_xor a b / 2 ^ 12) ≡ bit_xor a1 b1 =
+        ap (bit_xor (bit_xor a b)) (xs64_xor_shift_r12 a b) ∙ xs64_xor_swap4 a b (a / 2 ^ 12) (b / 2 ^ 12) in
+    let a2 = bit_xor a1 (a1 * 2 ^ 25 % U64_MOD) in
+    let b2 = bit_xor b1 (b1 * 2 ^ 25 % U64_MOD) in
+    let s2 : bit_xor (bit_xor a1 b1) (bit_xor a1 b1 * 2 ^ 25 % U64_MOD) ≡ bit_xor a2 b2 =
+        ap (bit_xor (bit_xor a1 b1)) (xs64_xor_shift_l25 a1 b1)
+        ∙ xs64_xor_swap4 a1 b1 (a1 * 2 ^ 25 % U64_MOD) (b1 * 2 ^ 25 % U64_MOD) in
+    let s3 : bit_xor (bit_xor a2 b2) (bit_xor a2 b2 / 2 ^ 27)
+           ≡ bit_xor (xorshift64_step_state a) (xorshift64_step_state b) =
+        ap (bit_xor (bit_xor a2 b2)) (xs64_xor_shift_r27 a2 b2)
+        ∙ xs64_xor_swap4 a2 b2 (a2 / 2 ^ 27) (b2 / 2 ^ 27) in
+    ap (λ x. let y = bit_xor x (x * 2 ^ 25 % U64_MOD) in bit_xor y (y / 2 ^ 27)) s1
+    ∙ ap (λ y. bit_xor y (y / 2 ^ 27)) s2
+    ∙ s3
+
+xs64_state_after_xor : (a b n : ℕ)
+    → xorshift64_state_after (bit_xor a b) n
+      ≡ bit_xor (xorshift64_state_after a n) (xorshift64_state_after b n)
+xs64_state_after_xor a b zero = refl
+xs64_state_after_xor a b (suc n) =
+    ap (λ x. xorshift64_state_after x n) (xs64_step_state_xor a b)
+    ∙ xs64_state_after_xor (xorshift64_step_state a) (xorshift64_step_state b) n
+
+xs64_state_after_zero : (n : ℕ) → xorshift64_state_after 0 n ≡ 0
+xs64_state_after_zero zero = refl
+xs64_state_after_zero (suc n) = xs64_state_after_zero n
+
+xs64_state_after_add : (s m n : ℕ)
+    → xorshift64_state_after (xorshift64_state_after s m) n ≡ xorshift64_state_after s (m + n)
+xs64_state_after_add s zero n =
+    let h : n ≡ 0 + n = omega in
+    ap (xorshift64_state_after s) h
+xs64_state_after_add s (suc m) n =
+    let h : suc (m + n) ≡ suc m + n = omega in
+    xs64_state_after_add (xorshift64_step_state s) m n ∙ ap (xorshift64_state_after s) h
+
+xs64_step_state_lt : (s : ℕ) → s < U64_MOD → xorshift64_step_state s < U64_MOD
+xs64_step_state_lt s hs =
+    let h1 : bit_xor s (s / 2 ^ 12) < U64_MOD = bit_xor-lt-two-pow 64 s (s / 2 ^ 12) hs omega in
+    let s1 = bit_xor s (s / 2 ^ 12) in
+    let h2 : bit_xor s1 (s1 * 2 ^ 25 % U64_MOD) < U64_MOD =
+        bit_xor-lt-two-pow 64 s1 (s1 * 2 ^ 25 % U64_MOD) h1 (mod-lt (s1 * 2 ^ 25) omega) in
+    let s2 = bit_xor s1 (s1 * 2 ^ 25 % U64_MOD) in
+    bit_xor-lt-two-pow 64 s2 (s2 / 2 ^ 27) h2 omega
+
+xs64_state_after_lt : (s n : ℕ) → s < U64_MOD → xorshift64_state_after s n < U64_MOD
+xs64_state_after_lt s zero hs = hs
+xs64_state_after_lt s (suc n) hs =
+    xs64_state_after_lt (xorshift64_step_state s) n (xs64_step_state_lt s hs)
+
+xs64_gf2_mul_go : List ℕ → ℕ → ℕ → ℕ
+xs64_gf2_mul_go _ _ zero = 0
+xs64_gf2_mul_go m x (suc c) = bit_xor (xs64_gf2_mul_go m x c) (cond (test_bit x c) (get_or m c 0) 0)
+
+xs64_gf2_mul : List ℕ → ℕ → ℕ
+xs64_gf2_mul m x = xs64_gf2_mul_go m x 64
+
+xs64_gf2_square : List ℕ → List ℕ
+xs64_gf2_square m = map (xs64_gf2_mul m) m
+
+abbrev Xs64MatOk : ℕ → List ℕ → Type 0
+Xs64MatOk k m = (length m ≡ 64) × ((b : ℕ) → b < 64 → get_or m b 0 ≡ xorshift64_state_after (2 ^ b) k)
+
+xs64_mod_two_pow_suc_xor : (x c : ℕ)
+    → x % 2 ^ suc c ≡ bit_xor (x % 2 ^ c) (cond (test_bit x c) (2 ^ c) 0)
+xs64_mod_two_pow_suc_xor x c =
+    eq_of_test_bit-eq _ _ λ i.
+      elim (test_bit x c) [
+        false ↦ simp (digit_laws, test_bit-mod-two-pow (suc c), test_bit-mod-two-pow c) grind_qf
+      | true ↦ simp (digit_laws, test_bit-mod-two-pow (suc c), test_bit-mod-two-pow c, test_bit-two-pow c) grind_qf
+      ]
+
+xs64_state_after_cond_zero : (b : Bool) (v k : ℕ)
+    → xorshift64_state_after (cond b v 0) k ≡ cond b (xorshift64_state_after v k) 0
+xs64_state_after_cond_zero false _ k = xs64_state_after_zero k
+xs64_state_after_cond_zero true _ _ = refl
+
+xs64_gf2_mul_go_ok : (k : ℕ) (m : List ℕ) → Xs64MatOk k m → (x c : ℕ) → c ≤ 64
+    → xs64_gf2_mul_go m x c ≡ xorshift64_state_after (x % 2 ^ c) k
+unfolding xs64_gf2_mul_go
+xs64_gf2_mul_go_ok k m _ x zero _ =
+    let h0 : 0 ≡ x % 2 ^ 0 = omega in
+    sym (xs64_state_after_zero k) ∙ ap (λ z. xorshift64_state_after z k) h0
+xs64_gf2_mul_go_ok k m hm x (suc c) hc =
+    let ih = xs64_gf2_mul_go_ok k m hm x c omega in
+    let hbit : cond (test_bit x c) (get_or m c 0) 0
+             ≡ xorshift64_state_after (cond (test_bit x c) (2 ^ c) 0) k =
+        ap (λ v. cond (test_bit x c) v 0) (hm.1 c omega)
+        ∙ sym (xs64_state_after_cond_zero (test_bit x c) (2 ^ c) k) in
+    (λ j. bit_xor (ih j) (hbit j))
+    ∙ sym (xs64_state_after_xor (x % 2 ^ c) (cond (test_bit x c) (2 ^ c) 0) k)
+    ∙ ap (λ z. xorshift64_state_after z k) (sym (xs64_mod_two_pow_suc_xor x c))
+
+xs64_gf2_mul_ok : (k : ℕ) (m : List ℕ) → Xs64MatOk k m → (x : ℕ) → x < U64_MOD
+    → xs64_gf2_mul m x ≡ xorshift64_state_after x k
+unfolding xs64_gf2_mul
+xs64_gf2_mul_ok k m hm x hx =
+    xs64_gf2_mul_go_ok k m hm x 64 omega
+    ∙ ap (λ z. xorshift64_state_after z k) (mod-eq_of_lt hx)
+
+xs64_gf2_square_ok : (k : ℕ) (m : List ℕ) → Xs64MatOk k m → Xs64MatOk (k + k) (xs64_gf2_square m)
+unfolding xs64_gf2_square
+xs64_gf2_square_ok k m hm =
+    (length-map m (xs64_gf2_mul m) ∙ hm.0,
+     λ b hb.
+       get_or-map_of_lt m 0 0 b (xs64_gf2_mul m) (omega (hm.0, hb))
+       ∙ ap (xs64_gf2_mul m) (hm.1 b hb)
+       ∙ xs64_gf2_mul_ok k m hm (xorshift64_state_after (2 ^ b) k)
+           (xs64_state_after_lt (2 ^ b) k (two-pow-lt-two-pow b 64 hb))
+       ∙ xs64_state_after_add (2 ^ b) k k)
+
+xs64_gf2_build_m1 : ℕ → ℕ → List ℕ
+xs64_gf2_build_m1 _ zero = []
+xs64_gf2_build_m1 b (suc n) = xorshift64_step_state (2 ^ b) ∷ xs64_gf2_build_m1 (suc b) n
+
+xs64_gf2_build_m1_len : (b n : ℕ) → length (xs64_gf2_build_m1 b n) ≡ n
+unfolding xs64_gf2_build_m1
+xs64_gf2_build_m1_len _ zero = refl
+xs64_gf2_build_m1_len b (suc n) = ap suc (xs64_gf2_build_m1_len (suc b) n)
+
+xs64_gf2_build_m1_get : (b n i : ℕ) → i < n → get_or (xs64_gf2_build_m1 b n) i 0 ≡ xorshift64_step_state (2 ^ (b + i))
+unfolding xs64_gf2_build_m1
+xs64_gf2_build_m1_get _ zero _ hi = absurd omega
+xs64_gf2_build_m1_get b (suc _) zero _ =
+    let he : b ≡ b + 0 = omega in
+    ap (λ e. xorshift64_step_state (2 ^ e)) he
+xs64_gf2_build_m1_get b (suc n) (suc i) hi =
+    let he : suc b + i ≡ b + suc i = omega in
+    xs64_gf2_build_m1_get (suc b) n i omega ∙ ap (λ e. xorshift64_step_state (2 ^ e)) he
+
+xs64_gf2_m1 : List ℕ
+xs64_gf2_m1 = xs64_gf2_build_m1 0 64
+
+xs64_gf2_m1_ok : Xs64MatOk 1 xs64_gf2_m1
+unfolding xs64_gf2_m1
+xs64_gf2_m1_ok =
+    (xs64_gf2_build_m1_len 0 64,
+     λ b hb.
+       let he : 0 + b ≡ b = omega in
+       xs64_gf2_build_m1_get 0 64 b hb ∙ ap (λ e. xorshift64_step_state (2 ^ e)) he)
+
+xs64_gf2_m2 : List ℕ
+xs64_gf2_m2 = xs64_gf2_square xs64_gf2_m1
+xs64_gf2_m4 : List ℕ
+xs64_gf2_m4 = xs64_gf2_square xs64_gf2_m2
+xs64_gf2_m8 : List ℕ
+xs64_gf2_m8 = xs64_gf2_square xs64_gf2_m4
+xs64_gf2_m16 : List ℕ
+xs64_gf2_m16 = xs64_gf2_square xs64_gf2_m8
+xs64_gf2_m32 : List ℕ
+xs64_gf2_m32 = xs64_gf2_square xs64_gf2_m16
+xs64_gf2_m64 : List ℕ
+xs64_gf2_m64 = xs64_gf2_square xs64_gf2_m32
+xs64_gf2_m128 : List ℕ
+xs64_gf2_m128 = xs64_gf2_square xs64_gf2_m64
+xs64_gf2_m256 : List ℕ
+xs64_gf2_m256 = xs64_gf2_square xs64_gf2_m128
+
+xs64_gf2_m256_ok : Xs64MatOk 256 xs64_gf2_m256
+unfolding xs64_gf2_m2 xs64_gf2_m4 xs64_gf2_m8 xs64_gf2_m16 xs64_gf2_m32 xs64_gf2_m64 xs64_gf2_m128 xs64_gf2_m256
+xs64_gf2_m256_ok =
+    xs64_gf2_square_ok 128 xs64_gf2_m128
+      (xs64_gf2_square_ok 64 xs64_gf2_m64
+        (xs64_gf2_square_ok 32 xs64_gf2_m32
+          (xs64_gf2_square_ok 16 xs64_gf2_m16
+            (xs64_gf2_square_ok 8 xs64_gf2_m8
+              (xs64_gf2_square_ok 4 xs64_gf2_m4
+                (xs64_gf2_square_ok 2 xs64_gf2_m2
+                  (xs64_gf2_square_ok 1 xs64_gf2_m1 xs64_gf2_m1_ok)))))))
+
+xs64_gf2_nib_val : List ℕ → ℕ → ℕ → ℕ
+xs64_gf2_nib_val m k nib =
+    bit_xor
+      (bit_xor (cond (test_bit nib 0) (get_or m (4 * k) 0) 0)
+               (cond (test_bit nib 1) (get_or m (4 * k + 1) 0) 0))
+      (bit_xor (cond (test_bit nib 2) (get_or m (4 * k + 2) 0) 0)
+               (cond (test_bit nib 3) (get_or m (4 * k + 3) 0) 0))
+
+xs64_gf2_build_tbl : List ℕ → ℕ → ℕ → List ℕ
+xs64_gf2_build_tbl _ _ zero = []
+xs64_gf2_build_tbl m idx (suc n) = xs64_gf2_nib_val m (idx / 16) (idx % 16) ∷ xs64_gf2_build_tbl m (suc idx) n
+
+xs64_gf2_build_tbl_get : (m : List ℕ) (start n off : ℕ) → off < n
+    → get_or (xs64_gf2_build_tbl m start n) off 0 ≡ xs64_gf2_nib_val m ((start + off) / 16) ((start + off) % 16)
+unfolding xs64_gf2_build_tbl
+xs64_gf2_build_tbl_get _ _ zero _ ho = absurd omega
+xs64_gf2_build_tbl_get m start (suc _) zero _ =
+    let hz : start ≡ start + 0 = omega in
+    ap (λ z. xs64_gf2_nib_val m (z / 16) (z % 16)) hz
+xs64_gf2_build_tbl_get m start (suc n) (suc off) ho =
+    let hz : suc start + off ≡ start + suc off = omega in
+    xs64_gf2_build_tbl_get m (suc start) n off omega
+    ∙ ap (λ z. xs64_gf2_nib_val m (z / 16) (z % 16)) hz
+
+xs64_jump256_tbl_eq {𝓁} : (contracts.JUMP256_NIBBLE-value {𝓁}).now ≡ xs64_gf2_build_tbl xs64_gf2_m256 0 256
+unfolding xs64_gf2_build_tbl xs64_gf2_nib_val xs64_gf2_m256 xs64_gf2_m128 xs64_gf2_m64 xs64_gf2_m32 xs64_gf2_m16 xs64_gf2_m8 xs64_gf2_m4 xs64_gf2_m2 xs64_gf2_m1 xs64_gf2_square xs64_gf2_mul xs64_gf2_mul_go xs64_gf2_build_m1 test_bit
+xs64_jump256_tbl_eq = refl
+
+xs64_nib_decomp_4 : (k nib : ℕ) → nib < 16
+    → nib * 2 ^ (4 * k)
+      ≡ bit_xor
+          (bit_xor (cond (test_bit nib 0) (2 ^ (4 * k)) 0)
+                   (cond (test_bit nib 1) (2 ^ (4 * k + 1)) 0))
+          (bit_xor (cond (test_bit nib 2) (2 ^ (4 * k + 2)) 0)
+                   (cond (test_bit nib 3) (2 ^ (4 * k + 3)) 0))
+xs64_nib_decomp_4 k nib hnib =
+    let h4 : nib < 2 ^ 4 = omega hnib in
+    eq_of_test_bit-eq _ _ λ i.
+      let c : (i < 4 * k) ⊎ (i ≡ 4 * k) ⊎ (i ≡ 4 * k + 1) ⊎ (i ≡ 4 * k + 2) ⊎ (i ≡ 4 * k + 3) ⊎ (4 * k + 4 ≤ i) = omega in
+      elim c [
+        inl h0 ↦ simp digit_laws grind_qf
+      | inr r1 ↦ elim r1 [
+          inl h1 ↦ simp digit_laws grind_qf
+        | inr r2 ↦ elim r2 [
+            inl h2 ↦ simp digit_laws grind_qf
+          | inr r3 ↦ elim r3 [
+              inl h3 ↦ simp digit_laws grind_qf
+            | inr r4 ↦ elim r4 [
+                inl h4' ↦ simp digit_laws grind_qf
+              | inr hge ↦ simp (digit_laws, test_bit_of_lt-two-pow 4 nib (i - 4 * k) h4 omega) grind_qf
+              ]
+            ]
+          ]
+        ]
+      ]
+
+xs64_gf2_nib_val_ok : (k nib : ℕ) → k < 16 → nib < 16
+    → xs64_gf2_nib_val xs64_gf2_m256 k nib ≡ xorshift64_state_after (nib * 2 ^ (4 * k)) 256
+unfolding xs64_gf2_nib_val
+xs64_gf2_nib_val_ok k nib hk hnib =
+    let c0 : cond (test_bit nib 0) (get_or xs64_gf2_m256 (4 * k) 0) 0
+           ≡ xorshift64_state_after (cond (test_bit nib 0) (2 ^ (4 * k)) 0) 256 =
+        ap (λ v. cond (test_bit nib 0) v 0) (xs64_gf2_m256_ok.1 (4 * k) omega)
+        ∙ sym (xs64_state_after_cond_zero (test_bit nib 0) (2 ^ (4 * k)) 256) in
+    let c1 : cond (test_bit nib 1) (get_or xs64_gf2_m256 (4 * k + 1) 0) 0
+           ≡ xorshift64_state_after (cond (test_bit nib 1) (2 ^ (4 * k + 1)) 0) 256 =
+        ap (λ v. cond (test_bit nib 1) v 0) (xs64_gf2_m256_ok.1 (4 * k + 1) omega)
+        ∙ sym (xs64_state_after_cond_zero (test_bit nib 1) (2 ^ (4 * k + 1)) 256) in
+    let c2 : cond (test_bit nib 2) (get_or xs64_gf2_m256 (4 * k + 2) 0) 0
+           ≡ xorshift64_state_after (cond (test_bit nib 2) (2 ^ (4 * k + 2)) 0) 256 =
+        ap (λ v. cond (test_bit nib 2) v 0) (xs64_gf2_m256_ok.1 (4 * k + 2) omega)
+        ∙ sym (xs64_state_after_cond_zero (test_bit nib 2) (2 ^ (4 * k + 2)) 256) in
+    let c3 : cond (test_bit nib 3) (get_or xs64_gf2_m256 (4 * k + 3) 0) 0
+           ≡ xorshift64_state_after (cond (test_bit nib 3) (2 ^ (4 * k + 3)) 0) 256 =
+        ap (λ v. cond (test_bit nib 3) v 0) (xs64_gf2_m256_ok.1 (4 * k + 3) omega)
+        ∙ sym (xs64_state_after_cond_zero (test_bit nib 3) (2 ^ (4 * k + 3)) 256) in
+    let p01 : bit_xor (cond (test_bit nib 0) (get_or xs64_gf2_m256 (4 * k) 0) 0)
+                      (cond (test_bit nib 1) (get_or xs64_gf2_m256 (4 * k + 1) 0) 0)
+            ≡ xorshift64_state_after
+                (bit_xor (cond (test_bit nib 0) (2 ^ (4 * k)) 0)
+                         (cond (test_bit nib 1) (2 ^ (4 * k + 1)) 0)) 256 =
+        (λ j. bit_xor (c0 j) (c1 j))
+        ∙ sym (xs64_state_after_xor _ _ 256) in
+    let p23 : bit_xor (cond (test_bit nib 2) (get_or xs64_gf2_m256 (4 * k + 2) 0) 0)
+                      (cond (test_bit nib 3) (get_or xs64_gf2_m256 (4 * k + 3) 0) 0)
+            ≡ xorshift64_state_after
+                (bit_xor (cond (test_bit nib 2) (2 ^ (4 * k + 2)) 0)
+                         (cond (test_bit nib 3) (2 ^ (4 * k + 3)) 0)) 256 =
+        (λ j. bit_xor (c2 j) (c3 j))
+        ∙ sym (xs64_state_after_xor _ _ 256) in
+    (λ j. bit_xor (p01 j) (p23 j))
+    ∙ sym (xs64_state_after_xor _ _ 256)
+    ∙ ap (λ z. xorshift64_state_after z 256) (sym (xs64_nib_decomp_4 k nib hnib))
+
+pub jump256_nibble-returns {𝓁} : needs.jump256_nibble-returns-goal {𝓁}
+jump256_nibble-returns known =
+    let k = known.args.k in
+    let nib = known.args.nib in
+    let hk = known.requires.0 in
+    let hnib = known.requires.1 in
+    let hval : known.element-value.value ≡ get_or (contracts.JUMP256_NIBBLE-value {𝓁}).now (k * 16 + nib) 0 =
+        sym (xs64_get_or_of_get_elem? (contracts.JUMP256_NIBBLE-value {𝓁}).now (k * 16 + nib) known.element-value.value known.element-value.is) in
+    let hdiv : (0 + (k * 16 + nib)) / 16 ≡ k = omega in
+    let hmod : (0 + (k * 16 + nib)) % 16 ≡ nib = omega in
+    let htbl : get_or (contracts.JUMP256_NIBBLE-value {𝓁}).now (k * 16 + nib) 0
+             ≡ xs64_gf2_nib_val xs64_gf2_m256 k nib =
+        ap (λ t. get_or t (k * 16 + nib) 0) (xs64_jump256_tbl_eq {𝓁})
+        ∙ xs64_gf2_build_tbl_get xs64_gf2_m256 0 256 (k * 16 + nib) omega
+        ∙ (λ j. xs64_gf2_nib_val xs64_gf2_m256 (hdiv j) (hmod j)) in
+    hval ∙ htbl ∙ xs64_gf2_nib_val_ok k nib hk hnib
+
+abbrev xs64_nib_of : ℕ → ℕ → ℕ
+xs64_nib_of s k = bit_and (s / 2 ^ (4 * k)) 15 * 2 ^ (4 * k)
+
+xs64_test_bit_15 : (i : ℕ) → test_bit 15 i ≡ ltb i 4
+xs64_test_bit_15 i = test_bit-two-pow-sub-one 4 i
+
+xs64_nibble_group4 : (s k : ℕ)
+    → bit_xor (bit_xor (bit_xor (xs64_nib_of s k) (xs64_nib_of s (k + 1))) (xs64_nib_of s (k + 2))) (xs64_nib_of s (k + 3))
+      ≡ bit_and (s / 2 ^ (4 * k)) (2 ^ 16 - 1) * 2 ^ (4 * k)
+xs64_nibble_group4 s k =
+    eq_of_test_bit-eq _ _ λ i.
+      simp (digit_laws, xs64_test_bit_15) grind_qf
+
+xs64_word64_from_groups4 : (s : ℕ) → s < U64_MOD
+    → bit_xor
+        (bit_xor (bit_and (s / 2 ^ 0) (2 ^ 16 - 1) * 2 ^ 0)
+                 (bit_and (s / 2 ^ 16) (2 ^ 16 - 1) * 2 ^ 16))
+        (bit_xor (bit_and (s / 2 ^ 32) (2 ^ 16 - 1) * 2 ^ 32)
+                 (bit_and (s / 2 ^ 48) (2 ^ 16 - 1) * 2 ^ 48))
+      ≡ s
+xs64_word64_from_groups4 s hs =
+    eq_of_test_bit-eq _ _ λ i.
+      let cmp : (i < 64) ⊎ (64 ≤ i) = omega in
+      elim cmp [
+        inl hlt ↦ simp digit_laws grind_qf
+      | inr hge ↦ simp (digit_laws, test_bit_of_lt-two-pow 64 s i hs hge) grind_qf
+      ]
+
+pub xorshift64_jump256-returns {𝓁} : needs.xorshift64_jump256-returns-goal {𝓁}
+xorshift64_jump256-returns known =
+    let s = known.args.s in
+    let g0 : known.t0.result ≡ xorshift64_state_after (bit_and (s / 2 ^ 0) (2 ^ 16 - 1) * 2 ^ 0) 256 =
+        known.t0.is
+        ∙ (λ j. bit_xor (bit_xor (bit_xor (known.jump256_nibble.ensures.value j) (known.jump256_nibble-2.ensures.value j))
+                                 (known.jump256_nibble-3.ensures.value j))
+                        (known.jump256_nibble-4.ensures.value j))
+        ∙ ap (λ z. bit_xor z (xorshift64_state_after (xs64_nib_of s 3) 256))
+            (ap (λ z. bit_xor z (xorshift64_state_after (xs64_nib_of s 2) 256))
+                (sym (xs64_state_after_xor (bit_and s 15 * 2 ^ 0) (xs64_nib_of s 1) 256))
+             ∙ sym (xs64_state_after_xor _ (xs64_nib_of s 2) 256))
+        ∙ sym (xs64_state_after_xor _ (xs64_nib_of s 3) 256)
+        ∙ ap (λ z. xorshift64_state_after z 256)
+            (let hs0 : s ≡ s / 2 ^ 0 = omega in
+             ap (λ x. bit_xor (bit_xor (bit_xor (bit_and x 15 * 2 ^ 0) (xs64_nib_of s 1)) (xs64_nib_of s 2)) (xs64_nib_of s 3)) hs0
+             ∙ xs64_nibble_group4 s 0) in
+    let g1 : known.t1.result ≡ xorshift64_state_after (bit_and (s / 2 ^ 16) (2 ^ 16 - 1) * 2 ^ 16) 256 =
+        known.t1.is
+        ∙ (λ j. bit_xor (bit_xor (bit_xor (known.jump256_nibble-5.ensures.value j) (known.jump256_nibble-6.ensures.value j))
+                                 (known.jump256_nibble-7.ensures.value j))
+                        (known.jump256_nibble-8.ensures.value j))
+        ∙ ap (λ z. bit_xor z (xorshift64_state_after (xs64_nib_of s 7) 256))
+            (ap (λ z. bit_xor z (xorshift64_state_after (xs64_nib_of s 6) 256))
+                (sym (xs64_state_after_xor (xs64_nib_of s 4) (xs64_nib_of s 5) 256))
+             ∙ sym (xs64_state_after_xor _ (xs64_nib_of s 6) 256))
+        ∙ sym (xs64_state_after_xor _ (xs64_nib_of s 7) 256)
+        ∙ ap (λ z. xorshift64_state_after z 256) (xs64_nibble_group4 s 4) in
+    let g2 : known.t2.result ≡ xorshift64_state_after (bit_and (s / 2 ^ 32) (2 ^ 16 - 1) * 2 ^ 32) 256 =
+        known.t2.is
+        ∙ (λ j. bit_xor (bit_xor (bit_xor (known.jump256_nibble-9.ensures.value j) (known.jump256_nibble-10.ensures.value j))
+                                 (known.jump256_nibble-11.ensures.value j))
+                        (known.jump256_nibble-12.ensures.value j))
+        ∙ ap (λ z. bit_xor z (xorshift64_state_after (xs64_nib_of s 11) 256))
+            (ap (λ z. bit_xor z (xorshift64_state_after (xs64_nib_of s 10) 256))
+                (sym (xs64_state_after_xor (xs64_nib_of s 8) (xs64_nib_of s 9) 256))
+             ∙ sym (xs64_state_after_xor _ (xs64_nib_of s 10) 256))
+        ∙ sym (xs64_state_after_xor _ (xs64_nib_of s 11) 256)
+        ∙ ap (λ z. xorshift64_state_after z 256) (xs64_nibble_group4 s 8) in
+    let g3 : known.t3.result ≡ xorshift64_state_after (bit_and (s / 2 ^ 48) (2 ^ 16 - 1) * 2 ^ 48) 256 =
+        known.t3.is
+        ∙ (λ j. bit_xor (bit_xor (bit_xor (known.jump256_nibble-13.ensures.value j) (known.jump256_nibble-14.ensures.value j))
+                                 (known.jump256_nibble-15.ensures.value j))
+                        (known.jump256_nibble-16.ensures.value j))
+        ∙ ap (λ z. bit_xor z (xorshift64_state_after (xs64_nib_of s 15) 256))
+            (ap (λ z. bit_xor z (xorshift64_state_after (xs64_nib_of s 14) 256))
+                (sym (xs64_state_after_xor (xs64_nib_of s 12) (xs64_nib_of s 13) 256))
+             ∙ sym (xs64_state_after_xor _ (xs64_nib_of s 14) 256))
+        ∙ sym (xs64_state_after_xor _ (xs64_nib_of s 15) 256)
+        ∙ ap (λ z. xorshift64_state_after z 256) (xs64_nibble_group4 s 12) in
+    let g01 = (λ j. bit_xor (g0 j) (g1 j)) ∙ sym (xs64_state_after_xor _ _ 256) in
+    let g23 = (λ j. bit_xor (g2 j) (g3 j)) ∙ sym (xs64_state_after_xor _ _ 256) in
+    (λ j. bit_xor (g01 j) (g23 j))
+    ∙ sym (xs64_state_after_xor _ _ 256)
+    ∙ ap (λ z. xorshift64_state_after z 256) (xs64_word64_from_groups4 s known.ranges.s)
+
+pub xorshift64_step_u64x4_mul-returns-clause-next_state {𝓁} : needs.xorshift64_step_u64x4_mul-returns-clause-next_state-goal {𝓁}
+unfolding replicate zip_with
+xorshift64_step_u64x4_mul-returns-clause-next_state known =
+    let hst = xs64_list_eq4 known.args.state known.ranges.state-length in
+    grind_qf (hst, known.splat.ensures.value, known.shr.ensures.value, known.bitxor-s.ensures.value,
+              known.splat-2.ensures.value, known.shl.ensures.value, known.bitxor-s-2.ensures.value,
+              known.splat-3.ensures.value, known.shr-2.ensures.value, known.bitxor-s-3.ensures.value)
+
+pub xorshift64_step_u64x4_mul-returns {𝓁} : needs.xorshift64_step_u64x4_mul-returns-goal {𝓁}
+unfolding replicate zip_with
+xorshift64_step_u64x4_mul-returns known =
+    let hst = xs64_list_eq4 known.args.state known.ranges.state-length in
+    grind_qf (hst, known.splat.ensures.value, known.shr.ensures.value, known.bitxor-s.ensures.value,
+              known.splat-2.ensures.value, known.shl.ensures.value, known.bitxor-s-2.ensures.value,
+              known.splat-3.ensures.value, known.shr-2.ensures.value, known.bitxor-s-3.ensures.value,
+              known.splat-4.ensures.value, known.mul-out.ensures.value)

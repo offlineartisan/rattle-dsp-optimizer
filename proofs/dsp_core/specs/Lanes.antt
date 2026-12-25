@@ -1,11 +1,24 @@
 -- How a contract reads one lane of a SIMD vector (a `List` in clauses).
 -- `clane_f32` canonicalizes NaN payloads, since SIMD results are equal up to NaN payload.
 
-from Prim.Native.Nat use ℕ
-from RattleIeee.Float use Float, canonical_nan, canonicalize
+from Prim.Native.Nat use ℕ, ◌^◌
+from RattleIeee.Bits use of_bits
+from RattleIeee.Float use Float, binary32, binary64, canonical_nan, canonicalize
 from RattleIntegers.Integer use pos, ℤ
 from native.List use get_or
 from std.List use List
+
+abbrev pub zero32 : Float
+zero32 = of_bits binary32 0
+
+abbrev pub zero64 : Float
+zero64 = of_bits binary64 0
+
+abbrev pub U32_MOD : ℕ
+U32_MOD = 2 ^ 32
+
+abbrev pub U64_MOD : ℕ
+U64_MOD = 2 ^ 64
 
 abbrev pub lane_f32 : List Float → ℕ → Float
 lane_f32 xs l = get_or xs l canonical_nan

@@ -8,6 +8,7 @@ pub mod SimdLanes64
 pub mod BiquadAlgebra
 pub mod BiquadLanes
 pub mod DotLanes
+pub mod DotAlgebra
 pub mod ExpAlgebra
 pub mod FftAlgebra
 pub mod HypotAlgebra

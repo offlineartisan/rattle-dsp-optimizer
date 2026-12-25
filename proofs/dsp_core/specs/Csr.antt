@@ -1,0 +1,20 @@
+-- Compressed Sparse Row (CSR) matrix structural validity predicate and safe u32 indexing.
+-- Promoted from Kokkos Kernels (`Apache-2.0 WITH LLVM-exception`).
+
+from Prim.Native.Nat use ℕ, ◌+◌, ◌<◌, ◌≤◌
+from native.List use get_or, length
+from std.List use List
+from std.Path use ◌≡◌
+
+-- Safe u32 slice indexing (returns 0 out of bounds).
+abbrev pub u32_at : List ℕ → ℕ → ℕ
+u32_at xs i = get_or xs i 0
+
+-- Structural validity of a CSR matrix with `nrows` rows, `ncols` columns, and `nnz` nonzeros.
+abbrev pub valid_csr : List ℕ → List ℕ → ℕ → ℕ → ℕ → Type 0
+valid_csr row_map entries nnz ncols nrows =
+    (length row_map ≡ nrows + 1)
+    × (length entries ≡ nnz)
+    × ((r : ℕ) → r < nrows → u32_at row_map r ≤ u32_at row_map (r + 1))
+    × ((r : ℕ) → r < nrows → u32_at row_map (r + 1) ≤ nnz)
+    × ((p : ℕ) → p < nnz → u32_at entries p < ncols)

@@ -1,0 +1,44 @@
+-- Exact rational (ℚ) dot-product algebra: 4-way striped accumulator equivalence.
+-- Promoted from Kokkos Kernels (`Apache-2.0 WITH LLVM-exception`).
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌
+from Rattle.dsp_core.specs.Dot use dot_lane4_q, dot_seq_q
+from RattleFloats.Solve.Rat use alike, atom, ring
+from reals.Rational.Rat use ℚ, ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ◌
+from std.Path use ap, sym, ◌∙◌, ◌≡◌
+
+pub dot_4way_assoc_q :
+    (s0 s1 s2 s3 p0 p1 p2 p3 : ℚ)
+    → ((s0 +ℚ p0) +ℚ (s1 +ℚ p1)) +ℚ ((s2 +ℚ p2) +ℚ (s3 +ℚ p3))
+      ≡ (((((s0 +ℚ s1) +ℚ (s2 +ℚ s3)) +ℚ p0) +ℚ p1) +ℚ p2) +ℚ p3
+dot_4way_assoc_q s0 s1 s2 s3 p0 p1 p2 p3 = ring (reify atom) unfold alike in tt
+
+pub dot_4way_eq_seq_q :
+    (x y : ℕ → ℚ) (b : ℕ)
+    → (dot_lane4_q x y 0 b +ℚ dot_lane4_q x y 1 b)
+      +ℚ (dot_lane4_q x y 2 b +ℚ dot_lane4_q x y 3 b)
+      ≡ dot_seq_q x y (b * 4)
+dot_4way_eq_seq_q x y zero = ring (reify atom) unfold alike in tt
+dot_4way_eq_seq_q x y (suc b) =
+    let ih = dot_4way_eq_seq_q x y b in
+    let p0 : b * 4 + 0 ≡ b * 4 = omega in
+    let h1 : b * 4 + 1 ≡ suc (b * 4) = omega in
+    let h2 : b * 4 + 2 ≡ suc (suc (b * 4)) = omega in
+    let h3 : b * 4 + 3 ≡ suc (suc (suc (b * 4))) = omega in
+    let h4 : suc b * 4 ≡ suc (suc (suc (suc (b * 4)))) = omega in
+    let step =
+        dot_4way_assoc_q
+          (dot_lane4_q x y 0 b) (dot_lane4_q x y 1 b)
+          (dot_lane4_q x y 2 b) (dot_lane4_q x y 3 b)
+          (x (b * 4 + 0) *ℚ y (b * 4 + 0))
+          (x (b * 4 + 1) *ℚ y (b * 4 + 1))
+          (x (b * 4 + 2) *ℚ y (b * 4 + 2))
+          (x (b * 4 + 3) *ℚ y (b * 4 + 3)) in
+    step
+    ∙ ap (λ acc. (((acc +ℚ x (b * 4 + 0) *ℚ y (b * 4 + 0)) +ℚ x (b * 4 + 1) *ℚ y (b * 4 + 1))
+                  +ℚ x (b * 4 + 2) *ℚ y (b * 4 + 2)) +ℚ x (b * 4 + 3) *ℚ y (b * 4 + 3)) ih
+    ∙ (λ j. (((dot_seq_q x y (b * 4) +ℚ x (p0 j) *ℚ y (p0 j))
+              +ℚ x (h1 j) *ℚ y (h1 j))
+             +ℚ x (h2 j) *ℚ y (h2 j))
+            +ℚ x (h3 j) *ℚ y (h3 j))
+    ∙ sym (ap (dot_seq_q x y) h4)

@@ -1,0 +1,45 @@
+-- Exact Regime A (`u64`) XorShift64* PRNG step, sequence, and GF(2)^64 jump-ahead specifications.
+-- Promoted from Kokkos (`Apache-2.0 WITH LLVM-exception`).
+
+from Prim.Native.Nat use bit_xor, suc, zero, ℕ, ◌%◌, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌^◌
+from Rattle.dsp_core.specs.Lanes use U64_MOD
+from native.Bool use eqb
+from std.Bool use cond
+from std.List use List, [], map, ◌∷◌
+
+abbrev pub XORSHIFT64_DEFAULT_SEED : ℕ
+XORSHIFT64_DEFAULT_SEED = 1318319
+
+abbrev pub XORSHIFT64_MULT : ℕ
+XORSHIFT64_MULT = 2685821657736338717
+
+abbrev pub xorshift64_init : ℕ → ℕ
+xorshift64_init seed = cond (eqb seed 0) XORSHIFT64_DEFAULT_SEED seed
+
+abbrev pub xorshift64_step_state : ℕ → ℕ
+xorshift64_step_state s =
+    let s1 = bit_xor s (s / 2 ^ 12) in
+    let s2 = bit_xor s1 (s1 * 2 ^ 25 % U64_MOD) in
+    bit_xor s2 (s2 / 2 ^ 27)
+
+abbrev pub xorshift64_mul : ℕ → ℕ
+xorshift64_mul s = s * XORSHIFT64_MULT % U64_MOD
+
+abbrev pub xorshift64_output : ℕ → ℕ
+xorshift64_output s = (xorshift64_mul s + U64_MOD - 1) % U64_MOD
+
+abbrev pub xorshift64_state_after : ℕ → ℕ → ℕ
+xorshift64_state_after s zero = s
+xorshift64_state_after s (suc n) = xorshift64_state_after (xorshift64_step_state s) n
+
+abbrev pub xorshift64_seq : ℕ → ℕ → List ℕ
+xorshift64_seq _ zero = []
+xorshift64_seq s (suc n) =
+    let s' = xorshift64_step_state s in
+    xorshift64_output s' ∷ xorshift64_seq s' n
+
+abbrev pub xorshift64_step_vec : List ℕ → List ℕ
+xorshift64_step_vec = map xorshift64_step_state
+
+abbrev pub xorshift64_mul_vec : List ℕ → List ℕ
+xorshift64_mul_vec = map (λ s. xorshift64_mul (xorshift64_step_state s))

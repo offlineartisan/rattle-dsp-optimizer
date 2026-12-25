@@ -14,9 +14,14 @@ pub mod R2cFft
 pub mod Crossfade
 pub mod PcmConvert
 pub mod WaitFreeSlot
+pub mod Csr
+pub mod Morton
+pub mod CellHash
+pub mod XorShift64
 pub mod Lemmas
 
-pub from Rattle.dsp_core.specs.Lanes use clane_f32, clane_f64, lane_f32, lane_f64, lane_z
+pub from Rattle.dsp_core.specs.Lanes use
+    U32_MOD, U64_MOD, clane_f32, clane_f64, lane_f32, lane_f64, lane_z, zero32, zero64
 pub from Rattle.dsp_core.specs.Complex use
     cmac_fma32, cmac_fma64, cmac_q_im, cmac_q_re, cmul32, cmul64, cmul_dot_fma32, cmul_fma32,
     cmul_fma64, cmul_fnmadd32, cmul_fnmadd64, cmul_q_im, cmul_q_re, conj_cmul32, conj_cmul64,
@@ -26,7 +31,8 @@ pub from Rattle.dsp_core.specs.Biquad use
     biquad_df2t_64, biquad_df2t_ma32, biquad_df2t_ma64, biquad_jury_p1, biquad_jury_pm1,
     biquad_lyapunov_det
 pub from Rattle.dsp_core.specs.Dot use
-    dot3_fma32, dot3_fma64, dot3_q, fir_mac32, fir_mac64, fir_mac_fma32, fir_mac_fma64, fir_mac_q
+    dot3_fma32, dot3_fma64, dot3_q, dot4_fma64, dot_lane4_q, dot_seq_q, fir_mac32, fir_mac64,
+    fir_mac_fma32, fir_mac_fma64, fir_mac_q
 pub from Rattle.dsp_core.specs.Exp use
     cw_reduce_fma, cw_reduce_fma32, cw_reduce_fma64, cw_reduce_nofma, cw_reduce_nofma32,
     cw_reduce_nofma64, exp_estrin5_fma32, exp_horner5_fma32, poly5_estrin_q, poly5_horner_q,
@@ -52,3 +58,11 @@ pub from Rattle.dsp_core.specs.PcmConvert use
 unfoldable pub from Rattle.dsp_core.specs.WaitFreeSlot use run_trace
 pub from Rattle.dsp_core.specs.WaitFreeSlot use
     BankState, SlotAction, ValidPerm, init_bank_state, step_acquire, step_publish, step_slot
+pub from Rattle.dsp_core.specs.Csr use u32_at, valid_csr
+pub from Rattle.dsp_core.specs.Morton use
+    expand2_u32, expand2_u64, morton32_spec, morton64_spec, shl32, shl64
+pub from Rattle.dsp_core.specs.CellHash use axis_bin, magic52_64
+pub from Rattle.dsp_core.specs.XorShift64 use
+    XORSHIFT64_DEFAULT_SEED, XORSHIFT64_MULT, xorshift64_init, xorshift64_mul,
+    xorshift64_mul_vec, xorshift64_output, xorshift64_seq, xorshift64_state_after,
+    xorshift64_step_state, xorshift64_step_vec

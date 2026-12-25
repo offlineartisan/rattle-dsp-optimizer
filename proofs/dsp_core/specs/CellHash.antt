@@ -1,0 +1,24 @@
+-- IEEE-754 binary64 magic-2^52 floor-to-u32 clamped Cartesian axis bin specification.
+-- Promoted from Cabana (`BSD-3-Clause`).
+
+from Prim.Native.Nat use bit_and, ℕ, ◌-◌
+from Rattle.dsp_core.specs.Lanes use zero64
+from RattleIeee.Arithmetic use add, mul, sub, to_whole, toward_negative
+from RattleIeee.Bits use of_bits, to_bits
+from RattleIeee.Compare use le
+from RattleIeee.Convert use of_int
+from RattleIeee.Float use Float, binary64
+from RattleIntegers.Integer use pos
+from std.Bool use cond
+
+abbrev pub magic52_64 : Float
+magic52_64 = of_bits binary64 0x4330000000000000
+
+abbrev pub axis_bin : Float → Float → Float → ℕ → ℕ
+axis_bin val origin inv_dx n_axis =
+    let scaled = mul binary64 (sub binary64 val origin) inv_dx in
+    let fl = to_whole toward_negative binary64 scaled in
+    let max_f = of_int binary64 (pos (n_axis - 1)) in
+    let a = cond (le zero64 fl) fl zero64 in
+    let b = cond (le a max_f) a max_f in
+    bit_and (to_bits binary64 (add binary64 b magic52_64)) 0xffffffff

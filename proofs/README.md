@@ -8,7 +8,8 @@ This directory is a standalone Bazel module (`module(name = "rattle_dsp_proofs")
 
 | Package | Contents |
 |---|---|
-| `//dsp_core` | Proved scalar/AVX2/AVX-512 binary32 & binary64 arithmetic, complex multiply/CMAC/conjugate/magnitude, unfused & FMA FIR MAC and fused 3D dot (`Dot`, `DotLanes`), DF1/DF2/DF2T biquads, radix-2/DIT butterflies & R2C Hermitian unpack/pack, crossfade & PCM conversion, executable schedule/bit-reversal/clamp primitives, canonicalization (`Canon`), SIMD lane extraction (`SimdLanes`, `SimdLanes64`, `ComplexLanes`, `BiquadLanes`, `DotLanes`), exact algebra (`ComplexAlgebra`, `BiquadAlgebra`, `FftAlgebra`, `R2cFftAlgebra`, `ScheduleAlgebra`, `WaitFreeSlotAlgebra`, `CrossfadeAlgebra`, `PcmConvertAlgebra`, `ExpAlgebra`, `HypotAlgebra`), ℤ → ℚ ring embedding (`ZRing`), and the format-generic Regime C forward-error toolkit (`Near`, `Estimate`, `ErrorFloats`, `ErrorLinear`, `ErrorReals`, `ErrorExamples`). See [docs/dsp/DSP_CORE.md](../docs/dsp/DSP_CORE.md). |
+| `//dsp_core` | Proved scalar/AVX2/AVX-512 binary32 & binary64 arithmetic, safe SIMD slice load/store helpers (`load/store_{f64x4,f32x8,u32x8,u64x4}`), total `sqrt64_total`, complex multiply/CMAC/conjugate/magnitude, unfused & FMA FIR MAC and fused 3D/4D dot (`Dot`, `DotLanes`, `DotAlgebra`), CSR validity (`Csr`), 30-bit/63-bit 3D Morton Z-order encoding (`Morton`), magic-$2^{52}$ `floor→u32` cell-hash axis binning (`CellHash`), GF(2)$^{64}$ jump-ahead `XorShift64*` primitives (`XorShift64`), DF1/DF2/DF2T biquads, radix-2/DIT butterflies & R2C Hermitian unpack/pack, crossfade & PCM conversion, executable schedule/bit-reversal/clamp primitives, canonicalization (`Canon` incl. `lt/le/cond`), SIMD lane extraction (`SimdLanes`, `SimdLanes64`, `ComplexLanes`, `BiquadLanes`, `DotLanes`), exact algebra (`ComplexAlgebra`, `BiquadAlgebra`, `DotAlgebra`, `FftAlgebra`, `R2cFftAlgebra`, `ScheduleAlgebra`, `WaitFreeSlotAlgebra`, `CrossfadeAlgebra`, `PcmConvertAlgebra`, `ExpAlgebra`, `HypotAlgebra`), ℤ → ℚ ring embedding (`ZRing`), and the format-generic Regime C forward-error toolkit (`Near`, `Estimate`, `ErrorFloats`, `ErrorLinear`, `ErrorReals`, `ErrorExamples`). See [docs/dsp/DSP_CORE.md](../docs/dsp/DSP_CORE.md). |
+| `//math_f64` | Proved binary64 AVX2+FMA SIMD transcendentals (`exp`, branchless monotonic `tanh`, overflow-safe `hypot`, `log`) with 0-ULP scalar ≡ `f64x4` parity, exporting scalar, `f64x4` core, scalar-batch, and 16-wide floor-batch entrypoints (`{exp,tanh,hypot,log}_f64_*`), deduplicated against `//dsp_core` (promoted from Kokkos, `Apache-2.0 WITH LLVM-exception`). |
 
 ## Test standalone
 
@@ -16,7 +17,7 @@ From `proofs/` (requires x86-64 Linux with AVX2 and a built `../rattle/build/rat
 
 ```sh
 cd proofs
-bazel test --disk_cache="${RATTLE_BAZEL_DISK_CACHE:-$HOME/.cache/rattle-bazel-disk-cache}" //dsp_core/...
+bazel test --disk_cache="${RATTLE_BAZEL_DISK_CACHE:-$HOME/.cache/rattle-bazel-disk-cache}" //dsp_core/... //math_f64/...
 ```
 
 ## Consume from an external fork

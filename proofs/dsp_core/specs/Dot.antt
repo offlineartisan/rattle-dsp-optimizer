@@ -1,10 +1,11 @@
--- FIR multiply-accumulate and 3D fused dot-product specs.
+-- FIR multiply-accumulate and 3D/4D fused dot-product specs.
 -- Over binary32 / binary64: the exact IEEE-754 operation order (Regime B, 0 ULP).
 -- Over ℚ: the exact algebraic formulas.
 
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌
 from RattleIeee.Arithmetic use add, mul, mul_add
 from RattleIeee.Float use Float, binary32, binary64
-from reals.Rational.Rat use ℚ, ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ◌
+from reals.Rational.Rat use ℚ, 𝟘, ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ◌
 
 -- Non-FMA FIR multiply-accumulate: acc + (x * h), two roundings.
 abbrev pub fir_mac32 : Float → Float → Float → Float
@@ -29,9 +30,26 @@ abbrev pub dot3_fma64 : Float → Float → Float → Float → Float → Float 
 dot3_fma64 ax ay az bx by bz =
     mul_add binary64 az bz (mul_add binary64 ay by (mul binary64 ax bx))
 
+-- Fused 4D dot product: fma(a3, b3, fma(a2, b2, fma(a1, b1, a0 * b0))), binary64.
+abbrev pub dot4_fma64 :
+    Float → Float → Float → Float → Float → Float → Float → Float → Float
+dot4_fma64 a0 a1 a2 a3 b0 b1 b2 b3 =
+    mul_add binary64 a3 b3
+        (mul_add binary64 a2 b2
+            (mul_add binary64 a1 b1
+                (mul binary64 a0 b0)))
+
 -- Exact rational specifications.
 abbrev pub fir_mac_q : ℚ → ℚ → ℚ → ℚ
 fir_mac_q acc x h = acc +ℚ x *ℚ h
 
 abbrev pub dot3_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
 dot3_q ax ay az bx by bz = (ax *ℚ bx +ℚ ay *ℚ by) +ℚ az *ℚ bz
+
+abbrev pub dot_seq_q : (ℕ → ℚ) → (ℕ → ℚ) → ℕ → ℚ
+dot_seq_q _ _ zero = 𝟘
+dot_seq_q x y (suc k) = dot_seq_q x y k +ℚ x k *ℚ y k
+
+abbrev pub dot_lane4_q : (ℕ → ℚ) → (ℕ → ℚ) → ℕ → ℕ → ℚ
+dot_lane4_q _ _ _ zero = 𝟘
+dot_lane4_q x y lane (suc b) = dot_lane4_q x y lane b +ℚ x (b * 4 + lane) *ℚ y (b * 4 + lane)

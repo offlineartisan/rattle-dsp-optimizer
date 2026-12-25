@@ -3,9 +3,11 @@
 -- `canon` is the rule set: add it to a crate's `default_tactic`.
 
 from RattleIeee.Arithmetic use add, div, mul, mul_add, sqrt, sub
+from RattleIeee.Compare use le, lt
 from RattleIeee.Convert use rounded
 from RattleIeee.Float use Float, Format, canonicalize, neg
-from std.Path use ◌≡◌
+from std.Bool use Bool, cond, false, true
+from std.Path use refl, ◌≡◌
 
 pub add-canon-l : (fmt : Format) (x y : Float) → add fmt (canonicalize x) y ≡ add fmt x y
 add-canon-l fmt x y = grind
@@ -62,7 +64,27 @@ canon-neg x = grind
 pub rounded-canon : (fmt : Format) (x : Float) → rounded fmt (canonicalize x) ≡ rounded fmt x
 rounded-canon fmt x = grind
 
+pub lt_canon_l : (a b : Float) → lt (canonicalize a) b ≡ lt a b
+lt_canon_l a b = grind
+
+pub lt_canon_r : (a b : Float) → lt a (canonicalize b) ≡ lt a b
+lt_canon_r a b = grind
+
+pub le_canon_l : (a b : Float) → le (canonicalize a) b ≡ le a b
+le_canon_l a b = grind
+
+pub le_canon_r : (a b : Float) → le a (canonicalize b) ≡ le a b
+le_canon_r a b = grind
+
+pub canon_cond : (b : Bool) (x y : Float) → canonicalize (cond b x y) ≡ cond b (canonicalize x) (canonicalize y)
+canon_cond true _ _ = refl
+canon_cond false _ _ = refl
+
+pub cond_canon_l : (b : Bool) (x y : Float) → canonicalize (cond b (canonicalize x) y) ≡ canonicalize (cond b x y)
+cond_canon_l true x _ = canon-idem x
+cond_canon_l false _ _ = refl
+
 pub ruleset canon =
     ( add-canon-l, add-canon-r, sub-canon-l, sub-canon-r, mul-canon-l, mul-canon-r
     , add-neg-canon-l, sub-neg-canon-l, fma-canon-c, fma-neg-canon-c, sqrt-canon, div-canon-l, div-canon-r, fma-canon-a, fma-canon-b
-    , canon-idem, canon-neg, rounded-canon )
+    , canon-idem, canon-neg, rounded-canon, lt_canon_l, lt_canon_r, le_canon_l, le_canon_r )

@@ -1,6 +1,6 @@
 -- One lane of a binary64 SIMD operation (`f64x4`, `f64x8`), as SimdLanes does for binary32.
 
-from Prim.Native.Nat use ℕ, ◌<◌
+from Prim.Native.Nat use suc, zero, ℕ, ◌<◌
 from Rattle.core.specs.Lemmas.Numbers.Simd use get_or-select_lanes, get_or-zip_with, get_or-zip_with3
 from Rattle.core.specs.Numbers.Simd use bools, select_lanes, zip_with3
 from Rattle.dsp_core.specs.Lemmas.Canon use
@@ -12,9 +12,10 @@ from RattleIeee.Compare use le, lt
 from RattleIeee.Convert use rounded
 from RattleIeee.Float use Float, Format, binary64, canonical_nan, canonicalize, neg, with_sign
 from RattleIntegers.Integer use ℤ
-from native.List use get_or, get_or-map, length
+from native.List use get_elem?, get_or, get_or-map, length
 from std.Bool use Bool, cond, false
-from std.List use List, map, zip_with
+from std.List use List, [], map, zip_with, ◌∷◌
+from std.Option use some
 from std.Path use ap, sym, ◌∙◌, ◌≡◌
 
 -- Any binary lane-wise float operation.
@@ -213,3 +214,14 @@ pub simd_cast64 :
 simd_cast64 fmt a r l eq ia =
     ap (λ xs. get_or xs l canonical_nan) eq
     ∙ get_or-map-lt (rounded fmt) a l canonical_nan canonical_nan ia
+
+-- Slice indexing (`get_elem?`) to `lane_f64`.
+pub elem_lane_f64_rec : (xs : List Float) (i : ℕ) (v : Float) → get_elem? xs i ≡ some v → v ≡ lane_f64 xs i
+elem_lane_f64_rec [] _ _ ge = grind ge
+elem_lane_f64_rec (_ ∷ _) zero _ ge = sym (grind ge)
+elem_lane_f64_rec (_ ∷ xs) (suc i) v ge = elem_lane_f64_rec xs i v ge
+
+pub elem_lane_f64 :
+    (xs : List Float) (i k : ℕ) (v : Float)
+    → k ≡ i → get_elem? xs i ≡ some v → v ≡ lane_f64 xs k
+elem_lane_f64 xs i k v eq ge = elem_lane_f64_rec xs i v ge ∙ ap (lane_f64 xs) (sym eq)

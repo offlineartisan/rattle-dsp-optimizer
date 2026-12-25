@@ -12,9 +12,10 @@ from RattleIeee.Compare use le, lt
 from RattleIeee.Convert use rounded
 from RattleIeee.Float use Float, Format, binary32, canonical_nan, canonicalize, neg, with_sign
 from RattleIntegers.Integer use pos, ℤ
-from native.List use get_or, get_or-map, length, replicate
+from native.List use get_elem?, get_or, get_or-map, length, replicate
 from std.Bool use Bool, cond, false
 from std.List use List, [], map, zip_with, ◌∷◌
+from std.Option use some
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
 pub get_or-map-lt :
@@ -262,3 +263,24 @@ pub simd_z_map :
 simd_z_map f a r l eq in_a =
     ap (λ xs. get_or xs l (pos 0)) eq
     ∙ get_or-map-lt f a l (pos 0) (pos 0) in_a
+
+-- Slice indexing (`get_elem?`) to `lane_f32` and unsigned (`ℕ`) SIMD lane helpers.
+pub elem_lane_f32_rec : (xs : List Float) (i : ℕ) (v : Float) → get_elem? xs i ≡ some v → v ≡ lane_f32 xs i
+elem_lane_f32_rec [] _ _ ge = grind ge
+elem_lane_f32_rec (_ ∷ _) zero _ ge = sym (grind ge)
+elem_lane_f32_rec (_ ∷ xs) (suc i) v ge = elem_lane_f32_rec xs i v ge
+
+pub elem_lane_f32 :
+    (xs : List Float) (i k : ℕ) (v : Float)
+    → k ≡ i → get_elem? xs i ≡ some v → v ≡ lane_f32 xs k
+elem_lane_f32 xs i k v eq ge = elem_lane_f32_rec xs i v ge ∙ ap (lane_f32 xs) (sym eq)
+
+pub u_bin_lane :
+    (op : ℕ → ℕ → ℕ) (a b r : List ℕ) (l : ℕ)
+    → r ≡ zip_with op a b → l < length a → l < length b
+    → get_or r l 0 ≡ op (get_or a l 0) (get_or b l 0)
+u_bin_lane op a b r l eq ia ib =
+    ap (λ xs. get_or xs l 0) eq ∙ get_or-zip_with op a b l 0 0 0 ia ib
+
+pub u_splat_lane : (w c l : ℕ) (v : List ℕ) → v ≡ replicate w c → l < w → get_or v l 0 ≡ c
+u_splat_lane w c l v eq lt = ap (λ xs. get_or xs l 0) eq ∙ get_or_replicate w c 0 l lt

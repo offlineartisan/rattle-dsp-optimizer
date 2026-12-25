@@ -1,0 +1,21 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+# Proved binary64 SIMD math library (exp, tanh, hypot, log) with 0-ULP scalar==f64x4 parity.
+# Promoted from Kokkos (`Apache-2.0 WITH LLVM-exception`).
+rattle_library(
+    name = "math_f64",
+    proved = True,
+    visibility = ["//visibility:public"],
+    deps = [
+        "//dsp_core",
+        "@rattle//library/std",
+    ],
+)
+
+rattle_test(
+    name = "math_f64_test",
+    size = "small",
+    crate = ":math_f64",
+    o3 = True,
+    proved = True,
+)
