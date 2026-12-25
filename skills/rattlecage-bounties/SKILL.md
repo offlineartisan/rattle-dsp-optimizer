@@ -1,19 +1,19 @@
 ---
 name: rattlecage-bounties
-description: Rattlecage bounties. Use to scout bug-bounty boards (Bugcrowd today) for in-scope codec, signal-processing or other native code that a Rattle contract can check, to investigate one engagement, or to write a bounty report. Also use before a fix, proof, PR or post goes public when its defect came from a bounty.
+description: Rattlecage bounties. Use to scout bug-bounty boards (Bugcrowd today) for in-scope codec, signal-processing or other native code that a Rattle contract can check, to investigate one engagement, to write a fast check, or to write a bounty report. Also use before a fix, proof, PR or post goes public when its defect came from a bounty.
 ---
 
 # rattlecage-bounties
 
 Boards pay for a security defect in something they list. Rattle finds one kind well: native code that breaks a **contract**. An index leaves its buffer, a length overflows, a value stops being finite, or a loop fails to end on input an attacker chooses. Hunt that kind here. Speedups earn nothing on a board, so take those to [rattlecage-scout](../rattlecage-scout/SKILL.md).
 
-Do the part that was asked for. A request to scout covers steps 1–3, naming an engagement covers step 4, and a report covers step 5. Each part ends with the user choosing what happens next.
+Do the part that was asked for. A request to scout covers steps 1–3, naming an engagement covers step 4, a request for the fast check covers step 4's handoff, and a report covers step 5. Each part ends with the user choosing what happens next.
 
 ## Embargo
 
 Everything a board shows you is **embargoed**: that an engagement exists, its scope and brief, and every lead or finding. The feed can't tell private engagements from public ones, so treat each one as private.
 
-- **Keep it in `~/.local/share/rattlecage-bounties/<board>/<id>/`**: notes, clones, proofs, inputs and reports. The rattlecage checkout and our forks are public, so `$RATTLE_DSP`, `docs/dsp/scout_waves/`, `~/code/rattle-scratchpad/` and commit messages stay free of it.
+- **Keep it in `~/.local/share/rattlecage-bounties/<board>/<id>/`**: notes, clones, proofs, inputs, fast checks and reports. The rattlecage checkout and our forks are public, so `$RATTLE_DSP`, `docs/dsp/scout_waves/`, `~/code/rattle-scratchpad/` and commit messages stay free of it.
 - **Keep it with this agent.** Ask the user before giving any of it to Jev or to an agent from another provider. Word web and issue searches around the upstream library, with no mention of the engagement or the suspected defect.
 - **Embargo outranks [rattlecage-pr](../rattlecage-pr/SKILL.md).** A staged PR on a public fork is already disclosure, so the fix stays local too.
 
@@ -79,8 +79,9 @@ Report in this order, then stop:
 4. Write the kernel's contract: what must hold on entry, and what it guarantees. Look for the entry condition that no caller enforces. If reading leaves it open, model the kernel in Rattle. The obligation that fails to discharge names the missing check.
 5. Turn that gap into an input and feed it through a public entry point of the unmodified release. The lead is **red** when the release build itself fails in the way the owner's class gate accepts as proof. Sanitizers and debuggers help you find and explain it, but many owners reject their output alone. A harness that calls an internal function with arguments no caller can produce proves nothing.
 6. Check the changelog, tracker and CVE lists for a known report. If the defect lives in an upstream library, show the user both owners and let them choose where it goes.
+7. For each red lead, write and run the fast check. Read [FAST_CHECK.md](FAST_CHECK.md).
 
-**Done when** every lead is red, disproved with the check that stops it, or listed as unconfirmed with what is missing.
+**Done when** every lead is red, disproved with the check that stops it, or listed as unconfirmed with what is missing, and every red lead has a `FAST_CHECK.md` whose commands you ran red on the unmodified release.
 
 ## 5. Write the report
 
@@ -88,11 +89,11 @@ Only a red lead gets a report. Write `report.md` in the engagement's folder, usi
 
 - the in-scope target and version, and the board's severity category
 - what an attacker gains, limited to what the red run showed
-- numbered steps from a clean machine, the input file, and the full output
+- numbered steps copied from the fast check, the input file, and the full output
 - the cause at `file:line`, and a suggested fix
 - `**AI disclosure:** AI agents found this and wrote this report, working under my direction.` Say that a person reproduced it only after the user tells you they did.
 - if you cite a proof: `**Proof scope:** the proof covers our separate Rattle model, not the product.`
 
-Run the steps yourself in a fresh container, then give the user the report. **The user reproduces it and submits it.** Boards hold the person responsible for every report, and unchecked AI reports get accounts suspended.
+Give the user `FAST_CHECK.md` with the report. **The user runs the fast check and submits.** Boards hold the person responsible for every report, and unchecked AI reports get accounts suspended.
 
-**Done when** the steps went red in the fresh container and the user has the path to the report.
+**Done when** the fast check went red on the unmodified release and the user has the paths to the fast check and the report.
