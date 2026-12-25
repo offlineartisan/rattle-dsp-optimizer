@@ -14,6 +14,7 @@ This is `rattlecage`, a set of agent skills, tools and portable proofs (`proofs/
 | Create a synth or port a DSP library to a pure-Rust `gedk` workspace | [skills/rattlecage-synth/SKILL.md](skills/rattlecage-synth/SKILL.md) |
 | Draft, open, update or reply on a PR or issue for Rattle-backed work, upstream or downstream | [skills/rattlecage-pr/SKILL.md](skills/rattlecage-pr/SKILL.md) |
 | Scout bug-bounty boards for code a Rattle contract can check, or handle a defect found through one | [skills/rattlecage-bounties/SKILL.md](skills/rattlecage-bounties/SKILL.md) |
+| Catch the user up on parked `proofs/dsp_core/` work, or decide whether it is still needed | [skills/rattlecage-catch-up/SKILL.md](skills/rattlecage-catch-up/SKILL.md) |
 | Work in a GPL, LGPL, AGPL, MPL, mixed-license, or unclear-license repo, or check `proofs/dsp_core/` provenance | [skills/rattlecage-copyleft/SKILL.md](skills/rattlecage-copyleft/SKILL.md) |
 
 ## Rules

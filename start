@@ -25,7 +25,7 @@ while [[ -L $script ]]; do
     script=$target
 done
 root=$(cd -P "${script%/*}" && pwd -P)
-skills=(rattlecage-scout rattlecage rattlecage-synth rattlecage-pr rattlecage-copyleft rattlecage-bounties)
+skills=(rattlecage-scout rattlecage rattlecage-synth rattlecage-pr rattlecage-copyleft rattlecage-bounties rattlecage-catch-up)
 
 demo() {
     local data="$root/demo/envelope.csv" before after first_bad first_good
