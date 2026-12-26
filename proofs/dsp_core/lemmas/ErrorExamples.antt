@@ -9,7 +9,8 @@
 --   - `dot3_fma32`    (3 roundings): error ≤ 6 * ulp binary32 * (s * t)
 --   - `dot3_fma64`    (3 roundings): error ≤ 6 * ulp binary64 * (s * t)
 
-from Rattle.dsp_core.specs.Dot use dot3_fma32, dot3_fma64, fir_mac32, fir_mac_fma32, fir_mac_fma64
+from Rattle.dsp_core.specs.Dot use
+    dot3_fma32, dot3_fma64, dot4_fma64, fir_mac32, fir_mac64, fir_mac_fma32, fir_mac_fma64, hsum4_f64
 from Rattle.dsp_core.specs.Lemmas.ErrorFloats use IsFinite, huge, real, tiny
 from Rattle.dsp_core.specs.Lemmas.ErrorLinear use atom, follows, linear, ◌&◌, ◌≤±◌
 from Rattle.dsp_core.specs.Lemmas.Estimate use add, add_product, check, given, mul
@@ -144,3 +145,97 @@ mod _ where
           res ((real ax * real bx + real ay * real by) + real az * real bz)
   dot3_fma32_canon_near res ax ay az bx by bz s t eq fax fay faz fbx fby fbz ba bb range =
       Near-of-canon eq (dot3_fma32_near ax ay az bx by bz s t fax fay faz fbx fby fbz ba bb range)
+
+  -- Unfused binary64 update and the four-term fused dot.
+  pub fir_mac64_near :
+      (acc x h : Float) (s_acc s_x s_h : ℝ)
+      → IsFinite acc → IsFinite x → IsFinite h
+      → (real acc ≤± s_acc) × (real x ≤± s_x) × (real h ≤± s_h)
+      → (whole 2 * tiny ≤ s_x * s_h) × (s_acc + s_x * s_h ≤ huge)
+      → Near (s_acc + s_x * s_h) (ulp binary64 * (s_acc + whole 2 * (s_x * s_h)))
+          (fir_mac64 acc x h) (real acc + real x * real h)
+  fir_mac64_near acc x h s_acc s_x s_h f_acc f_x f_h bounds range =
+      let est = add binary64
+          (given (Near-self s_acc acc f_acc bounds.0))
+          (mul binary64
+            (given (Near-self s_x x f_x bounds.1))
+            (given (Near-self s_h h f_h bounds.2))) in
+      check est (linear (bounds & range) (reify atom))
+
+  pub fir_mac64_canon_near :
+      (res acc x h : Float) (s_acc s_x s_h : ℝ)
+      → canonicalize res ≡ fir_mac64 acc x h
+      → IsFinite acc → IsFinite x → IsFinite h
+      → (real acc ≤± s_acc) × (real x ≤± s_x) × (real h ≤± s_h)
+      → (whole 2 * tiny ≤ s_x * s_h) × (s_acc + s_x * s_h ≤ huge)
+      → Near (s_acc + s_x * s_h) (ulp binary64 * (s_acc + whole 2 * (s_x * s_h)))
+          res (real acc + real x * real h)
+  fir_mac64_canon_near res acc x h s_acc s_x s_h eq f_acc f_x f_h bounds range =
+      Near-of-canon eq (fir_mac64_near acc x h s_acc s_x s_h f_acc f_x f_h bounds range)
+
+  pub dot4_fma64_near :
+      (a0 a1 a2 a3 b0 b1 b2 b3 : Float) (s t : ℝ)
+      → IsFinite a0 → IsFinite a1 → IsFinite a2 → IsFinite a3
+      → IsFinite b0 → IsFinite b1 → IsFinite b2 → IsFinite b3
+      → (real a0 ≤± s) × (real a1 ≤± s) × (real a2 ≤± s) × (real a3 ≤± s)
+      → (real b0 ≤± t) × (real b1 ≤± t) × (real b2 ≤± t) × (real b3 ≤± t)
+      → (tiny ≤ s * t) × (whole 4 * (s * t) ≤ huge)
+      → Near (whole 4 * (s * t)) (whole 10 * ulp binary64 * (s * t))
+          (dot4_fma64 a0 a1 a2 a3 b0 b1 b2 b3)
+          (((real a0 * real b0 + real a1 * real b1) + real a2 * real b2) + real a3 * real b3)
+  dot4_fma64_near a0 a1 a2 a3 b0 b1 b2 b3 s t fa0 fa1 fa2 fa3 fb0 fb1 fb2 fb3 ba bb range =
+      let est = add_product binary64
+          (given (Near-self s a3 fa3 ba.3))
+          (given (Near-self t b3 fb3 bb.3))
+          (add_product binary64
+            (given (Near-self s a2 fa2 ba.2))
+            (given (Near-self t b2 fb2 bb.2))
+            (add_product binary64
+              (given (Near-self s a1 fa1 ba.1))
+              (given (Near-self t b1 fb1 bb.1))
+              (mul binary64
+                (given (Near-self s a0 fa0 ba.0))
+                (given (Near-self t b0 fb0 bb.0))))) in
+      check est (linear (ba.0 & ba.1 & ba.2 & ba.3 & bb.0 & bb.1 & bb.2 & bb.3 & range) (reify atom))
+
+  pub dot4_fma64_canon_near :
+      (res a0 a1 a2 a3 b0 b1 b2 b3 : Float) (s t : ℝ)
+      → canonicalize res ≡ dot4_fma64 a0 a1 a2 a3 b0 b1 b2 b3
+      → IsFinite a0 → IsFinite a1 → IsFinite a2 → IsFinite a3
+      → IsFinite b0 → IsFinite b1 → IsFinite b2 → IsFinite b3
+      → (real a0 ≤± s) × (real a1 ≤± s) × (real a2 ≤± s) × (real a3 ≤± s)
+      → (real b0 ≤± t) × (real b1 ≤± t) × (real b2 ≤± t) × (real b3 ≤± t)
+      → (tiny ≤ s * t) × (whole 4 * (s * t) ≤ huge)
+      → Near (whole 4 * (s * t)) (whole 10 * ulp binary64 * (s * t))
+          res
+          (((real a0 * real b0 + real a1 * real b1) + real a2 * real b2) + real a3 * real b3)
+  dot4_fma64_canon_near res a0 a1 a2 a3 b0 b1 b2 b3 s t eq
+      fa0 fa1 fa2 fa3 fb0 fb1 fb2 fb3 ba bb range =
+      Near-of-canon eq
+          (dot4_fma64_near a0 a1 a2 a3 b0 b1 b2 b3 s t
+              fa0 fa1 fa2 fa3 fb0 fb1 fb2 fb3 ba bb range)
+
+  -- Each of the four inputs may already carry an error e. Both levels
+  -- of the pairwise reduction contribute to the final rounding budget.
+  pub hsum4_f64_near :
+      (l0 l1 l2 l3 : Float) (x0 x1 x2 x3 s e : ℝ)
+      → Near s e l0 x0 → Near s e l1 x1 → Near s e l2 x2 → Near s e l3 x3
+      → (whole 16 * e + tiny ≤ s) × (whole 4 * s ≤ huge)
+      → Near (whole 4 * s) (whole 4 * e + whole 8 * ulp binary64 * s)
+          (hsum4_f64 l0 l1 l2 l3)
+          ((x0 + x1) + (x2 + x3))
+  hsum4_f64_near l0 l1 l2 l3 x0 x1 x2 x3 s e h0 h1 h2 h3 range =
+      let est = add binary64
+          (add binary64 (given h0) (given h1))
+          (add binary64 (given h2) (given h3)) in
+      check est (linear (h0.1 & h1.1 & h2.1 & h3.1 & range) (reify atom))
+
+  pub hsum4_f64_canon_near :
+      (res l0 l1 l2 l3 : Float) (x0 x1 x2 x3 s e : ℝ)
+      → canonicalize res ≡ hsum4_f64 l0 l1 l2 l3
+      → Near s e l0 x0 → Near s e l1 x1 → Near s e l2 x2 → Near s e l3 x3
+      → (whole 16 * e + tiny ≤ s) × (whole 4 * s ≤ huge)
+      → Near (whole 4 * s) (whole 4 * e + whole 8 * ulp binary64 * s)
+          res ((x0 + x1) + (x2 + x3))
+  hsum4_f64_canon_near res l0 l1 l2 l3 x0 x1 x2 x3 s e eq h0 h1 h2 h3 range =
+      Near-of-canon eq (hsum4_f64_near l0 l1 l2 l3 x0 x1 x2 x3 s e h0 h1 h2 h3 range)

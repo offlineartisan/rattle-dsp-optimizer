@@ -1,0 +1,75 @@
+-- Squared Euclidean distance. The binary32 step specifies actual rounding.
+-- The rational schedule below describes regrouping independently of precision.
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌
+from Rattle.dsp_core.specs.Dot use dot_seq_q, dot_tail_q, fir_mac32, fir_mac_fma32
+from RattleIeee.Arithmetic use sub
+from RattleIeee.Float use Float, binary32
+from reals.Rational.Rat use ℚ, 𝟘, ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌
+
+abbrev pub l2_step_nofma32 : Float → Float → Float → Float
+l2_step_nofma32 acc x y =
+    let d = sub binary32 x y in
+    fir_mac32 acc d d
+
+abbrev pub l2_step_fma32 : Float → Float → Float → Float
+l2_step_fma32 acc x y =
+    let d = sub binary32 x y in
+    fir_mac_fma32 acc d d
+
+-- 8-lane horizontal tree sum over ℚ.
+abbrev pub hsum8_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+hsum8_q x0 x1 x2 x3 x4 x5 x6 x7 =
+    ((x0 +ℚ x1) +ℚ (x2 +ℚ x3)) +ℚ ((x4 +ℚ x5) +ℚ (x6 +ℚ x7))
+
+-- The sequential reference is the dot product of the differences with themselves.
+abbrev pub l2_diff_q : (ℕ → ℚ) → (ℕ → ℚ) → ℕ → ℚ
+l2_diff_q a b k = a k -ℚ b k
+
+abbrev pub l2_seq_q : (ℕ → ℚ) → (ℕ → ℚ) → ℕ → ℚ
+l2_seq_q a b n = dot_seq_q (l2_diff_q a b) (l2_diff_q a b) n
+
+-- Sum of 8 contiguous squared differences starting at `chunk * 8`.
+abbrev pub l2_chunk8_q : (ℕ → ℚ) → (ℕ → ℚ) → ℕ → ℚ
+l2_chunk8_q a b chunk =
+    let d = l2_diff_q a b in
+    let base = chunk * 8 in
+    (((d (base + 0) *ℚ d (base + 0) +ℚ d (base + 1) *ℚ d (base + 1))
+      +ℚ (d (base + 2) *ℚ d (base + 2) +ℚ d (base + 3) *ℚ d (base + 3)))
+     +ℚ ((d (base + 4) *ℚ d (base + 4) +ℚ d (base + 5) *ℚ d (base + 5))
+         +ℚ (d (base + 6) *ℚ d (base + 6) +ℚ d (base + 7) *ℚ d (base + 7))))
+
+-- Per-accumulator, per-lane rational sum over `blk` blocks of 32 elements.
+abbrev pub l2_lane32_q : (ℕ → ℚ) → (ℕ → ℚ) → ℕ → ℕ → ℕ → ℚ
+l2_lane32_q _ _ _ _ zero = 𝟘
+l2_lane32_q a b acc_idx l (suc blk) =
+    let d = l2_diff_q a b in
+    let idx = blk * 32 + acc_idx * 8 + l in
+    l2_lane32_q a b acc_idx l blk +ℚ d idx *ℚ d idx
+
+-- Remaining 8-element SIMD epilogue rational sum per lane.
+abbrev pub l2_rem8_lane_q : (ℕ → ℚ) → (ℕ → ℚ) → ℚ → ℕ → ℕ → ℕ → ℚ
+l2_rem8_lane_q _ _ init _ _ zero = init
+l2_rem8_lane_q a b init start32 l (suc c) =
+    let d = l2_diff_q a b in
+    let idx = start32 + c * 8 + l in
+    l2_rem8_lane_q a b init start32 l c +ℚ d idx *ℚ d idx
+
+abbrev pub l2_merged_lane_q : (ℕ → ℚ) → (ℕ → ℚ) → ℕ → ℕ → ℚ
+l2_merged_lane_q a b l blocks32 =
+    (l2_lane32_q a b 0 l blocks32 +ℚ l2_lane32_q a b 1 l blocks32)
+    +ℚ (l2_lane32_q a b 2 l blocks32 +ℚ l2_lane32_q a b 3 l blocks32)
+
+abbrev pub l2_tail_q : (ℕ → ℚ) → (ℕ → ℚ) → ℚ → ℕ → ℕ → ℚ
+l2_tail_q a b = dot_tail_q (l2_diff_q a b) (l2_diff_q a b)
+
+-- Four 8-lane accumulators, then the remaining full vectors and 0..7 scalars.
+abbrev pub l2sqr_simd32_q : (ℕ → ℚ) → (ℕ → ℚ) → ℕ → ℚ
+l2sqr_simd32_q a b n =
+    let blocks = n / 32 in
+    let start = blocks * 32 in
+    let vectors = (n - start) / 8 in
+    let tail = start + vectors * 8 in
+    let lane : ℕ → ℚ = λ l. l2_rem8_lane_q a b (l2_merged_lane_q a b l blocks) start l vectors in
+    l2_tail_q a b
+        (hsum8_q (lane 0) (lane 1) (lane 2) (lane 3) (lane 4) (lane 5) (lane 6) (lane 7))
+        tail (n - tail)

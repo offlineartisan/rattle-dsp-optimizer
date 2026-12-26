@@ -6,10 +6,13 @@ pub mod Lanes
 pub mod Complex
 pub mod Biquad
 pub mod Dot
+pub mod L2
 pub mod Exp
+pub mod Polynomial
 pub mod Fft
 pub mod Hypot
 pub mod Schedule
+pub mod Ring
 pub mod R2cFft
 pub mod Crossfade
 pub mod PcmConvert
@@ -31,8 +34,14 @@ pub from Rattle.dsp_core.specs.Biquad use
     biquad_df2t_64, biquad_df2t_ma32, biquad_df2t_ma64, biquad_jury_p1, biquad_jury_pm1,
     biquad_lyapunov_det
 pub from Rattle.dsp_core.specs.Dot use
-    dot3_fma32, dot3_fma64, dot3_q, dot4_fma64, dot_lane4_q, dot_seq_q, fir_mac32, fir_mac64,
-    fir_mac_fma32, fir_mac_fma64, fir_mac_q
+    dot3_fma32, dot3_fma64, dot3_q, dot4_fma64, dot_lane4_q, dot_seq_q, dot_tail_q, dot_4way_q,
+    dot16_q, dot_seq64, fir_mac32, fir_mac64, fir_mac_fma32, fir_mac_fma64, fir_mac_q, hsum4_f64
+pub from Rattle.dsp_core.specs.L2 use
+    l2_diff_q, l2_seq_q, l2_step_fma32, l2_step_nofma32, l2sqr_simd32_q
+pub from Rattle.dsp_core.specs.Polynomial use
+    poly5_estrin64, poly6_estrin64, poly7_estrin64, poly8_estrin64,
+    poly5_horner_r, poly6_horner_r, poly7_horner_r, poly8_horner_r,
+    poly6_estrin_q, poly6_horner_q, poly7_estrin_q, poly7_horner_q, poly8_estrin_q, poly8_horner_q
 pub from Rattle.dsp_core.specs.Exp use
     cw_reduce_fma, cw_reduce_fma32, cw_reduce_fma64, cw_reduce_nofma, cw_reduce_nofma32,
     cw_reduce_nofma64, exp_estrin5_fma32, exp_horner5_fma32, poly5_estrin_q, poly5_horner_q,
@@ -58,6 +67,8 @@ pub from Rattle.dsp_core.specs.PcmConvert use
 unfoldable pub from Rattle.dsp_core.specs.WaitFreeSlot use run_trace
 pub from Rattle.dsp_core.specs.WaitFreeSlot use
     BankState, SlotAction, ValidPerm, init_bank_state, step_acquire, step_publish, step_slot
+pub from Rattle.dsp_core.specs.Ring use
+    rb_deq_count, rb_deq_tail, rb_queue_buf, rb_queue_head, rb_queue_tail, rb_read_seq
 pub from Rattle.dsp_core.specs.Csr use u32_at, valid_csr
 pub from Rattle.dsp_core.specs.Morton use
     expand2_u32, expand2_u64, morton32_spec, morton64_spec, shl32, shl64

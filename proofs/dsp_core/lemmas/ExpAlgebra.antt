@@ -3,6 +3,8 @@
 
 from Prim.Native.Nat use ℕ, ◌+◌, ◌-◌, ◌*◌, ◌/◌, ◌%◌, ◌<◌
 from Rattle.dsp_core.specs.Exp use poly5_estrin_q, poly5_horner_q
+from Rattle.dsp_core.specs.Polynomial use
+    poly6_estrin_q, poly6_horner_q, poly7_estrin_q, poly7_horner_q, poly8_estrin_q, poly8_horner_q
 from RattleFloats.Solve.Rat use alike, atom, ring
 from reals.Rational.Rat use ℚ
 from std.Path use ◌≡◌
@@ -11,6 +13,18 @@ from std.Path use ◌≡◌
 pub estrin5_eq_horner5_q : (r c0 c1 c2 c3 c4 c5 : ℚ)
     → poly5_estrin_q r c0 c1 c2 c3 c4 c5 ≡ poly5_horner_q r c0 c1 c2 c3 c4 c5
 estrin5_eq_horner5_q r c0 c1 c2 c3 c4 c5 = ring (reify atom) unfold alike in tt
+
+pub estrin6_eq_horner6_q : (z c0 c1 c2 c3 c4 c5 c6 : ℚ)
+    → poly6_estrin_q z c0 c1 c2 c3 c4 c5 c6 ≡ poly6_horner_q z c0 c1 c2 c3 c4 c5 c6
+estrin6_eq_horner6_q z c0 c1 c2 c3 c4 c5 c6 = ring (reify atom) unfold alike in tt
+
+pub estrin7_eq_horner7_q : (z c0 c1 c2 c3 c4 c5 c6 c7 : ℚ)
+    → poly7_estrin_q z c0 c1 c2 c3 c4 c5 c6 c7 ≡ poly7_horner_q z c0 c1 c2 c3 c4 c5 c6 c7
+estrin7_eq_horner7_q z c0 c1 c2 c3 c4 c5 c6 c7 = ring (reify atom) unfold alike in tt
+
+pub estrin8_eq_horner8_q : (z c0 c1 c2 c3 c4 c5 c6 c7 c8 : ℚ)
+    → poly8_estrin_q z c0 c1 c2 c3 c4 c5 c6 c7 c8 ≡ poly8_horner_q z c0 c1 c2 c3 c4 c5 c6 c7 c8
+estrin8_eq_horner8_q z c0 c1 c2 c3 c4 c5 c6 c7 c8 = ring (reify atom) unfold alike in tt
 
 -- IEEE-754 binary32 exponent bit-packing roundtrip: ((q << 23) >> 23) & 0xff = q for q < 256.
 pub pow2i_exp_roundtrip_f32 : (q : ℕ) → q < 256 → ((q * 8388608) / 8388608) % 256 ≡ q

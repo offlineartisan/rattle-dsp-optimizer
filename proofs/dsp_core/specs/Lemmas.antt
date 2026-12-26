@@ -24,3 +24,9 @@ pub mod ErrorFloats
 pub mod Near
 pub mod Estimate
 pub mod ErrorExamples
+
+pub mod L2Algebra
+pub mod L2Bounds
+pub mod PolynomialBounds
+pub mod RingAlgebra
+pub mod SqrtMono

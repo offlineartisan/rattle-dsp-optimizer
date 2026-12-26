@@ -21,7 +21,7 @@ Before `dsp_core`, no library's proofs depended on another's: the same 8 canonic
 | `…specs.Lemmas.BiquadAlgebra` | ℚ Jury/Lyapunov stability & steady-state identities: `biquad_jury_product_q`, `biquad_jury_sum_q`, `biquad_jury_diff_q`, `biquad_lyapunov_det_factor_q`, `biquad_df1_dc_residual_q`, `biquad_df1_nyq_residual_q`. |
 | `…specs.Lemmas.BiquadLanes` | Lane extraction lemmas for SIMD biquads: `biquad_df1_f32_lane`, `biquad_df1_f64_lane`, `biquad_df2_f32_lane`, `biquad_df2_f64_lane`, `biquad_df2t_f32_lane`, `biquad_df2t_f64_lane`, `biquad_df2t_ma_f32_lane`, `biquad_df2t_ma_f64_lane`. |
 | `…specs.Lemmas.DotLanes` | Lane extraction lemmas for SIMD FMA FIR MAC and fused 3D dot products: `fir_mac_fma_f32_lane`, `fir_mac_fma_f32x8_lane`, `fir_mac_fma_f64_lane`, `fir_mac_fma_f64x4_lane`, `dot3_fma_f32_lane`, `dot3_fma_f32x8_lane`, `dot3_fma_f64_lane`, `dot3_fma_f64x4_lane`. |
-| `…specs.Lemmas.DotAlgebra` | ℚ 4-way striped dot-product associativity and equivalence to sequential dot (`dot_4way_assoc_q`, `dot_4way_eq_seq_q`). |
+| `…specs.Lemmas.DotAlgebra` | Four-way striped dot products over ℚ, full blocks (`dot_4way_eq_seq_q`), [arbitrary lengths](#reductions-distances-polynomials-and-rings) and the binary64 prefix recurrence (`dot_seq64_step`). |
 | `…specs.Lemmas.FftAlgebra` | ℚ radix-2 involution & Parseval, unit-twiddle DIT butterfly Parseval (`dit_butterfly_parseval_q`) and inversion (`dit_butterfly_inv_*`), and $W_8$ twiddle factoring. |
 | `…specs.Lemmas.R2cFftAlgebra` | ℚ Hermitian R2C unpack/pack involution & Parseval conservation, DC/Nyquist involution & Parseval, universal bit-reversal involution & injectivity (`bitrev_involution`, `bitrev_acc_*`), and Cooley-Tukey butterfly index bounds & pairwise disjointness (`bf_lo_hi_disjoint`). |
 | `…specs.Lemmas.ScheduleAlgebra` | ℕ 2-adic disjoint residue theorem (`two_adic_disjoint_residues`, `two_adic_disjoint_pos`, `two_adic_gardner_causal`), sub-frame work telescoping (`subframe_covers_all`), bijective IR partition tiling, FDL circular ring bijection & zero-copy rotation shift (`fdl_advance_age_shift`), and power-of-2 bitmask modulo (`bit_and_two_pow_sub_one`). |
@@ -32,6 +32,46 @@ Before `dsp_core`, no library's proofs depended on another's: the same 8 canonic
 | `…specs.Lemmas.ZRing` | The faithful embedding `to_rat : ℤ → ℚ` with `to_rat_inj`, `to_rat_add/sub/mul/neg/pos/negsuc` and the rule set `z_to_rat` (Pattern 2 of [PROOF_PATTERNS.md](PROOF_PATTERNS.md)). |
 | `…specs.Lemmas.ErrorLinear`, `ErrorReals`, `ErrorFloats`, `Near`, `Estimate` | Format-generic Regime C forward-error toolkit (`binary32` and `binary64`, standalone with zero `ray_tracer/optics` dependency; adapted from Anthropic's Apache-2.0 Rattle ray-tracer lemmas): real linear-inequality solver `linear`, real-order helpers (`bit`, `by_squares`, `gap_of_squares`), single-rounding model (`Rounds`, `rounding_error`, `finite_of_canon`), `Near size error a x` (`ulp`, `Fits`, `Near-of-canon`, `Near-self`/`literal`/`round`/`int`/`neg`/`cast`/`add`/`sub`/`mul`/`mul_add`/`add_product`/`div`/`sqrt`, `div_undone`), and composable `Estimate` (`Allows`, `check`, `rule`, `rule₁`, `rule₂`, `given`, `literal`, `cast`, `negated`, `root`, `add`, `sub`, `mul`, `mul_add`, `add_product`, `div`). |
 | `…specs.Lemmas.ErrorExamples` | Worked Regime C forward-error theorems composing `Near`/`Estimate` directly with `dsp_core`'s IEEE-754 specs (including across `canonicalize` via `Near-of-canon`): `fir_mac32_near`, `fir_mac_fma32_near`, `fir_mac_fma64_near`, `fir_mac_fma32_canon_near`, `dot3_fma32_near`, `dot3_fma64_near`, `dot3_fma32_canon_near`. |
+
+## Reductions, distances, polynomials and rings
+
+Import the specs from `Rattle.dsp_core.specs` and the lemmas from `Rattle.dsp_core.specs.Lemmas.<module>`. The `_q` identities justify regrouping in exact rational arithmetic. Floating-point code must also match the operation order in its IEEE contract. For error bounds, the `_canon_near` lemmas accept the kernel's `canonicalize result ≡ …` postcondition directly.
+
+| Use | Shared entry points and scope |
+|---|---|
+| Arbitrary-length SIMD dot | [DotAlgebra](../../proofs/dsp_core/lemmas/DotAlgebra.antt) proves `dot_4way_n_eq_seq_q` and `dot16_eq_seq_q` for every length, including zero. The 16-element schedule finishes with whole four-lane vectors and a scalar tail. `dot_tail_eq_seq_q` continues any sequential prefix. |
+| Squared Euclidean distance | [L2Algebra](../../proofs/dsp_core/lemmas/L2Algebra.antt) proves `l2sqr_simd32_eq_seq_q` for 32-element blocks, remaining eight-lane vectors and a scalar tail, plus symmetry and zero self-distance. [L2Bounds](../../proofs/dsp_core/lemmas/L2Bounds.antt) bounds **one** binary32 update by `l2_step_fma32` or `l2_step_nofma32`, including the subtraction. Each has its own range hypotheses. |
+| Minimum distance | [SqrtMono](../../proofs/dsp_core/lemmas/SqrtMono.antt) provides `sqrt64_mono_le`, `sqrt64_lt_implies_lt` and `min_sqrt_val_eq_sqrt_min_val`. For a nonempty list satisfying `ValidSq` and `AllValidSq` (finite, nonnegative, in range), taking a single binary64 square root after the minimum preserves the minimum value. Rounding can introduce ties. The selected index and the sign of zero can differ. |
+| Horizontal sum | `hsum4_f64x4` adds adjacent pairs first. [ErrorExamples](../../proofs/dsp_core/lemmas/ErrorExamples.antt) proves `hsum4_f64_near` with error at most `4e + 8 ulp(binary64) s` for four `Near s e` inputs when `16e + tiny ≤ s` and `4s ≤ huge`. It also provides `fir_mac64_near` and `dot4_fma64_near`. |
+| Polynomial evaluation | [ExpAlgebra](../../proofs/dsp_core/lemmas/ExpAlgebra.antt) proves Estrin and Horner agree over ℚ for degrees 5–8. [PolynomialBounds](../../proofs/dsp_core/lemmas/PolynomialBounds.antt) bounds the evaluation error of the unfused kernels `poly5_estrin64` through `poly8_estrin64` against the exact real polynomial. For finite inputs with absolute argument ≤ 1, coefficients bounded in magnitude by `sc`, `2 tiny ≤ sc` and `(degree + 3) sc ≤ huge`, the bounds are respectively 32, 42, 53 and 68 times `ulp(binary64) sc`. Approximation error is separate. |
+| Bulk ring operations | [RingAlgebra](../../proofs/dsp_core/lemmas/RingAlgebra.antt) proves `two_seg_read_eq_read_seq` and `two_seg_write_eq_queue_buf` for a sequential overwrite-oldest ring of natural numbers. A positive backing length `cap` gives `cap - 1` usable slots. Reads cover counts below `cap`. For writes longer than `cap`, use `rb_queue_buf_skip_prefix` before splitting the copy. Compute head and tail from the **original** length using `rb_queue_head_closed` and `rb_queue_tail_closed`. |
+| Squared norm | [`self_dot64(x, n)`](../../proofs/dsp_core/src/lib.rt) and `dot_seq64(x, x, n)` have the same canonicalized result for a valid prefix. Both start at +0 and fold left with a separately rounded binary64 multiply and add. |
+
+For example, a caller can show that either vector schedule computes the same exact dot product by composing two public lemmas.
+
+```antt
+from Prim.Native.Nat use ℕ
+from reals.Rational.Rat use ℚ
+from std.Path use sym, ◌∙◌, ◌≡◌
+from Rattle.dsp_core.specs use dot16_q, dot_4way_q
+from Rattle.dsp_core.specs.Lemmas.DotAlgebra use dot16_eq_seq_q, dot_4way_n_eq_seq_q
+
+pub same : (x y : ℕ → ℚ) (n : ℕ) → dot16_q x y n ≡ dot_4way_q x y n
+same x y n = dot16_eq_seq_q x y n ∙ sym (dot_4way_n_eq_seq_q x y n)
+```
+
+### Proof provenance
+
+These generalizations come from original Rattle and AnTT work in the following fork revisions. Native implementations, data layouts and FFI harnesses stay in the forks. The new regression tests use hand-computed dyadic values and IEEE-754 rounding boundaries. The licenses here identify the source repositories.
+
+| Proof | Pinned source |
+|---|---|
+| Dot tails, vector schedules and reductions | [DAQP](https://github.com/offlineartisan/daqp/blob/d2efc164bf5830bb1aae914edf5ac3f818eb013c/rattle_opt/opt/proofs/DotContract.antt) (MIT), [ndarray](https://github.com/offlineartisan/ndarray/blob/5d460667ad4be395aa9fadc9ac1c1bfde96bea28/rattle_opt/opt/proofs/Lib.antt) and [sprs](https://github.com/offlineartisan/sprs/blob/7afba16cdbb647f2b7efe984f8a91933d8c38536/rattle_opt/opt/proofs/CsrTheorems.antt) (MIT or Apache-2.0) |
+| Squared distance | [hnswlib](https://github.com/offlineartisan/hnswlib/blob/6853c739e785de81968e17dbe681c26da90426e0/rattle_opt/opt/proofs/L2Contract.antt) (Apache-2.0) |
+| Rounded square root and minimum | [KISS-ICP](https://github.com/offlineartisan/kiss-icp/blob/107f1f994b8fe48abe916dc68beff32ba478ab78/rattle_opt/opt/proofs/SqrtMono.antt) (MIT) |
+| Estrin evaluation | [statrs](https://github.com/offlineartisan/statrs/blob/55035ca6ca4e82c0d48bb0d106904a5ad5962b6c/rattle_opt/opt/specs/Lib.antt) (MIT) |
+| Split ring operations | [Ring-Buffer](https://github.com/offlineartisan/Ring-Buffer/blob/bcafeb1bcf11ef3670cb21f92beb12995d7beac1/rattle_opt/opt/proofs/RingLemmas.antt) (MIT) |
+| Self-dot specialization | [LIBSVM](https://github.com/offlineartisan/libsvm/blob/e4025482af1289ea1ff8a7c6a79d539f72678ee1/rattle_opt/src/lib.rt) (BSD-3-Clause) |
 
 ## Sibling package: `math_f64` (`@rattle_dsp_proofs//math_f64`)
 

@@ -1,0 +1,123 @@
+-- Coefficients are in increasing order. All binary64 evaluation steps
+-- use separate multiplication and addition, including the powers of z.
+pub from Rattle.dsp_core.specs.Exp use poly5_estrin_q, poly5_horner_q
+from RattleIeee.Arithmetic use add, mul
+from RattleIeee.Float use Float, binary64
+from reals.Dedekind use ℝ
+from reals.Dedekind.Real use ℝ_field
+from reals.Field.CompleteField use ◌*◌, ◌+◌
+from reals.Rational.Rat use ℚ, ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ◌
+
+abbrev pub poly5_estrin64 : Float → Float → Float → Float → Float → Float → Float → Float
+poly5_estrin64 z c0 c1 c2 c3 c4 c5 =
+    let z2 = mul binary64 z z in
+    let z4 = mul binary64 z2 z2 in
+    let p0 = add binary64 c0 (mul binary64 z c1) in
+    let p1 = add binary64 c2 (mul binary64 z c3) in
+    let p2 = add binary64 c4 (mul binary64 z c5) in
+    let q0 = add binary64 p0 (mul binary64 z2 p1) in
+    add binary64 q0 (mul binary64 z4 p2)
+
+abbrev pub poly6_estrin64 : Float → Float → Float → Float → Float → Float → Float → Float → Float
+poly6_estrin64 z c0 c1 c2 c3 c4 c5 c6 =
+    let z2 = mul binary64 z z in
+    let z4 = mul binary64 z2 z2 in
+    let p0 = add binary64 c0 (mul binary64 z c1) in
+    let p1 = add binary64 c2 (mul binary64 z c3) in
+    let p2 = add binary64 c4 (mul binary64 z c5) in
+    let q0 = add binary64 p0 (mul binary64 z2 p1) in
+    let q1 = add binary64 p2 (mul binary64 z2 c6) in
+    add binary64 q0 (mul binary64 z4 q1)
+
+abbrev pub poly7_estrin64 :
+    Float → Float → Float → Float → Float → Float → Float → Float → Float → Float
+poly7_estrin64 z c0 c1 c2 c3 c4 c5 c6 c7 =
+    let z2 = mul binary64 z z in
+    let z4 = mul binary64 z2 z2 in
+    let p0 = add binary64 c0 (mul binary64 z c1) in
+    let p1 = add binary64 c2 (mul binary64 z c3) in
+    let p2 = add binary64 c4 (mul binary64 z c5) in
+    let p3 = add binary64 c6 (mul binary64 z c7) in
+    let q0 = add binary64 p0 (mul binary64 z2 p1) in
+    let q1 = add binary64 p2 (mul binary64 z2 p3) in
+    add binary64 q0 (mul binary64 z4 q1)
+
+abbrev pub poly8_estrin64 :
+    Float → Float → Float → Float → Float → Float → Float → Float → Float → Float → Float
+poly8_estrin64 z c0 c1 c2 c3 c4 c5 c6 c7 c8 =
+    let z2 = mul binary64 z z in
+    let z4 = mul binary64 z2 z2 in
+    let p0 = add binary64 c0 (mul binary64 z c1) in
+    let p1 = add binary64 c2 (mul binary64 z c3) in
+    let p2 = add binary64 c4 (mul binary64 z c5) in
+    let p3 = add binary64 c6 (mul binary64 z c7) in
+    let q0 = add binary64 p0 (mul binary64 z2 p1) in
+    let q1 = add binary64 p2 (mul binary64 z2 p3) in
+    let hi = add binary64 q1 (mul binary64 z4 c8) in
+    add binary64 q0 (mul binary64 z4 hi)
+
+-- Exact polynomial expressions over the rationals.
+abbrev pub poly6_horner_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+poly6_horner_q z c0 c1 c2 c3 c4 c5 c6 =
+    c0 +ℚ z *ℚ (c1 +ℚ z *ℚ (c2 +ℚ z *ℚ (c3 +ℚ z *ℚ (c4 +ℚ z *ℚ (c5 +ℚ z *ℚ c6)))))
+
+abbrev pub poly7_horner_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+poly7_horner_q z c0 c1 c2 c3 c4 c5 c6 c7 =
+    c0 +ℚ z *ℚ (c1 +ℚ z *ℚ (c2 +ℚ z *ℚ (c3 +ℚ z *ℚ (c4 +ℚ z *ℚ (c5 +ℚ z *ℚ (c6 +ℚ z *ℚ c7))))))
+
+abbrev pub poly8_horner_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+poly8_horner_q z c0 c1 c2 c3 c4 c5 c6 c7 c8 =
+    c0 +ℚ z *ℚ (c1 +ℚ z *ℚ (c2 +ℚ z *ℚ (c3 +ℚ z *ℚ (c4 +ℚ z *ℚ (c5 +ℚ z *ℚ (c6 +ℚ z *ℚ (c7 +ℚ z *ℚ c8)))))))
+
+abbrev pub poly6_estrin_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+poly6_estrin_q z c0 c1 c2 c3 c4 c5 c6 =
+    let z2 = z *ℚ z in
+    let z4 = z2 *ℚ z2 in
+    let p0 = c0 +ℚ z *ℚ c1 in
+    let p1 = c2 +ℚ z *ℚ c3 in
+    let p2 = c4 +ℚ z *ℚ c5 in
+    let q0 = p0 +ℚ z2 *ℚ p1 in
+    let q1 = p2 +ℚ z2 *ℚ c6 in
+    q0 +ℚ z4 *ℚ q1
+
+abbrev pub poly7_estrin_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+poly7_estrin_q z c0 c1 c2 c3 c4 c5 c6 c7 =
+    let z2 = z *ℚ z in
+    let z4 = z2 *ℚ z2 in
+    let p0 = c0 +ℚ z *ℚ c1 in
+    let p1 = c2 +ℚ z *ℚ c3 in
+    let p2 = c4 +ℚ z *ℚ c5 in
+    let p3 = c6 +ℚ z *ℚ c7 in
+    let q0 = p0 +ℚ z2 *ℚ p1 in
+    let q1 = p2 +ℚ z2 *ℚ p3 in
+    q0 +ℚ z4 *ℚ q1
+
+abbrev pub poly8_estrin_q : ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ → ℚ
+poly8_estrin_q z c0 c1 c2 c3 c4 c5 c6 c7 c8 =
+    let z2 = z *ℚ z in
+    let z4 = z2 *ℚ z2 in
+    let p0 = c0 +ℚ z *ℚ c1 in
+    let p1 = c2 +ℚ z *ℚ c3 in
+    let p2 = c4 +ℚ z *ℚ c5 in
+    let p3 = c6 +ℚ z *ℚ c7 in
+    let q0 = p0 +ℚ z2 *ℚ p1 in
+    let q1 = p2 +ℚ z2 *ℚ p3 in
+    let hi = q1 +ℚ z4 *ℚ c8 in
+    q0 +ℚ z4 *ℚ hi
+
+-- Exact real targets for the floating-point bounds.
+abbrev pub poly5_horner_r : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ
+poly5_horner_r z c0 c1 c2 c3 c4 c5 =
+    c0 + z * (c1 + z * (c2 + z * (c3 + z * (c4 + z * c5))))
+
+abbrev pub poly6_horner_r : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ
+poly6_horner_r z c0 c1 c2 c3 c4 c5 c6 =
+    c0 + z * (c1 + z * (c2 + z * (c3 + z * (c4 + z * (c5 + z * c6)))))
+
+abbrev pub poly7_horner_r : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ
+poly7_horner_r z c0 c1 c2 c3 c4 c5 c6 c7 =
+    c0 + z * (c1 + z * (c2 + z * (c3 + z * (c4 + z * (c5 + z * (c6 + z * c7))))))
+
+abbrev pub poly8_horner_r : ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ → ℝ
+poly8_horner_r z c0 c1 c2 c3 c4 c5 c6 c7 c8 =
+    c0 + z * (c1 + z * (c2 + z * (c3 + z * (c4 + z * (c5 + z * (c6 + z * (c7 + z * c8)))))))

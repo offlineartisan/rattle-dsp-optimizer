@@ -1,0 +1,230 @@
+-- Monotonicity of the rounded IEEE square root. ValidSq records the
+-- finiteness, sign and range assumptions needed for each squared distance.
+-- Equal rounded minima need not select the same element or sign of zero.
+
+use Prim.Native.Nat as N
+from Prim.Native.Nat use ℕ, ◌^◌
+use RattleFloats.Ieee as F
+from RattleFloats.Ieee use Float, Format, binary64, root_below, root_twice, size
+from RattleFloats.Proofs.Bounds use T_of_true, true_of_T
+from RattleFloats.Proofs.Compare use le_iff, lt_iff
+from RattleFloats.Proofs.FloatOps use InRange, sqrt_val
+from RattleFloats.Proofs.Fractions use //_mono
+from RattleFloats.Proofs.Root use Root, whole_part as whole_root
+from RattleFloats.Proofs.Rounding use fl_mono
+from RattleFloats.Solve.Rat use atom, follows, lin
+from RattleFloats.Support.Numbers use T
+from RattleFloats.Value use IsFinite, fl, root_to_round, val
+from reals.Rational.Rat use nat, whole_part, ℚ, 𝟘, ◌*◌, ◌-◌, ◌<◌, ◌≤◌
+from reals.Rational.RatLaws use
+    //_nonneg, <-whole_part, mul_nonneg, nat_mono, total, whole_part-≤, ℚ_algebra, ≤_antisymm,
+    ≤_dec, ≤_trans
+from reals.Solver.Order use ≤_of_≡
+from std.Bool use cond, false, true
+from std.List use List, [], ◌∷◌
+from std.Logic use inl, inr, ◌⊎◌
+from std.Path use refl, subst₂, sym, ◌∙◌, ◌≡◌
+from RattleGenerated.Prelude use ⊤
+
+-- Step 1: Integer square-root witness monotonicity (`Root ra a → Root rb b → a ≤ b → ra ≤ rb`).
+root_mono : (ra rb a b : ℕ) → Root ra a → Root rb b → N.◌≤◌ a b → N.◌≤◌ ra rb
+root_mono ra rb a b (ra_lo, _) (_, rb_hi) le_ab =
+    let split : (N.◌≤◌ ra rb) ⊎ (N.◌≤◌ (N.◌+◌ rb 1) ra) = omega in
+    elim split [
+      | inl ok ↦ ok
+      | inr bad ↦
+          let sq : N.◌≤◌ (N.◌*◌ (N.◌+◌ rb 1) (N.◌+◌ rb 1)) (N.◌*◌ ra ra) = grind only bad in
+          absurd (omega only (sq, ra_lo, le_ab, rb_hi))
+    ]
+
+-- Step 2: `root_twice` monotonicity on ℕ.
+pub root_twice_mono : (a b : ℕ) → N.◌≤◌ a b → N.◌≤◌ (root_twice a) (root_twice b)
+root_twice_mono a b le_ab =
+    let ra = root_below (size a) a in
+    let rb = root_below (size b) b in
+    let hra : Root ra a = whole_root a in
+    let hrb : Root rb b = whole_root b in
+    let hle : N.◌≤◌ ra rb = root_mono ra rb a b hra hrb le_ab in
+    grind only (hra, hrb, hle, le_ab)
+
+-- Step 3: `whole_part` monotonicity on non-negative ℚ.
+whole_part_mono : (x y : ℚ) → 𝟘 ≤ x → x ≤ y → N.◌≤◌ (whole_part x) (whole_part y)
+whole_part_mono x y nonneg le_xy =
+    let h1 : nat (whole_part x) ≤ y = ≤_trans _ _ _ (whole_part-≤ x nonneg) le_xy in
+    let h2 : nat (whole_part x) < nat (N.suc (whole_part y)) =
+      λ ge. <-whole_part y (≤_trans _ _ _ ge h1) in
+    let split : (N.◌≤◌ (whole_part x) (whole_part y)) ⊎ (N.◌≤◌ (N.suc (whole_part y)) (whole_part x)) =
+      omega in
+    elim split [
+      | inl ok ↦ ok
+      | inr bad ↦ absurd (h2 (nat_mono _ _ bad))
+    ]
+
+-- Step 4: `root_to_round` monotonicity on non-negative ℚ.
+-- The powers below follow the fixed scaling in RattleFloats.Value.root_to_round.
+pub root_to_round_mono : (x y : ℚ) → 𝟘 ≤ x → x ≤ y → root_to_round x ≤ root_to_round y
+unfolding root_to_round
+root_to_round_mono x y nonneg le_xy =
+    let k = nat (2 ^ 4542) in
+    let k_nn : 𝟘 ≤ k = //_nonneg _ _ in
+    let sx_nn : 𝟘 ≤ x * k = mul_nonneg x k nonneg k_nn in
+    let diff_nn : 𝟘 ≤ (y - x) * k =
+      mul_nonneg _ k (lin le_xy (reify atom) unfold follows in tt) k_nn in
+    let s_le : x * k ≤ y * k =
+      lin diff_nn (reify atom) unfold follows in tt in
+    //_mono _ _ (2 ^ 2272) (root_twice_mono _ _ (whole_part_mono _ _ sx_nn s_le))
+
+-- Step 5: IEEE-754 `sqrt` preserves rational value order on finite non-negative floats.
+pub sqrt_val_mono : (f : Format) (a b : Float)
+    → IsFinite a → IsFinite b
+    → 𝟘 ≤ val a → val a ≤ val b
+    → InRange f (root_to_round (val a))
+    → InRange f (root_to_round (val b))
+    → IsFinite (F.sqrt f a) × IsFinite (F.sqrt f b) × (val (F.sqrt f a) ≤ val (F.sqrt f b))
+sqrt_val_mono f a b fa fb nna le_ab ra rb =
+    let nnb : 𝟘 ≤ val b = ≤_trans _ _ _ nna le_ab in
+    let (fsa, vsa) = sqrt_val f a fa nna ra in
+    let (fsb, vsb) = sqrt_val f b fb nnb rb in
+    let m : fl f (root_to_round (val a)) ≤ fl f (root_to_round (val b)) =
+      fl_mono f _ _ (root_to_round_mono (val a) (val b) nna le_ab) in
+    (fsa, fsb, subst₂ ◌≤◌ (sym vsa) (sym vsb) m)
+
+-- Step 6: IEEE-754 `binary64` `le` monotonicity of `sqrt`.
+pub sqrt64_mono_le : (a b : Float)
+    → IsFinite a → IsFinite b
+    → 𝟘 ≤ val a → val a ≤ val b
+    → InRange binary64 (root_to_round (val a))
+    → InRange binary64 (root_to_round (val b))
+    → T (F.le (F.sqrt binary64 a) (F.sqrt binary64 b))
+sqrt64_mono_le a b fa fb nna le_ab ra rb =
+    let (fsa, fsb, v_le) = sqrt_val_mono binary64 a b fa fb nna le_ab ra rb in
+    (le_iff (F.sqrt binary64 a) (F.sqrt binary64 b) fsa fsb).1 v_le
+
+-- Step 7: Contrapositive — strict `<` after `sqrt` implies strict `<` on squared norms.
+pub sqrt64_lt_implies_lt : (a b : Float)
+    → IsFinite a → IsFinite b
+    → 𝟘 ≤ val a → 𝟘 ≤ val b
+    → InRange binary64 (root_to_round (val a))
+    → InRange binary64 (root_to_round (val b))
+    → T (F.lt (F.sqrt binary64 a) (F.sqrt binary64 b))
+    → T (F.lt a b)
+sqrt64_lt_implies_lt a b fa fb nna nnb ra rb hlt =
+    elim (≤_dec (val b) (val a)) [
+      | inl ge ↦
+          let (fsb, fsa, v_le) = sqrt_val_mono binary64 b a fb fa nnb ge rb ra in
+          let v_lt = (lt_iff (F.sqrt binary64 a) (F.sqrt binary64 b) fsa fsb).0 hlt in
+          absurd (v_lt v_le)
+      | inr lt_ab ↦ (lt_iff a b fa fb).1 lt_ab
+    ]
+
+-- Step 8: Sequence-level theorem: `min_i sqrt(d_i)` equals `sqrt(min_i d_i)` in value.
+abbrev pub ValidSq : Float → Type 0
+ValidSq x = IsFinite x × (𝟘 ≤ val x) × InRange binary64 (root_to_round (val x))
+
+abbrev pub fmin : Float → Float → Float
+fmin a b = cond (F.lt b a) b a
+
+abbrev pub min_list : Float → List Float → Float
+min_list acc [] = acc
+min_list acc (x ∷ xs) = min_list (fmin acc x) xs
+
+abbrev pub min_sqrt_list : Float → List Float → Float
+min_sqrt_list acc [] = acc
+min_sqrt_list acc (x ∷ xs) = min_sqrt_list (fmin acc (F.sqrt binary64 x)) xs
+
+abbrev pub AllValidSq : List Float → Type 0
+AllValidSq [] = ⊤
+AllValidSq (x ∷ xs) = ValidSq x × AllValidSq xs
+
+lt_false_of_le : (a b : Float) → IsFinite a → IsFinite b → val a ≤ val b → F.lt b a ≡ false
+lt_false_of_le a b fa fb le_ab =
+    elim (F.lt b a) as (λ t. (F.lt b a ≡ t) → F.lt b a ≡ false) [
+      | false ↦ λ e. e
+      | true ↦ λ e. absurd ((lt_iff b a fb fa).0 (T_of_true _ e) le_ab)
+    ] refl
+
+fmin_val_eq : (a b : Float) (va : ValidSq a) (vb : ValidSq b)
+    → ValidSq (fmin a b)
+      × (val (F.sqrt binary64 (fmin a b)) ≡ val (fmin (F.sqrt binary64 a) (F.sqrt binary64 b)))
+fmin_val_eq a b (fa, nna, ra) (fb, nnb, rb) =
+    elim (≤_dec (val a) (val b)) [
+      | inl le_ab ↦
+          let not_lt_ba = lt_false_of_le a b fa fb le_ab in
+          let (fsa, fsb, sle) = sqrt_val_mono binary64 a b fa fb nna le_ab ra rb in
+          let not_slt = lt_false_of_le (F.sqrt binary64 a) (F.sqrt binary64 b) fsa fsb sle in
+          rw (not_lt_ba, not_slt) ((fa, nna, ra), refl)
+      | inr lt_ba ↦
+          let le_ba : val b ≤ val a = total _ _ lt_ba in
+          let lt_ba_t : F.lt b a ≡ true = true_of_T _ ((lt_iff b a fb fa).1 lt_ba) in
+          let (fsb, fsa, sle) = sqrt_val_mono binary64 b a fb fa nnb le_ba rb ra in
+          let eq_v : val (F.sqrt binary64 b) ≡ val (fmin (F.sqrt binary64 a) (F.sqrt binary64 b)) =
+            elim (F.lt (F.sqrt binary64 b) (F.sqrt binary64 a))
+              as (λ t. (F.lt (F.sqrt binary64 b) (F.sqrt binary64 a) ≡ t) → val (F.sqrt binary64 b) ≡ val (cond t (F.sqrt binary64 b) (F.sqrt binary64 a))) [
+              | true ↦ λ _. refl
+              | false ↦ λ e.
+                  let le_sa_sb : val (F.sqrt binary64 a) ≤ val (F.sqrt binary64 b) =
+                    elim (≤_dec (val (F.sqrt binary64 a)) (val (F.sqrt binary64 b))) [
+                      | inl ok ↦ ok
+                      | inr slt ↦
+                          let ht : F.lt (F.sqrt binary64 b) (F.sqrt binary64 a) ≡ true =
+                            true_of_T _ ((lt_iff _ _ fsb fsa).1 slt) in
+                          absurd (grind_qf only (e, ht))
+                    ] in
+                  ≤_antisymm _ _ sle le_sa_sb
+            ] refl in
+          rw lt_ba_t ((fb, nnb, rb), eq_v)
+    ]
+
+fmin_cong_val : (a1 a2 b : Float)
+    → IsFinite a1 → IsFinite a2 → IsFinite b
+    → val a1 ≡ val a2
+    → IsFinite (fmin a2 b) × (val (fmin a1 b) ≡ val (fmin a2 b))
+fmin_cong_val a1 a2 b fa1 fa2 fb heq =
+    elim (≤_dec (val b) (val a2)) [
+      | inl le_b_a2 ↦
+          elim (≤_dec (val a2) (val b)) [
+            | inl le_a2_b ↦
+                let same_b : val b ≡ val a2 = ≤_antisymm _ _ le_b_a2 le_a2_b in
+                let f2 : IsFinite (fmin a2 b) =
+                  elim (F.lt b a2) as (λ t. IsFinite (cond t b a2)) [ | true ↦ fb | false ↦ fa2 ] in
+                let v1 : val (fmin a1 b) ≡ val a2 =
+                  elim (F.lt b a1) as (λ t. val (cond t b a1) ≡ val a2) [ | true ↦ same_b | false ↦ heq ] in
+                let v2 : val (fmin a2 b) ≡ val a2 =
+                  elim (F.lt b a2) as (λ t. val (cond t b a2) ≡ val a2) [ | true ↦ same_b | false ↦ refl ] in
+                (f2, v1 ∙ sym v2)
+            | inr lt_b_a2 ↦
+                let lt_b_a1 : val b < val a1 = subst₂ ◌<◌ refl (sym heq) lt_b_a2 in
+                let t1 : F.lt b a1 ≡ true = true_of_T _ ((lt_iff b a1 fb fa1).1 lt_b_a1) in
+                let t2 : F.lt b a2 ≡ true = true_of_T _ ((lt_iff b a2 fb fa2).1 lt_b_a2) in
+                rw (t1, t2) (fb, refl)
+          ]
+      | inr lt_a2_b ↦
+          let le_a2_b = total _ _ lt_a2_b in
+          let le_a1_b : val a1 ≤ val b = subst₂ ◌≤◌ (sym heq) refl le_a2_b in
+          let f1 = lt_false_of_le a1 b fa1 fb le_a1_b in
+          let f2 = lt_false_of_le a2 b fa2 fb le_a2_b in
+          rw (f1, f2) (fa2, heq)
+    ]
+
+min_sqrt_aux : (acc s_acc : Float) (xs : List Float)
+    → ValidSq acc
+    → IsFinite s_acc
+    → val (F.sqrt binary64 acc) ≡ val s_acc
+    → AllValidSq xs
+    → val (F.sqrt binary64 (min_list acc xs)) ≡ val (min_sqrt_list s_acc xs)
+min_sqrt_aux acc s_acc [] _ _ heq _ = heq
+min_sqrt_aux acc s_acc (x ∷ xs) vacc fsacc heq (vx, vxs) =
+    let (v_next, e_step) = fmin_val_eq acc x vacc vx in
+    let (fsa, _, _) = sqrt_val_mono binary64 acc acc vacc.0 vacc.0 vacc.1 (≤_of_≡ ℚ_algebra _ _ refl) vacc.2 vacc.2 in
+    let (fsx, _, _) = sqrt_val_mono binary64 x x vx.0 vx.0 vx.1 (≤_of_≡ ℚ_algebra _ _ refl) vx.2 vx.2 in
+    let (f_next, e_cong) = fmin_cong_val (F.sqrt binary64 acc) s_acc (F.sqrt binary64 x) fsa fsacc fsx heq in
+    min_sqrt_aux (fmin acc x) (fmin s_acc (F.sqrt binary64 x)) xs v_next f_next (e_step ∙ e_cong) vxs
+
+-- Final theorem: for any non-empty sequence `(x ∷ xs)` of valid non-negative binary64 squared
+-- distances, `val (sqrt (min_list x xs)) ≡ val (min_sqrt_list (sqrt x) xs)`.
+pub min_sqrt_val_eq_sqrt_min_val : (x : Float) (xs : List Float)
+    → ValidSq x → AllValidSq xs
+    → val (F.sqrt binary64 (min_list x xs)) ≡ val (min_sqrt_list (F.sqrt binary64 x) xs)
+min_sqrt_val_eq_sqrt_min_val x xs vx vxs =
+    let (fsx, _, _) = sqrt_val_mono binary64 x x vx.0 vx.0 vx.1 (≤_of_≡ ℚ_algebra _ _ refl) vx.2 vx.2 in
+    min_sqrt_aux x (F.sqrt binary64 x) xs vx fsx refl vxs

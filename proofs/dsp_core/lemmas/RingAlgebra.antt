@@ -1,0 +1,433 @@
+-- Closed forms for head and tail, and equivalence of split copies
+-- with sequential ring operations. No power-of-two assumption is needed
+-- except for the bitmask corollary.
+
+from Prim.Native.Nat use suc, zero
+from Rattle.dsp_core.specs.Lemmas.ScheduleAlgebra use
+    bit_and_two_pow_sub_one, fdl_advance_age_shift, fdl_slot_lt
+from Rattle.dsp_core.specs.Schedule use fdl_advance, fdl_slot
+from Rattle.dsp_core.specs.Ring use
+    rb_is_full, rb_queue_buf, rb_queue_head, rb_queue_tail, rb_read_seq, rb_step_tail
+from RattleGenerated.Prelude use
+    List, [], bit_and, cond, drop, false, length, ltb, refl, take, true, ℕ, ◌%◌, ◌++◌, ◌+◌, ◌-◌,
+    ◌<◌, ◌^◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌, ◌⊎◌
+from native.List use elements, ext_get_or, get_or, lengths, set, take-append-drop
+from native.Nat use add-mod-mod, add-mod_right, mod-add-mod, mod-eq-sub-mod, mod-eq_of_lt, mod-lt, mod-mod, mod_self
+from std.Logic use inl, inr
+from std.Path use ap, sym, ◌∙◌
+
+-- Power-of-2 bitmask item count equals `fdl_slot head tail (2 ^ k)`.
+pub fdl_slot_bit_and :
+    (k head tail : ℕ)
+    → tail < 2 ^ k
+    → bit_and (head + 2 ^ k - tail) (2 ^ k - 1) ≡ fdl_slot head tail (2 ^ k)
+fdl_slot_bit_and k head tail ht =
+    let h1 = bit_and_two_pow_sub_one k (head + 2 ^ k - tail) in
+    let h2 : tail % 2 ^ k ≡ tail = mod-eq_of_lt ht in
+    h1 ∙ sym (ap (λ x. (head + 2 ^ k - x) % 2 ^ k) h2)
+
+-- Closed-form final `head_index`: `(head + length xs) % cap`.
+pub rb_queue_head_closed :
+    (head : ℕ) (xs : List ℕ) (cap : ℕ)
+    → 0 < cap → head < cap
+    → rb_queue_head head xs cap ≡ (head + length xs) % cap
+rb_queue_head_closed head [] cap _ hh =
+    sym (ap (λ x. x % cap) omega ∙ mod-eq_of_lt hh)
+rb_queue_head_closed head (_ ∷ rest) cap hcap _ =
+    let h' = fdl_advance head cap in
+    let hh' : h' < cap = mod-lt (head + 1) hcap in
+    let ih = rb_queue_head_closed h' rest cap hcap hh' in
+    let hmod : (h' + length rest) % cap ≡ (head + suc (length rest)) % cap =
+        mod-add-mod (head + 1) cap (length rest) ∙ ap (λ x. x % cap) omega in
+    ih ∙ hmod
+
+-- Advancing both `head` and `tail` by 1 mod `cap` preserves `fdl_slot` (reuses `dsp_core`).
+pub fdl_slot_advance_both :
+    (head tail cap : ℕ)
+    → head < cap → tail < cap
+    → fdl_slot (fdl_advance head cap) (fdl_advance tail cap) cap ≡ fdl_slot head tail cap
+fdl_slot_advance_both head tail cap hh ht =
+    let hmod : fdl_advance tail cap % cap ≡ (tail + 1) % cap = mod-mod (tail + 1) cap in
+    ap (λ x. (fdl_advance head cap + cap - x) % cap) hmod
+        ∙ fdl_advance_age_shift head tail cap hh ht
+
+-- Advancing `head` alone when not full increments `fdl_slot` by 1.
+pub fdl_slot_advance_head_not_full :
+    (head tail cap : ℕ)
+    → head < cap → tail < cap
+    → fdl_slot head tail cap < cap - 1
+    → fdl_slot (fdl_advance head cap) tail cap ≡ fdl_slot head tail cap + 1
+fdl_slot_advance_head_not_full head tail cap hh ht hnf =
+    let htmod : tail % cap ≡ tail = mod-eq_of_lt ht in
+    let ha : fdl_slot head tail cap ≡ (head + cap - tail) % cap =
+        ap (λ x. (head + cap - x) % cap) htmod in
+    let h1 : fdl_slot (fdl_advance head cap) tail cap ≡ ((head + 1) % cap + (cap - tail)) % cap =
+        ap (λ x. x % cap) (grind only (htmod, ht)) in
+    let h2 : ((head + 1) % cap + (cap - tail)) % cap ≡ ((head + cap - tail) + 1) % cap =
+        mod-add-mod (head + 1) cap (cap - tail) ∙ ap (λ x. x % cap) (omega only (ht)) in
+    let h3 : ((head + cap - tail) + 1) % cap ≡ ((head + cap - tail) % cap + 1) % cap =
+        sym (mod-add-mod (head + cap - tail) cap 1) in
+    let h4 : ((head + cap - tail) % cap + 1) % cap ≡ (head + cap - tail) % cap + 1 =
+        mod-eq_of_lt (omega only (hnf, ha, hh)) in
+    h1 ∙ h2 ∙ h3 ∙ h4 ∙ ap (λ x. x + 1) (sym ha)
+
+-- When full (`fdl_slot head tail cap ≡ cap - 1`), `(tail + 1) % cap ≡ (head + 2) % cap`.
+pub tail_next_of_full :
+    (head tail cap : ℕ)
+    → head < cap → tail < cap
+    → fdl_slot head tail cap ≡ cap - 1
+    → (tail + 1) % cap ≡ (head + 2) % cap
+tail_next_of_full head tail cap hh ht hfull =
+    let htmod : tail % cap ≡ tail = mod-eq_of_lt ht in
+    let hcases : (tail ≤ head) ⊎ (head < tail) = omega in
+    elim hcases
+      [ inl le ↦
+          let hslot : fdl_slot head tail cap ≡ head - tail =
+              ap (λ x. x % cap) (grind only (htmod, le))
+                  ∙ add-mod_right (head - tail) cap
+                  ∙ mod-eq_of_lt (omega only (hh, le)) in
+          let h_ht : (head ≡ cap - 1) × (tail ≡ 0) = omega only (hfull, hslot, hh, le) in
+          let h2 : (head + 2) % cap ≡ (1 + cap) % cap =
+              ap (λ x. x % cap) (omega only (h_ht, hh)) in
+          ap (λ x. (x + 1) % cap) h_ht.1 ∙ sym (add-mod_right 1 cap) ∙ sym h2
+      | inr lt ↦
+          let hslot : fdl_slot head tail cap ≡ head + cap - tail =
+              ap (λ x. x % cap) (grind only (htmod))
+                  ∙ mod-eq_of_lt (omega only (ht, lt)) in
+          let ht_eq : tail ≡ head + 1 = omega only (hfull, hslot, hh, ht, lt) in
+          ap (λ x. (x + 1) % cap) ht_eq ∙ ap (λ x. x % cap) omega
+      ]
+
+-- Closed-form final `tail_index` (exact overwrite-oldest semantics).
+pub rb_queue_tail_closed :
+    (head tail : ℕ) (xs : List ℕ) (cap : ℕ)
+    → 0 < cap → head < cap → tail < cap
+    → rb_queue_tail head tail xs cap
+      ≡ cond (ltb (cap - 1 - fdl_slot head tail cap) (length xs))
+          ((head + length xs + 1) % cap)
+          tail
+rb_queue_tail_closed _ _ [] _ _ _ _ = grind
+rb_queue_tail_closed head tail (_ ∷ rest) cap hcap hh ht =
+    let slot = fdl_slot head tail cap in
+    let hslot_lt : slot < cap = fdl_slot_lt head tail cap hcap in
+    let hsplit : (slot < cap - 1) ⊎ (slot ≡ cap - 1) = omega only (hslot_lt, hcap) in
+    let h' = fdl_advance head cap in
+    let hh' : h' < cap = mod-lt (head + 1) hcap in
+    elim hsplit
+      [ inl hnf ↦
+          let hstep : rb_step_tail head tail cap ≡ tail = grind only (hnf) in
+          let hslot' : fdl_slot h' tail cap ≡ slot + 1 =
+              fdl_slot_advance_head_not_full head tail cap hh ht hnf in
+          let ih = rb_queue_tail_closed h' tail rest cap hcap hh' ht in
+          let hmod : (h' + length rest + 1) % cap ≡ (head + suc (length rest) + 1) % cap =
+              ap (λ x. x % cap) omega ∙ mod-add-mod (head + 1) cap (length rest + 1) ∙ ap (λ x. x % cap) omega in
+          ap (λ t. rb_queue_tail h' t rest cap) hstep ∙ ih ∙ grind only (hnf, hslot', hmod)
+      | inr hfull ↦
+          let t' = fdl_advance tail cap in
+          let ht' : t' < cap = mod-lt (tail + 1) hcap in
+          let hstep : rb_step_tail head tail cap ≡ t' = grind only (hfull) in
+          let hslot' : fdl_slot h' t' cap ≡ cap - 1 =
+              fdl_slot_advance_both head tail cap hh ht ∙ hfull in
+          let ih = rb_queue_tail_closed h' t' rest cap hcap hh' ht' in
+          let hfree0 : ltb (cap - 1 - slot) (suc (length rest)) ≡ true = grind only (hfull) in
+          let hrest : (length rest ≡ 0) ⊎ (0 < length rest) = omega in
+          elim hrest
+            [ inl h0 ↦
+                let ht_eq : t' ≡ (head + suc (length rest) + 1) % cap =
+                    tail_next_of_full head tail cap hh ht hfull
+                        ∙ ap (λ x. x % cap) (omega only (h0)) in
+                ap (λ t. rb_queue_tail h' t rest cap) hstep ∙ ih ∙ grind only (h0, hslot', hfree0, ht_eq)
+            | inr hpos ↦
+                let hmod : (h' + length rest + 1) % cap ≡ (head + suc (length rest) + 1) % cap =
+                    ap (λ x. x % cap) omega ∙ mod-add-mod (head + 1) cap (length rest + 1) ∙ ap (λ x. x % cap) omega in
+                ap (λ t. rb_queue_tail h' t rest cap) hstep ∙ ih ∙ grind only (hpos, hslot', hfree0, hmod)
+            ]
+      ]
+
+-- `rb_queue_buf` preserves buffer length.
+pub rb_queue_buf_len :
+    (buf : List ℕ) (head : ℕ) (xs : List ℕ) (cap : ℕ)
+    → length (rb_queue_buf buf head xs cap) ≡ length buf
+rb_queue_buf_len _ _ [] _ = refl
+rb_queue_buf_len buf head (b ∷ rest) cap =
+    rb_queue_buf_len (set buf head b) (fdl_advance head cap) rest cap ∙ grind only (lengths)
+
+-- `rb_queue_buf` splits cleanly over list concatenation `xs ++ ys`.
+pub rb_queue_buf_append :
+    (buf : List ℕ) (head : ℕ) (xs ys : List ℕ) (cap : ℕ)
+    → rb_queue_buf buf head (xs ++ ys) cap
+      ≡ rb_queue_buf (rb_queue_buf buf head xs cap) (rb_queue_head head xs cap) ys cap
+rb_queue_buf_append _ _ [] _ _ = refl
+rb_queue_buf_append buf head (x ∷ xs) ys cap =
+    rb_queue_buf_append (set buf head x) (fdl_advance head cap) xs ys cap
+
+-- Helper: circular distance `d = (j + cap - head) % cap` after advancing `head` by 1 mod `cap`.
+pub circ_dist_step :
+    (j head cap : ℕ)
+    → j < cap → head < cap → j ≢ head
+    → ((j + cap - (head + 1) % cap) % cap ≡ (j + cap - head) % cap - 1)
+      × (0 < (j + cap - head) % cap)
+circ_dist_step j head cap hj hh hne =
+    let hcap : 0 < cap = omega only (hj) in
+    let hh' : (head + 1) % cap < cap = mod-lt (head + 1) hcap in
+    let hcases : (head < j) ⊎ (j < head) = omega only (hne) in
+    elim hcases
+      [ inl hlt ↦
+          let hd : (j + cap - head) % cap ≡ j - head =
+              ap (λ x. x % cap) (omega only (hlt)) ∙ add-mod_right (j - head) cap ∙ mod-eq_of_lt (omega only (hj, hlt)) in
+          let hh1 : (head + 1) % cap ≡ head + 1 = mod-eq_of_lt (omega only (hlt, hj)) in
+          let hd' : (j + cap - (head + 1) % cap) % cap ≡ j - head - 1 =
+              ap (λ x. (j + cap - x) % cap) hh1
+                  ∙ ap (λ x. x % cap) (omega only (hlt))
+                  ∙ add-mod_right (j - head - 1) cap
+                  ∙ mod-eq_of_lt (omega only (hj, hlt)) in
+          (grind only (hd, hd', hlt), omega only (hd, hlt))
+      | inr hgt ↦
+          let hd : (j + cap - head) % cap ≡ j + cap - head =
+              mod-eq_of_lt (omega only (hh, hgt)) in
+          let hlast : (head + 1 < cap) ⊎ (head + 1 ≡ cap) = omega only (hh) in
+          elim hlast
+            [ inl hlt1 ↦
+                let hh1 : (head + 1) % cap ≡ head + 1 = mod-eq_of_lt hlt1 in
+                let hd' : (j + cap - (head + 1) % cap) % cap ≡ j + cap - head - 1 =
+                    ap (λ x. (j + cap - x) % cap) hh1
+                        ∙ ap (λ x. x % cap) (omega only (hgt, hlt1))
+                        ∙ mod-eq_of_lt (omega only (hgt, hlt1)) in
+                (grind only (hd, hd', hh, hgt), omega only (hd, hh, hgt))
+            | inr heq1 ↦
+                let hh1 : (head + 1) % cap ≡ 0 =
+                    ap (λ x. x % cap) heq1 ∙ mod_self cap in
+                let hd' : (j + cap - (head + 1) % cap) % cap ≡ j =
+                    ap (λ x. (j + cap - x) % cap) hh1 ∙ ap (λ x. x % cap) omega ∙ add-mod_right j cap ∙ mod-eq_of_lt hj in
+                (grind only (hd, hd', heq1, hj), omega only (hd, heq1))
+            ]
+      ]
+
+-- Helper: circular distance when `j ≡ head` after advancing `head` by 1 mod `cap` is `cap - 1`.
+pub circ_dist_same :
+    (head cap : ℕ)
+    → head < cap
+    → (head + cap - (head + 1) % cap) % cap ≡ cap - 1
+circ_dist_same head cap hh =
+    let hcap : 0 < cap = omega only (hh) in
+    let hlast : (head + 1 < cap) ⊎ (head + 1 ≡ cap) = omega only (hh) in
+    elim hlast
+      [ inl hlt1 ↦
+          let hh1 : (head + 1) % cap ≡ head + 1 = mod-eq_of_lt hlt1 in
+          ap (λ x. (head + cap - x) % cap) hh1 ∙ ap (λ x. x % cap) (omega only (hlt1)) ∙ mod-eq_of_lt (omega only (hcap))
+      | inr heq1 ↦
+          let hh1 : (head + 1) % cap ≡ 0 =
+              ap (λ x. x % cap) heq1 ∙ mod_self cap in
+          ap (λ x. (head + cap - x) % cap) hh1 ∙ ap (λ x. x % cap) omega ∙ add-mod_right head cap ∙ mod-eq_of_lt hh ∙ omega only (heq1)
+      ]
+
+-- Pointwise characterization of `rb_queue_buf` whenever `length xs ≤ cap`.
+pub rb_queue_buf_get_le :
+    (buf : List ℕ) (head : ℕ) (xs : List ℕ) (cap j : ℕ)
+    → 0 < cap → length buf ≡ cap → head < cap → j < cap → length xs ≤ cap
+    → get_or (rb_queue_buf buf head xs cap) j 0
+      ≡ cond (ltb ((j + cap - head) % cap) (length xs))
+          (get_or xs ((j + cap - head) % cap) 0)
+          (get_or buf j 0)
+rb_queue_buf_get_le _ _ [] _ _ _ _ _ _ _ = grind
+rb_queue_buf_get_le buf head (b ∷ rest) cap j hcap hlen hh hj hle =
+    let h' = fdl_advance head cap in
+    let hh' : h' < cap = mod-lt (head + 1) hcap in
+    let buf1 = set buf head b in
+    let hlen1 : length buf1 ≡ cap = grind only (lengths, hlen) in
+    let ih = rb_queue_buf_get_le buf1 h' rest cap j hcap hlen1 hh' hj (omega only (hle)) in
+    let hdec : (j ≡ head) ⊎ (j ≢ head) = omega in
+    elim hdec
+      [ inl heq ↦
+          let hd0 : (j + cap - head) % cap ≡ 0 =
+              ap (λ x. (x + cap - head) % cap) heq
+                  ∙ ap (λ x. x % cap) (omega only (hh))
+                  ∙ mod_self cap in
+          let hd' : (j + cap - h') % cap ≡ cap - 1 =
+              ap (λ x. (x + cap - h') % cap) heq ∙ circ_dist_same head cap hh in
+          let hge : ltb ((j + cap - h') % cap) (length rest) ≡ false = grind only (hd', hle) in
+          let hset : get_or buf1 j 0 ≡ b =
+              ap (λ x. get_or buf1 x 0) heq ∙ grind only (elements, lengths, hlen, hh) in
+          let hlt0 : ltb ((j + cap - head) % cap) (suc (length rest)) ≡ true = grind only (hd0) in
+          let hdata0 : get_or (b ∷ rest) ((j + cap - head) % cap) 0 ≡ b =
+              ap (λ i. get_or (b ∷ rest) i 0) hd0 in
+          ih ∙ grind only (hge, hset, hlt0, hdata0)
+      | inr hne ↦
+          let hstep = circ_dist_step j head cap hj hh hne in
+          let hset : get_or buf1 j 0 ≡ get_or buf j 0 =
+              grind only (elements, lengths, hlen, hh, hj, hne) in
+          let hlt_eq : ltb ((j + cap - h') % cap) (length rest)
+                       ≡ ltb ((j + cap - head) % cap) (suc (length rest)) =
+              grind only (hstep.0, hstep.1) in
+          let hdata_eq : get_or rest ((j + cap - h') % cap) 0
+                         ≡ get_or (b ∷ rest) ((j + cap - head) % cap) 0 =
+              let d = (j + cap - head) % cap in
+              let hdsuc : suc (d - 1) ≡ d = omega only (hstep.1) in
+              ap (λ i. get_or rest i 0) hstep.0 ∙ ap (λ i. get_or (b ∷ rest) i 0) hdsuc in
+          ih ∙ grind only (hset, hlt_eq, hdata_eq)
+      ]
+
+-- Once every slot has been written, the old contents are immaterial.
+full_write_independent :
+    (buf other src : List ℕ) (idx cap : ℕ)
+    → 0 < cap → length buf ≡ cap → length other ≡ cap → idx < cap → length src ≡ cap
+    → rb_queue_buf buf idx src cap ≡ rb_queue_buf other idx src cap
+full_write_independent buf other src idx cap hcap hb ho hi hs =
+    let left = rb_queue_buf buf idx src cap in
+    let right = rb_queue_buf other idx src cap in
+    let hl = rb_queue_buf_len buf idx src cap ∙ hb in
+    let hr = rb_queue_buf_len other idx src cap ∙ ho in
+    ext_get_or 0 left right (hl ∙ sym hr) (λ j hj.
+        let hjc : j < cap = omega only (hl, hj) in
+        let l = rb_queue_buf_get_le buf idx src cap j hcap hb hi hjc (omega only hs) in
+        let r = rb_queue_buf_get_le other idx src cap j hcap ho hi hjc (omega only hs) in
+        let hd = mod-lt (j + cap - idx) hcap in
+        l ∙ grind only (hd, hs) ∙ sym r)
+
+-- For an oversized write, retain the last cap elements and start at the
+-- final head. Head and tail still advance by the original input length.
+pub rb_queue_buf_skip_prefix :
+    (buf : List ℕ) (head : ℕ) (xs : List ℕ) (cap : ℕ)
+    → 0 < cap → length buf ≡ cap → head < cap → cap ≤ length xs
+    → rb_queue_buf buf head xs cap
+      ≡ rb_queue_buf buf ((head + length xs) % cap) (drop (length xs - cap) xs) cap
+rb_queue_buf_skip_prefix buf head xs cap hcap hb hh hlong =
+    let skip = length xs - cap in
+    let pref = take skip xs in
+    let src = drop skip xs in
+    let mid = rb_queue_buf buf head pref cap in
+    let idx = (head + length xs) % cap in
+    let hp : length pref ≡ skip = grind only (lengths, hlong) in
+    let hs : length src ≡ cap = grind only (lengths, hlong) in
+    let hw : rb_queue_head head pref cap ≡ idx =
+        rb_queue_head_closed head pref cap hcap hh
+        ∙ ap (λ n. n % cap) (omega only (hp, hlong))
+        ∙ sym (mod-eq-sub-mod (omega only hlong)) in
+    ap (λ ys. rb_queue_buf buf head ys cap) (sym (take-append-drop skip xs))
+    ∙ rb_queue_buf_append buf head pref src cap
+    ∙ ap (λ i. rb_queue_buf mid i src cap) hw
+    ∙ full_write_independent mid buf src idx cap hcap (rb_queue_buf_len buf head pref cap ∙ hb)
+        hb (mod-lt (head + length xs) hcap) hs
+
+-- Split a write of at most one backing array at the wrap point.
+pub two_seg_write_eq_queue_buf :
+    (buf src : List ℕ) (write_idx first second cap : ℕ)
+    → 0 < cap → length buf ≡ cap → write_idx < cap → length src ≤ cap
+    → first ≡ cond (ltb (length src) (cap - write_idx)) (length src) (cap - write_idx)
+    → second ≡ length src - first
+    → (drop first src ++ drop second (take write_idx buf))
+      ++ (take first src ++ drop first (drop write_idx buf))
+      ≡ rb_queue_buf buf write_idx src cap
+two_seg_write_eq_queue_buf buf src write_idx first second cap hcap hlen hw hsle hfirst hsecond =
+    let lhs = (drop first src ++ drop second (take write_idx buf))
+              ++ (take first src ++ drop first (drop write_idx buf)) in
+    let rhs = rb_queue_buf buf write_idx src cap in
+    let hlen_lhs : length lhs ≡ cap = grind only (lengths, hlen, hw, hsle, hfirst, hsecond) in
+    let hlen_rhs : length rhs ≡ cap = rb_queue_buf_len buf write_idx src cap ∙ hlen in
+    ext_get_or 0 lhs rhs (hlen_lhs ∙ sym hlen_rhs) (λ j hj.
+        let hj_cap : j < cap = grind only (hj, hlen_lhs) in
+        let hrhs = rb_queue_buf_get_le buf write_idx src cap j hcap hlen hw hj_cap hsle in
+        let hregion : (j < second) ⊎ ((second ≤ j) × (j < write_idx))
+                      ⊎ ((write_idx ≤ j) × (j < write_idx + first))
+                      ⊎ (write_idx + first ≤ j) = omega in
+        elim hregion
+          [ inl h1 ↦
+              -- Region 1: `0 ≤ j < second` -> comes from `drop first src` at index `j` (`src[first + j]`).
+              let hfirst_eq : first ≡ cap - write_idx = grind only (h1, hfirst, hsecond) in
+              let hdist : (j + cap - write_idx) % cap ≡ first + j =
+                  ap (λ x. x % cap) (omega only (hfirst_eq, hw)) ∙ mod-eq_of_lt (omega only (h1, hsecond, hsle, hfirst_eq)) in
+              let hlhs_j : get_or lhs j 0 ≡ get_or src (first + j) 0 =
+                  grind only (elements, lengths, hlen, hw, hsle, hfirst, hsecond, h1) in
+              hlhs_j ∙ grind only (hrhs, hdist, h1, hsecond)
+          | inr r1 ↦ elim r1
+              [ inl h2 ↦
+                  -- Region 2: `second ≤ j < write_idx` -> untouched `buf[j]`.
+                  let hdist : (j + cap - write_idx) % cap ≡ cap - write_idx + j =
+                      ap (λ x. x % cap) (omega only (h2.1, hw)) ∙ mod-eq_of_lt (omega only (h2.1, hw)) in
+                  let hge : length src ≤ (j + cap - write_idx) % cap =
+                      grind only (hdist, h2.0, hfirst, hsecond, hw) in
+                  let hlhs_j : get_or lhs j 0 ≡ get_or buf j 0 =
+                      grind only (elements, lengths, hlen, hw, hsle, hfirst, hsecond, h2.0, h2.1) in
+                  hlhs_j ∙ grind only (hrhs, hge)
+              | inr r2 ↦ elim r2
+                  [ inl h3 ↦
+                      -- Region 3: `write_idx ≤ j < write_idx + first` -> `take first src` at `j - write_idx`.
+                      let hdist : (j + cap - write_idx) % cap ≡ j - write_idx =
+                          ap (λ x. x % cap) (omega only (h3.0))
+                              ∙ add-mod_right (j - write_idx) cap
+                              ∙ mod-eq_of_lt (omega only (h3.0, hj_cap)) in
+                      let hlhs_j : get_or lhs j 0 ≡ get_or src (j - write_idx) 0 =
+                          grind only (elements, lengths, hlen, hw, hsle, hfirst, hsecond, h3.0, h3.1) in
+                      hlhs_j ∙ grind only (hrhs, hdist, h3.0, h3.1, hfirst)
+                  | inr h4 ↦
+                      -- Region 4: `write_idx + first ≤ j < cap` -> untouched `buf[j]`.
+                      let hdist : (j + cap - write_idx) % cap ≡ j - write_idx =
+                          ap (λ x. x % cap) (omega only (h4))
+                              ∙ add-mod_right (j - write_idx) cap
+                              ∙ mod-eq_of_lt (omega only (h4, hj_cap)) in
+                      let hge : length src ≤ (j + cap - write_idx) % cap =
+                          grind only (hdist, h4, hfirst, hj_cap) in
+                      let hlhs_j : get_or lhs j 0 ≡ get_or buf j 0 =
+                          grind only (elements, lengths, hlen, hw, hsle, hfirst, hsecond, h4, hj_cap) in
+                      hlhs_j ∙ grind only (hrhs, hge)
+                  ]
+              ]
+          ])
+
+-- Length and pointwise element characterization of `rb_read_seq`.
+pub rb_read_seq_len :
+    (buf : List ℕ) (tail n cap : ℕ)
+    → length (rb_read_seq buf tail n cap) ≡ n
+rb_read_seq_len _ _ zero _ = refl
+rb_read_seq_len buf tail (suc n) cap =
+    ap suc (rb_read_seq_len buf (fdl_advance tail cap) n cap)
+
+pub rb_read_seq_get :
+    (buf : List ℕ) (tail n cap i : ℕ)
+    → 0 < cap → tail < cap → i < n
+    → get_or (rb_read_seq buf tail n cap) i 0 ≡ get_or buf ((tail + i) % cap) 0
+rb_read_seq_get _ _ zero _ _ _ _ hi = absurd (omega only (hi))
+rb_read_seq_get buf tail (suc _) cap zero _ ht _ =
+    sym (ap (λ x. get_or buf x 0) (ap (λ x. x % cap) omega ∙ mod-eq_of_lt ht))
+rb_read_seq_get buf tail (suc n) cap (suc i) hcap _ hi =
+    let t' = fdl_advance tail cap in
+    let ht' : t' < cap = mod-lt (tail + 1) hcap in
+    let ih = rb_read_seq_get buf t' n cap i hcap ht' (omega only (hi)) in
+    let hidx : (t' + i) % cap ≡ (tail + suc i) % cap =
+        mod-add-mod (tail + 1) cap i ∙ ap (λ x. x % cap) omega in
+    ih ∙ ap (λ x. get_or buf x 0) hidx
+
+-- Exact 2-segment bulk copy equivalence for dequeue:
+-- `take first (drop tail buf) ++ take second buf ≡ rb_read_seq buf tail count cap`.
+pub two_seg_read_eq_read_seq :
+    (buf : List ℕ) (tail count first second cap : ℕ)
+    → 0 < cap → length buf ≡ cap → tail < cap → count < cap
+    → first ≡ cond (ltb count (cap - tail)) count (cap - tail)
+    → second ≡ count - first
+    → take first (drop tail buf) ++ take second buf ≡ rb_read_seq buf tail count cap
+two_seg_read_eq_read_seq buf tail count first second cap hcap hlen ht hclt hfirst hsecond =
+    let lhs = take first (drop tail buf) ++ take second buf in
+    let rhs = rb_read_seq buf tail count cap in
+    let hlen_lhs : length lhs ≡ count = grind only (lengths, hlen, ht, hclt, hfirst, hsecond) in
+    let hlen_rhs : length rhs ≡ count = rb_read_seq_len buf tail count cap in
+    ext_get_or 0 lhs rhs (hlen_lhs ∙ sym hlen_rhs) (λ i hi.
+        let hi_cnt : i < count = grind only (hi, hlen_lhs) in
+        let hrhs = rb_read_seq_get buf tail count cap i hcap ht hi_cnt in
+        let hsplit : (i < first) ⊎ (first ≤ i) = omega in
+        elim hsplit
+          [ inl h1 ↦
+              let hidx : (tail + i) % cap ≡ tail + i =
+                  mod-eq_of_lt (grind only (h1, hfirst, ht)) in
+              let hlhs_i : get_or lhs i 0 ≡ get_or buf (tail + i) 0 =
+                  grind only (elements, lengths, hlen, ht, hclt, hfirst, hsecond, h1) in
+              hlhs_i ∙ ap (λ x. get_or buf x 0) (sym hidx) ∙ sym hrhs
+          | inr h2 ↦
+              let hfirst_eq : first ≡ cap - tail = grind only (h2, hi_cnt, hfirst) in
+              let hidx : (tail + i) % cap ≡ i - first =
+                  let hge : cap ≤ tail + i = omega only (h2, hfirst_eq, ht) in
+                  mod-eq-sub-mod hge ∙ ap (λ x. x % cap) (omega only (h2, hfirst_eq, ht))
+                      ∙ mod-eq_of_lt (omega only (h2, hi_cnt, hclt, hfirst_eq, ht)) in
+              let hlhs_i : get_or lhs i 0 ≡ get_or buf (i - first) 0 =
+                  grind only (elements, lengths, hlen, ht, hclt, hfirst, hsecond, h2, hi_cnt) in
+              hlhs_i ∙ ap (λ x. get_or buf x 0) (sym hidx) ∙ sym hrhs
+          ])

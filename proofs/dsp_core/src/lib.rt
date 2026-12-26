@@ -1267,6 +1267,72 @@ pub fn fir_mac_fma_f64x4(acc: f64x4, x: f64x4, h: f64x4) -> f64x4
 }
 
 // ============================================================================
+// Sequential binary64 reductions, balanced SIMD sum and squared distance
+// ============================================================================
+
+/// Unfused dot product of the first n elements, accumulated left to right.
+#[inline(always)]
+pub fn dot_seq64(x: &[f64], y: &[f64], n: usize) -> f64
+    requires { (n ≤ length x.now) × (n ≤ length y.now) }
+    ensures { canonicalize result ≡ specs.dot_seq64 x.now y.now n }
+{
+    let mut sum = 0.0;
+    let mut i = 0usize;
+    while i < n {
+        sum = fir_mac64(sum, x[i], y[i]);
+        i += 1;
+    }
+    sum
+}
+
+/// Squared norm with one input load per iteration and the same rounding
+/// order as dot_seq64(x, x, n). No square root is taken.
+#[inline(always)]
+pub fn self_dot64(x: &[f64], n: usize) -> f64
+    requires { n ≤ length x.now }
+    ensures { canonicalize result ≡ specs.dot_seq64 x.now x.now n }
+{
+    let mut sum = 0.0;
+    let mut i = 0usize;
+    while i < n {
+        let v = x[i];
+        sum = fir_mac64(sum, v, v);
+        i += 1;
+    }
+    sum
+}
+
+/// Reduce adjacent pairs first, as required by hsum4_f64_near.
+#[inline(always)]
+pub fn hsum4_f64x4(x: f64x4) -> f64
+    ensures {
+        canonicalize result ≡ specs.hsum4_f64
+            (specs.lane_f64 x 0) (specs.lane_f64 x 1) (specs.lane_f64 x 2) (specs.lane_f64 x 3)
+    }
+{
+    let a = x.to_array();
+    add64(add64(a[0], a[1]), add64(a[2], a[3]))
+}
+
+/// Add one squared binary32 difference to acc using a separate multiply and add.
+#[inline(always)]
+pub fn l2_step_nofma32(acc: f32, x: f32, y: f32) -> f32
+    ensures { canonicalize result ≡ specs.l2_step_nofma32 acc x y }
+{
+    let d = sub32(x, y);
+    fir_mac32(acc, d, d)
+}
+
+/// Add one squared binary32 difference to acc using a fused multiply-add.
+#[inline(always)]
+pub fn l2_step_fma32(acc: f32, x: f32, y: f32) -> f32
+    ensures { canonicalize result ≡ specs.l2_step_fma32 acc x y }
+{
+    let d = sub32(x, y);
+    fir_mac_fma32(acc, d, d)
+}
+
+// ============================================================================
 // Fused 3D dot product (binary32 & binary64, scalar & AVX2)
 // ============================================================================
 
@@ -2561,6 +2627,80 @@ pub fn xorshift64_step_u64x4_mul(state: u64x4) -> (u64x4, u64x4)
     (s, out)
 }
 
+// ============================================================================
+// Unfused binary64 Estrin polynomials. Coefficients start at the constant term.
+// ============================================================================
+
+/// Degree-5 binary64 Estrin evaluation with separate multiplies and adds.
+#[inline(always)]
+pub fn poly5_estrin64(
+    z: f64, c0: f64, c1: f64, c2: f64, c3: f64, c4: f64, c5: f64,
+) -> f64
+    ensures { canonicalize result ≡ specs.poly5_estrin64 z c0 c1 c2 c3 c4 c5 }
+{
+    let z2 = mul64(z, z);
+    let z4 = mul64(z2, z2);
+    let p0 = add64(c0, mul64(z, c1));
+    let p1 = add64(c2, mul64(z, c3));
+    let p2 = add64(c4, mul64(z, c5));
+    let q0 = add64(p0, mul64(z2, p1));
+    add64(q0, mul64(z4, p2))
+}
+
+/// Degree-6 binary64 Estrin evaluation with separate multiplies and adds.
+#[inline(always)]
+pub fn poly6_estrin64(
+    z: f64, c0: f64, c1: f64, c2: f64, c3: f64, c4: f64, c5: f64, c6: f64,
+) -> f64
+    ensures { canonicalize result ≡ specs.poly6_estrin64 z c0 c1 c2 c3 c4 c5 c6 }
+{
+    let z2 = mul64(z, z);
+    let z4 = mul64(z2, z2);
+    let p0 = add64(c0, mul64(z, c1));
+    let p1 = add64(c2, mul64(z, c3));
+    let p2 = add64(c4, mul64(z, c5));
+    let q0 = add64(p0, mul64(z2, p1));
+    let q1 = add64(p2, mul64(z2, c6));
+    add64(q0, mul64(z4, q1))
+}
+
+/// Degree-7 binary64 Estrin evaluation with separate multiplies and adds.
+#[inline(always)]
+pub fn poly7_estrin64(
+    z: f64, c0: f64, c1: f64, c2: f64, c3: f64, c4: f64, c5: f64, c6: f64, c7: f64,
+) -> f64
+    ensures { canonicalize result ≡ specs.poly7_estrin64 z c0 c1 c2 c3 c4 c5 c6 c7 }
+{
+    let z2 = mul64(z, z);
+    let z4 = mul64(z2, z2);
+    let p0 = add64(c0, mul64(z, c1));
+    let p1 = add64(c2, mul64(z, c3));
+    let p2 = add64(c4, mul64(z, c5));
+    let p3 = add64(c6, mul64(z, c7));
+    let q0 = add64(p0, mul64(z2, p1));
+    let q1 = add64(p2, mul64(z2, p3));
+    add64(q0, mul64(z4, q1))
+}
+
+/// Degree-8 binary64 Estrin evaluation with separate multiplies and adds.
+#[inline(always)]
+pub fn poly8_estrin64(
+    z: f64, c0: f64, c1: f64, c2: f64, c3: f64, c4: f64, c5: f64, c6: f64, c7: f64, c8: f64,
+) -> f64
+    ensures { canonicalize result ≡ specs.poly8_estrin64 z c0 c1 c2 c3 c4 c5 c6 c7 c8 }
+{
+    let z2 = mul64(z, z);
+    let z4 = mul64(z2, z2);
+    let p0 = add64(c0, mul64(z, c1));
+    let p1 = add64(c2, mul64(z, c3));
+    let p2 = add64(c4, mul64(z, c5));
+    let p3 = add64(c6, mul64(z, c7));
+    let q0 = add64(p0, mul64(z2, p1));
+    let q1 = add64(p2, mul64(z2, p3));
+    let hi = add64(q1, mul64(z4, c8));
+    add64(q0, mul64(z4, hi))
+}
+
 #[test]
 fn test_dsp_core_kernels()
     panics_only_if { ⊤ }
@@ -3073,4 +3213,49 @@ fn test_kokkos_promoted_primitives()
         s_iter = ns;
     }
     assert_eq!(xorshift64_jump256(seed), s_iter);
+}
+
+#[test]
+fn test_prefix_and_horizontal_reductions()
+    panics_only_if { ⊤ }
+{
+    let x = [3.0, -4.0, 0.5, 0.0, 2.0];
+    assert_eq!(self_dot64(&x, 0), 0.0);
+    assert_eq!(self_dot64(&x, 2), 25.0);
+    assert_eq!(self_dot64(&x, 5), 29.25);
+    assert_eq!(self_dot64(&x, 5), dot_seq64(&x, &x, 5));
+    assert_eq!(dot_seq64(&x, &[1.0, 2.0, 4.0], 3), -3.0);
+
+    // At 2^54, adding one rounds away. A left fold would return one.
+    let large = 18014398509481984.0;
+    assert_eq!(hsum4_f64x4(f64x4::from_array([large, 1.0, -large, 1.0])), 0.0);
+    assert_eq!(hsum4_f64x4(f64x4::from_array([1.0, 2.0, 4.0, 8.0])), 15.0);
+}
+
+#[test]
+fn test_squared_distance_rounding()
+    panics_only_if { ⊤ }
+{
+    assert_eq!(l2_step_fma32(1.0, -2.0, 3.0), 26.0);
+    assert_eq!(l2_step_nofma32(1.0, 3.0, -2.0), 26.0);
+    // (1 + 2^-12)^2 has a 2^-24 term lost by an unfused product.
+    let x = 1.000244140625f32;
+    let acc = -1.00048828125f32;
+    assert_eq!(l2_step_fma32(acc, x, 0.0), f32::from_bits(0x3380_0000));
+    assert_eq!(l2_step_nofma32(acc, x, 0.0), 0.0);
+
+    // Adjacent squared distances can round to the same minimum distance.
+    let next = f64::from_bits(0x3ff0_0000_0000_0001);
+    assert_eq!(sqrt64_total(next), sqrt64_total(1.0));
+}
+
+#[test]
+fn test_estrin_binary64()
+    panics_only_if { ⊤ }
+{
+    // Exact dyadic sums of (k + 1) * (-1/2)^k, including the highest term.
+    assert_eq!(poly5_estrin64(-0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0), 0.375);
+    assert_eq!(poly6_estrin64(-0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0), 0.484375);
+    assert_eq!(poly7_estrin64(-0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0), 0.421875);
+    assert_eq!(poly8_estrin64(-0.5, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0), 0.45703125);
 }

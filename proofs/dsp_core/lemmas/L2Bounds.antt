@@ -1,0 +1,96 @@
+-- One binary32 squared-distance update starting with a finite accumulator.
+-- These bounds cover subtraction and accumulation, with separate input
+-- range requirements for the fused and unfused forms.
+from Rattle.dsp_core.specs.L2 use l2_step_fma32, l2_step_nofma32
+from Rattle.dsp_core.specs.Lemmas.ErrorFloats use IsFinite, huge, limits, real, tiny
+from Rattle.dsp_core.specs.Lemmas.ErrorLinear use atom, follows, linear, ◌&◌, ◌≤±◌, ◌✕◌
+from Rattle.dsp_core.specs.Lemmas.Estimate use add, add_product, check, given, mul, sub
+from Rattle.dsp_core.specs.Lemmas.Near use Near, Near-of-canon, Near-self, ulp
+from RattleIeee.Float use Float, binary32, canonicalize
+from reals.Dedekind use ℝ
+from reals.Dedekind.Real use ℝ_field
+from reals.Field.CompleteField use whole, 𝟘, 𝟙, ◌*◌, ◌+◌, ◌-◌, ◌≤◌
+from std.Path use ◌≡◌
+
+mod _ where
+  unfolding follows
+
+  -- Fused FMA L2 step `fma(a - b, a - b, acc)`: 2 roundings (sub + fma).
+  -- Error bound: `ulp binary32 * (s_acc + 16 * s^2)`.
+  pub l2_step_fma32_near :
+      (acc a b : Float) (s_acc s : ℝ)
+      → IsFinite acc → IsFinite a → IsFinite b
+      → (real acc ≤± s_acc) × (real a ≤± s) × (real b ≤± s)
+      → (tiny ≤ whole 2 * s) × (whole 2 * s ≤ huge)
+        × (whole 25 * (ulp binary32 * (whole 4 * (s * s))) + tiny ≤ s_acc + whole 4 * (s * s))
+        × (s_acc + whole 4 * (s * s) ≤ huge)
+      → Near (s_acc + whole 4 * (s * s)) (ulp binary32 * (s_acc + whole 16 * (s * s)))
+          (l2_step_fma32 acc a b)
+          (real acc + (real a - real b) * (real a - real b))
+  l2_step_fma32_near acc a b s_acc s facc fa fb bounds range =
+      let diff_est = sub binary32
+          (given (Near-self s a fa bounds.1))
+          (given (Near-self s b fb bounds.2)) in
+      let est = add_product binary32 diff_est diff_est
+          (given (Near-self s_acc acc facc bounds.0)) in
+      let u_le_1 : ulp binary32 ≤ 𝟙 = linear (limits binary32).0 (reify atom) in
+      let s_nonneg : 𝟘 ≤ s = linear bounds.1 (reify atom) in
+      let s2_nonneg : 𝟘 ≤ s * s = linear (s_nonneg ✕ s_nonneg) (reify atom) in
+      let u2_le_u : ulp binary32 * ulp binary32 ≤ ulp binary32 =
+          linear ((limits binary32).0 ✕ u_le_1) (reify atom) in
+      check est (linear (bounds.0 & bounds.1 & bounds.2 & range.0 & range.1 & range.2 & range.3 & u2_le_u ✕ s2_nonneg) (reify atom))
+
+  -- Unfused L2 step `acc + (a - b) * (a - b)`: 3 roundings (sub + mul + add).
+  -- Error bound: `ulp binary32 * (s_acc + 20 * s^2)` (4 * s^2 * ulp wider than fused FMA).
+  pub l2_step_nofma32_near :
+      (acc a b : Float) (s_acc s : ℝ)
+      → IsFinite acc → IsFinite a → IsFinite b
+      → (real acc ≤± s_acc) × (real a ≤± s) × (real b ≤± s)
+      → (tiny ≤ whole 2 * s) × (whole 2 * s ≤ huge)
+        × (whole 33 * (ulp binary32 * (whole 4 * (s * s))) + tiny ≤ whole 4 * (s * s))
+        × (s_acc + whole 4 * (s * s) ≤ huge)
+      → Near (s_acc + whole 4 * (s * s)) (ulp binary32 * (s_acc + whole 20 * (s * s)))
+          (l2_step_nofma32 acc a b)
+          (real acc + (real a - real b) * (real a - real b))
+  l2_step_nofma32_near acc a b s_acc s facc fa fb bounds range =
+      let diff_est = sub binary32
+          (given (Near-self s a fa bounds.1))
+          (given (Near-self s b fb bounds.2)) in
+      let est = add binary32
+          (given (Near-self s_acc acc facc bounds.0))
+          (mul binary32 diff_est diff_est) in
+      let u_le_1 : ulp binary32 ≤ 𝟙 = linear (limits binary32).0 (reify atom) in
+      let s_nonneg : 𝟘 ≤ s = linear bounds.1 (reify atom) in
+      let s2_nonneg : 𝟘 ≤ s * s = linear (s_nonneg ✕ s_nonneg) (reify atom) in
+      let u2_le_u : ulp binary32 * ulp binary32 ≤ ulp binary32 =
+          linear ((limits binary32).0 ✕ u_le_1) (reify atom) in
+      check est (linear (bounds.0 & bounds.1 & bounds.2 & range.0 & range.1 & range.2 & range.3 & u2_le_u ✕ s2_nonneg) (reify atom))
+
+  -- Apply the bounds directly to a scalar result or a lane with the same postcondition.
+  pub l2_step_fma32_canon_near :
+      (res acc a b : Float) (s_acc s : ℝ)
+      → canonicalize res ≡ l2_step_fma32 acc a b
+      → IsFinite acc → IsFinite a → IsFinite b
+      → (real acc ≤± s_acc) × (real a ≤± s) × (real b ≤± s)
+      → (tiny ≤ whole 2 * s) × (whole 2 * s ≤ huge)
+        × (whole 25 * (ulp binary32 * (whole 4 * (s * s))) + tiny ≤ s_acc + whole 4 * (s * s))
+        × (s_acc + whole 4 * (s * s) ≤ huge)
+      → Near (s_acc + whole 4 * (s * s)) (ulp binary32 * (s_acc + whole 16 * (s * s)))
+          res
+          (real acc + (real a - real b) * (real a - real b))
+  l2_step_fma32_canon_near res acc a b s_acc s eq facc fa fb bounds range =
+      Near-of-canon eq (l2_step_fma32_near acc a b s_acc s facc fa fb bounds range)
+
+  pub l2_step_nofma32_canon_near :
+      (res acc a b : Float) (s_acc s : ℝ)
+      → canonicalize res ≡ l2_step_nofma32 acc a b
+      → IsFinite acc → IsFinite a → IsFinite b
+      → (real acc ≤± s_acc) × (real a ≤± s) × (real b ≤± s)
+      → (tiny ≤ whole 2 * s) × (whole 2 * s ≤ huge)
+        × (whole 33 * (ulp binary32 * (whole 4 * (s * s))) + tiny ≤ whole 4 * (s * s))
+        × (s_acc + whole 4 * (s * s) ≤ huge)
+      → Near (s_acc + whole 4 * (s * s)) (ulp binary32 * (s_acc + whole 20 * (s * s)))
+          res
+          (real acc + (real a - real b) * (real a - real b))
+  l2_step_nofma32_canon_near res acc a b s_acc s eq facc fa fb bounds range =
+      Near-of-canon eq (l2_step_nofma32_near acc a b s_acc s facc fa fb bounds range)

@@ -1,0 +1,317 @@
+-- Four stripes of eight squared differences. Each full block is reduced
+-- to the existing striped dot theorem over chunks. The scalar remainder
+-- uses the same prefix law as a dot product.
+
+from Prim.Native.Nat use suc, zero, ℕ, ◌*◌ as ◌*ℕ◌, ◌+◌ as ◌+ℕ◌, ◌-◌ as ◌-ℕ◌, ◌/◌
+from Rattle.dsp_core.specs.Dot use dot_lane4_q, dot_seq_q
+from Rattle.dsp_core.specs.Lemmas.DotAlgebra use dot_4way_eq_seq_q, dot_tail_eq_seq_q
+from Rattle.dsp_core.specs.L2 use
+    hsum8_q, l2_chunk8_q, l2_diff_q, l2_lane32_q, l2_merged_lane_q, l2_rem8_lane_q, l2_seq_q,
+    l2_tail_q, l2sqr_simd32_q
+from RattleFloats.Solve.Rat use alike, atom as rat_atom, ring
+from reals.Rational.Rat use ℚ, 𝟘 as 𝟘ℚ, ◌*◌ as ◌*ℚ◌, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌//◌
+from std.Path use ap, sym, ◌∙◌, ◌≡◌
+
+-- Step lemma: adding one 8-element chunk onto `l2_seq_q a b (chunk * 8)` yields `l2_seq_q a b ((chunk + 1) * 8)`.
+pub l2_chunk8_eq_seq_step_q :
+    (a b : ℕ → ℚ) (chunk : ℕ)
+    → l2_seq_q a b (chunk *ℕ 8) +ℚ l2_chunk8_q a b chunk
+      ≡ l2_seq_q a b (suc chunk *ℕ 8)
+l2_chunk8_eq_seq_step_q a b chunk =
+    let d = l2_diff_q a b in
+    let base = chunk *ℕ 8 in
+    let h0 : base +ℕ 0 ≡ base = omega in
+    let h1 : base +ℕ 1 ≡ suc base = omega in
+    let h2 : base +ℕ 2 ≡ suc (suc base) = omega in
+    let h3 : base +ℕ 3 ≡ suc (suc (suc base)) = omega in
+    let h4 : base +ℕ 4 ≡ suc (suc (suc (suc base))) = omega in
+    let h5 : base +ℕ 5 ≡ suc (suc (suc (suc (suc base)))) = omega in
+    let h6 : base +ℕ 6 ≡ suc (suc (suc (suc (suc (suc base))))) = omega in
+    let h7 : base +ℕ 7 ≡ suc (suc (suc (suc (suc (suc (suc base)))))) = omega in
+    let h8 : suc chunk *ℕ 8 ≡ suc (suc (suc (suc (suc (suc (suc (suc base))))))) = omega in
+    let assoc :
+        l2_seq_q a b base +ℚ l2_chunk8_q a b chunk
+        ≡ (((((((l2_seq_q a b base
+            +ℚ d (base +ℕ 0) *ℚ d (base +ℕ 0))
+            +ℚ d (base +ℕ 1) *ℚ d (base +ℕ 1))
+            +ℚ d (base +ℕ 2) *ℚ d (base +ℕ 2))
+            +ℚ d (base +ℕ 3) *ℚ d (base +ℕ 3))
+            +ℚ d (base +ℕ 4) *ℚ d (base +ℕ 4))
+            +ℚ d (base +ℕ 5) *ℚ d (base +ℕ 5))
+            +ℚ d (base +ℕ 6) *ℚ d (base +ℕ 6))
+            +ℚ d (base +ℕ 7) *ℚ d (base +ℕ 7)
+        = ring (reify rat_atom) unfold alike in tt in
+    assoc
+    ∙ (λ j. (((((((l2_seq_q a b base
+            +ℚ d (h0 j) *ℚ d (h0 j))
+            +ℚ d (h1 j) *ℚ d (h1 j))
+            +ℚ d (h2 j) *ℚ d (h2 j))
+            +ℚ d (h3 j) *ℚ d (h3 j))
+            +ℚ d (h4 j) *ℚ d (h4 j))
+            +ℚ d (h5 j) *ℚ d (h5 j))
+            +ℚ d (h6 j) *ℚ d (h6 j))
+            +ℚ d (h7 j) *ℚ d (h7 j))
+    ∙ sym (ap (l2_seq_q a b) h8)
+
+-- Folding `c` 8-element chunks via `dot_seq_q (l2_chunk8_q a b) (λ _. 1)` equals `l2_seq_q a b (c * 8)`.
+pub l2_chunks8_eq_seq_q :
+    (a b : ℕ → ℚ) (c : ℕ)
+    → dot_seq_q (l2_chunk8_q a b) (λ _. 1 // 1) c ≡ l2_seq_q a b (c *ℕ 8)
+l2_chunks8_eq_seq_q a b zero = ring (reify rat_atom) unfold alike in tt
+l2_chunks8_eq_seq_q a b (suc c) =
+    let ih = l2_chunks8_eq_seq_q a b c in
+    let mul1 : dot_seq_q (l2_chunk8_q a b) (λ _. 1 // 1) c +ℚ l2_chunk8_q a b c *ℚ (1 // 1)
+               ≡ dot_seq_q (l2_chunk8_q a b) (λ _. 1 // 1) c +ℚ l2_chunk8_q a b c
+        = ring (reify rat_atom) unfold alike in tt in
+    mul1
+    ∙ ap (λ acc. acc +ℚ l2_chunk8_q a b c) ih
+    ∙ l2_chunk8_eq_seq_step_q a b c
+
+-- Each single accumulator `acc_idx ∈ 0..3` horizontally summed over its 8 SIMD lanes
+-- equals `dot_lane4_q (l2_chunk8_q a b) (λ _. 1) acc_idx blk`.
+pub l2_acc_hsum8_eq_lane4_q :
+    (a b : ℕ → ℚ) (acc_idx blk : ℕ)
+    → hsum8_q
+        (l2_lane32_q a b acc_idx 0 blk) (l2_lane32_q a b acc_idx 1 blk)
+        (l2_lane32_q a b acc_idx 2 blk) (l2_lane32_q a b acc_idx 3 blk)
+        (l2_lane32_q a b acc_idx 4 blk) (l2_lane32_q a b acc_idx 5 blk)
+        (l2_lane32_q a b acc_idx 6 blk) (l2_lane32_q a b acc_idx 7 blk)
+      ≡ dot_lane4_q (l2_chunk8_q a b) (λ _. 1 // 1) acc_idx blk
+l2_acc_hsum8_eq_lane4_q a b acc_idx zero = ring (reify rat_atom) unfold alike in tt
+l2_acc_hsum8_eq_lane4_q a b acc_idx (suc blk) =
+    let ih = l2_acc_hsum8_eq_lane4_q a b acc_idx blk in
+    let d = l2_diff_q a b in
+    let p0 : blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 0 ≡ (blk *ℕ 4 +ℕ acc_idx) *ℕ 8 +ℕ 0 = omega in
+    let p1 : blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 1 ≡ (blk *ℕ 4 +ℕ acc_idx) *ℕ 8 +ℕ 1 = omega in
+    let p2 : blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 2 ≡ (blk *ℕ 4 +ℕ acc_idx) *ℕ 8 +ℕ 2 = omega in
+    let p3 : blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 3 ≡ (blk *ℕ 4 +ℕ acc_idx) *ℕ 8 +ℕ 3 = omega in
+    let p4 : blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 4 ≡ (blk *ℕ 4 +ℕ acc_idx) *ℕ 8 +ℕ 4 = omega in
+    let p5 : blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 5 ≡ (blk *ℕ 4 +ℕ acc_idx) *ℕ 8 +ℕ 5 = omega in
+    let p6 : blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 6 ≡ (blk *ℕ 4 +ℕ acc_idx) *ℕ 8 +ℕ 6 = omega in
+    let p7 : blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 7 ≡ (blk *ℕ 4 +ℕ acc_idx) *ℕ 8 +ℕ 7 = omega in
+    let split :
+        hsum8_q
+          (l2_lane32_q a b acc_idx 0 (suc blk)) (l2_lane32_q a b acc_idx 1 (suc blk))
+          (l2_lane32_q a b acc_idx 2 (suc blk)) (l2_lane32_q a b acc_idx 3 (suc blk))
+          (l2_lane32_q a b acc_idx 4 (suc blk)) (l2_lane32_q a b acc_idx 5 (suc blk))
+          (l2_lane32_q a b acc_idx 6 (suc blk)) (l2_lane32_q a b acc_idx 7 (suc blk))
+        ≡ hsum8_q
+            (l2_lane32_q a b acc_idx 0 blk) (l2_lane32_q a b acc_idx 1 blk)
+            (l2_lane32_q a b acc_idx 2 blk) (l2_lane32_q a b acc_idx 3 blk)
+            (l2_lane32_q a b acc_idx 4 blk) (l2_lane32_q a b acc_idx 5 blk)
+            (l2_lane32_q a b acc_idx 6 blk) (l2_lane32_q a b acc_idx 7 blk)
+          +ℚ (hsum8_q
+                (d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 0) *ℚ d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 0))
+                (d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 1) *ℚ d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 1))
+                (d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 2) *ℚ d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 2))
+                (d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 3) *ℚ d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 3))
+                (d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 4) *ℚ d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 4))
+                (d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 5) *ℚ d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 5))
+                (d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 6) *ℚ d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 6))
+                (d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 7) *ℚ d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 7)))
+             *ℚ (1 // 1)
+        = ring (reify rat_atom) unfold alike in tt in
+    split
+    ∙ ap (λ acc. acc +ℚ (hsum8_q
+                (d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 0) *ℚ d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 0))
+                (d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 1) *ℚ d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 1))
+                (d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 2) *ℚ d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 2))
+                (d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 3) *ℚ d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 3))
+                (d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 4) *ℚ d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 4))
+                (d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 5) *ℚ d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 5))
+                (d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 6) *ℚ d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 6))
+                (d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 7) *ℚ d (blk *ℕ 32 +ℕ acc_idx *ℕ 8 +ℕ 7)))
+             *ℚ (1 // 1)) ih
+    ∙ (λ j. dot_lane4_q (l2_chunk8_q a b) (λ _. 1 // 1) acc_idx blk
+            +ℚ (hsum8_q
+                (d (p0 j) *ℚ d (p0 j)) (d (p1 j) *ℚ d (p1 j))
+                (d (p2 j) *ℚ d (p2 j)) (d (p3 j) *ℚ d (p3 j))
+                (d (p4 j) *ℚ d (p4 j)) (d (p5 j) *ℚ d (p5 j))
+                (d (p6 j) *ℚ d (p6 j)) (d (p7 j) *ℚ d (p7 j)))
+             *ℚ (1 // 1))
+
+pub l2_4way_32_eq_seq_q :
+    (a b : ℕ → ℚ) (blocks32 : ℕ)
+    → hsum8_q
+        (l2_merged_lane_q a b 0 blocks32) (l2_merged_lane_q a b 1 blocks32)
+        (l2_merged_lane_q a b 2 blocks32) (l2_merged_lane_q a b 3 blocks32)
+        (l2_merged_lane_q a b 4 blocks32) (l2_merged_lane_q a b 5 blocks32)
+        (l2_merged_lane_q a b 6 blocks32) (l2_merged_lane_q a b 7 blocks32)
+      ≡ l2_seq_q a b (blocks32 *ℕ 32)
+l2_4way_32_eq_seq_q a b blocks32 =
+    let commute :
+        hsum8_q
+          (l2_merged_lane_q a b 0 blocks32) (l2_merged_lane_q a b 1 blocks32)
+          (l2_merged_lane_q a b 2 blocks32) (l2_merged_lane_q a b 3 blocks32)
+          (l2_merged_lane_q a b 4 blocks32) (l2_merged_lane_q a b 5 blocks32)
+          (l2_merged_lane_q a b 6 blocks32) (l2_merged_lane_q a b 7 blocks32)
+        ≡ (hsum8_q
+             (l2_lane32_q a b 0 0 blocks32) (l2_lane32_q a b 0 1 blocks32)
+             (l2_lane32_q a b 0 2 blocks32) (l2_lane32_q a b 0 3 blocks32)
+             (l2_lane32_q a b 0 4 blocks32) (l2_lane32_q a b 0 5 blocks32)
+             (l2_lane32_q a b 0 6 blocks32) (l2_lane32_q a b 0 7 blocks32)
+           +ℚ hsum8_q
+             (l2_lane32_q a b 1 0 blocks32) (l2_lane32_q a b 1 1 blocks32)
+             (l2_lane32_q a b 1 2 blocks32) (l2_lane32_q a b 1 3 blocks32)
+             (l2_lane32_q a b 1 4 blocks32) (l2_lane32_q a b 1 5 blocks32)
+             (l2_lane32_q a b 1 6 blocks32) (l2_lane32_q a b 1 7 blocks32))
+          +ℚ (hsum8_q
+             (l2_lane32_q a b 2 0 blocks32) (l2_lane32_q a b 2 1 blocks32)
+             (l2_lane32_q a b 2 2 blocks32) (l2_lane32_q a b 2 3 blocks32)
+             (l2_lane32_q a b 2 4 blocks32) (l2_lane32_q a b 2 5 blocks32)
+             (l2_lane32_q a b 2 6 blocks32) (l2_lane32_q a b 2 7 blocks32)
+           +ℚ hsum8_q
+             (l2_lane32_q a b 3 0 blocks32) (l2_lane32_q a b 3 1 blocks32)
+             (l2_lane32_q a b 3 2 blocks32) (l2_lane32_q a b 3 3 blocks32)
+             (l2_lane32_q a b 3 4 blocks32) (l2_lane32_q a b 3 5 blocks32)
+             (l2_lane32_q a b 3 6 blocks32) (l2_lane32_q a b 3 7 blocks32))
+        = ring (reify rat_atom) unfold alike in tt in
+    let h0 = l2_acc_hsum8_eq_lane4_q a b 0 blocks32 in
+    let h1 = l2_acc_hsum8_eq_lane4_q a b 1 blocks32 in
+    let h2 = l2_acc_hsum8_eq_lane4_q a b 2 blocks32 in
+    let h3 = l2_acc_hsum8_eq_lane4_q a b 3 blocks32 in
+    let h4way = dot_4way_eq_seq_q (l2_chunk8_q a b) (λ _. 1 // 1) blocks32 in
+    let h8 = l2_chunks8_eq_seq_q a b (blocks32 *ℕ 4) in
+    let hm : (blocks32 *ℕ 4) *ℕ 8 ≡ blocks32 *ℕ 32 = omega in
+    commute
+    ∙ (λ j. (h0 j +ℚ h1 j) +ℚ (h2 j +ℚ h3 j))
+    ∙ h4way
+    ∙ h8
+    ∙ ap (l2_seq_q a b) hm
+
+-- Remaining 8-element SIMD epilogue folded onto initial 8 lanes whose sum is `l2_seq_q a b (c0 * 8)`.
+pub l2_rem8_eq_seq_q :
+    (a b : ℕ → ℚ) (i0 i1 i2 i3 i4 i5 i6 i7 : ℚ) (c0 rem8 : ℕ)
+    → hsum8_q i0 i1 i2 i3 i4 i5 i6 i7 ≡ l2_seq_q a b (c0 *ℕ 8)
+    → hsum8_q
+        (l2_rem8_lane_q a b i0 (c0 *ℕ 8) 0 rem8) (l2_rem8_lane_q a b i1 (c0 *ℕ 8) 1 rem8)
+        (l2_rem8_lane_q a b i2 (c0 *ℕ 8) 2 rem8) (l2_rem8_lane_q a b i3 (c0 *ℕ 8) 3 rem8)
+        (l2_rem8_lane_q a b i4 (c0 *ℕ 8) 4 rem8) (l2_rem8_lane_q a b i5 (c0 *ℕ 8) 5 rem8)
+        (l2_rem8_lane_q a b i6 (c0 *ℕ 8) 6 rem8) (l2_rem8_lane_q a b i7 (c0 *ℕ 8) 7 rem8)
+      ≡ l2_seq_q a b ((c0 +ℕ rem8) *ℕ 8)
+l2_rem8_eq_seq_q a b i0 i1 i2 i3 i4 i5 i6 i7 c0 zero hinit =
+    let h0 : c0 *ℕ 8 ≡ (c0 +ℕ zero) *ℕ 8 = omega in
+    hinit ∙ ap (l2_seq_q a b) h0
+l2_rem8_eq_seq_q a b i0 i1 i2 i3 i4 i5 i6 i7 c0 (suc rem8) hinit =
+    let ih = l2_rem8_eq_seq_q a b i0 i1 i2 i3 i4 i5 i6 i7 c0 rem8 hinit in
+    let d = l2_diff_q a b in
+    let s32 = c0 *ℕ 8 in
+    let p0 : s32 +ℕ rem8 *ℕ 8 +ℕ 0 ≡ (c0 +ℕ rem8) *ℕ 8 +ℕ 0 = omega in
+    let p1 : s32 +ℕ rem8 *ℕ 8 +ℕ 1 ≡ (c0 +ℕ rem8) *ℕ 8 +ℕ 1 = omega in
+    let p2 : s32 +ℕ rem8 *ℕ 8 +ℕ 2 ≡ (c0 +ℕ rem8) *ℕ 8 +ℕ 2 = omega in
+    let p3 : s32 +ℕ rem8 *ℕ 8 +ℕ 3 ≡ (c0 +ℕ rem8) *ℕ 8 +ℕ 3 = omega in
+    let p4 : s32 +ℕ rem8 *ℕ 8 +ℕ 4 ≡ (c0 +ℕ rem8) *ℕ 8 +ℕ 4 = omega in
+    let p5 : s32 +ℕ rem8 *ℕ 8 +ℕ 5 ≡ (c0 +ℕ rem8) *ℕ 8 +ℕ 5 = omega in
+    let p6 : s32 +ℕ rem8 *ℕ 8 +ℕ 6 ≡ (c0 +ℕ rem8) *ℕ 8 +ℕ 6 = omega in
+    let p7 : s32 +ℕ rem8 *ℕ 8 +ℕ 7 ≡ (c0 +ℕ rem8) *ℕ 8 +ℕ 7 = omega in
+    let hnext : suc (c0 +ℕ rem8) *ℕ 8 ≡ (c0 +ℕ suc rem8) *ℕ 8 = omega in
+    let split :
+        hsum8_q
+          (l2_rem8_lane_q a b i0 s32 0 (suc rem8)) (l2_rem8_lane_q a b i1 s32 1 (suc rem8))
+          (l2_rem8_lane_q a b i2 s32 2 (suc rem8)) (l2_rem8_lane_q a b i3 s32 3 (suc rem8))
+          (l2_rem8_lane_q a b i4 s32 4 (suc rem8)) (l2_rem8_lane_q a b i5 s32 5 (suc rem8))
+          (l2_rem8_lane_q a b i6 s32 6 (suc rem8)) (l2_rem8_lane_q a b i7 s32 7 (suc rem8))
+        ≡ hsum8_q
+            (l2_rem8_lane_q a b i0 s32 0 rem8) (l2_rem8_lane_q a b i1 s32 1 rem8)
+            (l2_rem8_lane_q a b i2 s32 2 rem8) (l2_rem8_lane_q a b i3 s32 3 rem8)
+            (l2_rem8_lane_q a b i4 s32 4 rem8) (l2_rem8_lane_q a b i5 s32 5 rem8)
+            (l2_rem8_lane_q a b i6 s32 6 rem8) (l2_rem8_lane_q a b i7 s32 7 rem8)
+          +ℚ hsum8_q
+               (d (s32 +ℕ rem8 *ℕ 8 +ℕ 0) *ℚ d (s32 +ℕ rem8 *ℕ 8 +ℕ 0))
+               (d (s32 +ℕ rem8 *ℕ 8 +ℕ 1) *ℚ d (s32 +ℕ rem8 *ℕ 8 +ℕ 1))
+               (d (s32 +ℕ rem8 *ℕ 8 +ℕ 2) *ℚ d (s32 +ℕ rem8 *ℕ 8 +ℕ 2))
+               (d (s32 +ℕ rem8 *ℕ 8 +ℕ 3) *ℚ d (s32 +ℕ rem8 *ℕ 8 +ℕ 3))
+               (d (s32 +ℕ rem8 *ℕ 8 +ℕ 4) *ℚ d (s32 +ℕ rem8 *ℕ 8 +ℕ 4))
+               (d (s32 +ℕ rem8 *ℕ 8 +ℕ 5) *ℚ d (s32 +ℕ rem8 *ℕ 8 +ℕ 5))
+               (d (s32 +ℕ rem8 *ℕ 8 +ℕ 6) *ℚ d (s32 +ℕ rem8 *ℕ 8 +ℕ 6))
+               (d (s32 +ℕ rem8 *ℕ 8 +ℕ 7) *ℚ d (s32 +ℕ rem8 *ℕ 8 +ℕ 7))
+        = ring (reify rat_atom) unfold alike in tt in
+    split
+    ∙ ap (λ acc. acc +ℚ hsum8_q
+               (d (s32 +ℕ rem8 *ℕ 8 +ℕ 0) *ℚ d (s32 +ℕ rem8 *ℕ 8 +ℕ 0))
+               (d (s32 +ℕ rem8 *ℕ 8 +ℕ 1) *ℚ d (s32 +ℕ rem8 *ℕ 8 +ℕ 1))
+               (d (s32 +ℕ rem8 *ℕ 8 +ℕ 2) *ℚ d (s32 +ℕ rem8 *ℕ 8 +ℕ 2))
+               (d (s32 +ℕ rem8 *ℕ 8 +ℕ 3) *ℚ d (s32 +ℕ rem8 *ℕ 8 +ℕ 3))
+               (d (s32 +ℕ rem8 *ℕ 8 +ℕ 4) *ℚ d (s32 +ℕ rem8 *ℕ 8 +ℕ 4))
+               (d (s32 +ℕ rem8 *ℕ 8 +ℕ 5) *ℚ d (s32 +ℕ rem8 *ℕ 8 +ℕ 5))
+               (d (s32 +ℕ rem8 *ℕ 8 +ℕ 6) *ℚ d (s32 +ℕ rem8 *ℕ 8 +ℕ 6))
+               (d (s32 +ℕ rem8 *ℕ 8 +ℕ 7) *ℚ d (s32 +ℕ rem8 *ℕ 8 +ℕ 7))) ih
+    ∙ (λ j. l2_seq_q a b ((c0 +ℕ rem8) *ℕ 8)
+            +ℚ hsum8_q
+               (d (p0 j) *ℚ d (p0 j)) (d (p1 j) *ℚ d (p1 j))
+               (d (p2 j) *ℚ d (p2 j)) (d (p3 j) *ℚ d (p3 j))
+               (d (p4 j) *ℚ d (p4 j)) (d (p5 j) *ℚ d (p5 j))
+               (d (p6 j) *ℚ d (p6 j)) (d (p7 j) *ℚ d (p7 j)))
+    ∙ l2_chunk8_eq_seq_step_q a b (c0 +ℕ rem8)
+    ∙ ap (l2_seq_q a b) hnext
+
+-- Scalar tail rational equivalence.
+pub l2_tail_eq_seq_q :
+    (a b : ℕ → ℚ) (start8 rem : ℕ)
+    → l2_tail_q a b (l2_seq_q a b start8) start8 rem ≡ l2_seq_q a b (start8 +ℕ rem)
+l2_tail_eq_seq_q a b = dot_tail_eq_seq_q (l2_diff_q a b) (l2_diff_q a b)
+
+pub l2sqr_simd32_eq_seq_q : (a b : ℕ → ℚ) (n : ℕ) → l2sqr_simd32_q a b n ≡ l2_seq_q a b n
+l2sqr_simd32_eq_seq_q a b n =
+    let blocks32 = n / 32 in
+    let c0 = blocks32 *ℕ 4 in
+    let start32 = blocks32 *ℕ 32 in
+    let rem8 = (n -ℕ start32) / 8 in
+    let start8 = start32 +ℕ rem8 *ℕ 8 in
+    let rem = n -ℕ start8 in
+    let hc0 : c0 *ℕ 8 ≡ start32 = omega in
+    let hs8 : (c0 +ℕ rem8) *ℕ 8 ≡ start8 = omega in
+    let hn : start8 +ℕ rem ≡ n = omega in
+    let hinit :
+        hsum8_q
+          (l2_merged_lane_q a b 0 blocks32) (l2_merged_lane_q a b 1 blocks32)
+          (l2_merged_lane_q a b 2 blocks32) (l2_merged_lane_q a b 3 blocks32)
+          (l2_merged_lane_q a b 4 blocks32) (l2_merged_lane_q a b 5 blocks32)
+          (l2_merged_lane_q a b 6 blocks32) (l2_merged_lane_q a b 7 blocks32)
+        ≡ l2_seq_q a b (c0 *ℕ 8)
+        = l2_4way_32_eq_seq_q a b blocks32 ∙ sym (ap (l2_seq_q a b) hc0) in
+    let hrem8 = l2_rem8_eq_seq_q a b
+                  (l2_merged_lane_q a b 0 blocks32) (l2_merged_lane_q a b 1 blocks32)
+                  (l2_merged_lane_q a b 2 blocks32) (l2_merged_lane_q a b 3 blocks32)
+                  (l2_merged_lane_q a b 4 blocks32) (l2_merged_lane_q a b 5 blocks32)
+                  (l2_merged_lane_q a b 6 blocks32) (l2_merged_lane_q a b 7 blocks32)
+                  c0 rem8 hinit in
+    let hpre :
+        hsum8_q
+          (l2_rem8_lane_q a b (l2_merged_lane_q a b 0 blocks32) start32 0 rem8)
+          (l2_rem8_lane_q a b (l2_merged_lane_q a b 1 blocks32) start32 1 rem8)
+          (l2_rem8_lane_q a b (l2_merged_lane_q a b 2 blocks32) start32 2 rem8)
+          (l2_rem8_lane_q a b (l2_merged_lane_q a b 3 blocks32) start32 3 rem8)
+          (l2_rem8_lane_q a b (l2_merged_lane_q a b 4 blocks32) start32 4 rem8)
+          (l2_rem8_lane_q a b (l2_merged_lane_q a b 5 blocks32) start32 5 rem8)
+          (l2_rem8_lane_q a b (l2_merged_lane_q a b 6 blocks32) start32 6 rem8)
+          (l2_rem8_lane_q a b (l2_merged_lane_q a b 7 blocks32) start32 7 rem8)
+        ≡ l2_seq_q a b start8
+        = (λ j. hsum8_q
+                  (l2_rem8_lane_q a b (l2_merged_lane_q a b 0 blocks32) (sym hc0 j) 0 rem8)
+                  (l2_rem8_lane_q a b (l2_merged_lane_q a b 1 blocks32) (sym hc0 j) 1 rem8)
+                  (l2_rem8_lane_q a b (l2_merged_lane_q a b 2 blocks32) (sym hc0 j) 2 rem8)
+                  (l2_rem8_lane_q a b (l2_merged_lane_q a b 3 blocks32) (sym hc0 j) 3 rem8)
+                  (l2_rem8_lane_q a b (l2_merged_lane_q a b 4 blocks32) (sym hc0 j) 4 rem8)
+                  (l2_rem8_lane_q a b (l2_merged_lane_q a b 5 blocks32) (sym hc0 j) 5 rem8)
+                  (l2_rem8_lane_q a b (l2_merged_lane_q a b 6 blocks32) (sym hc0 j) 6 rem8)
+                  (l2_rem8_lane_q a b (l2_merged_lane_q a b 7 blocks32) (sym hc0 j) 7 rem8))
+          ∙ hrem8 ∙ ap (l2_seq_q a b) hs8 in
+    ap (λ acc. l2_tail_q a b acc start8 rem) hpre
+    ∙ l2_tail_eq_seq_q a b start8 rem
+    ∙ ap (l2_seq_q a b) hn
+
+-- Exact rational squared-distance identities: self-distance is zero and distance is symmetric.
+pub l2_seq_self_zero_q : (a : ℕ → ℚ) (n : ℕ) → l2_seq_q a a n ≡ 𝟘ℚ
+l2_seq_self_zero_q a zero = ring (reify rat_atom) unfold alike in tt
+l2_seq_self_zero_q a (suc k) =
+    let ih = l2_seq_self_zero_q a k in
+    ap (λ acc. acc +ℚ (a k -ℚ a k) *ℚ (a k -ℚ a k)) ih
+    ∙ ring (reify rat_atom) unfold alike in tt
+
+pub l2_seq_sym_q : (a b : ℕ → ℚ) (n : ℕ) → l2_seq_q a b n ≡ l2_seq_q b a n
+l2_seq_sym_q a b zero = ring (reify rat_atom) unfold alike in tt
+l2_seq_sym_q a b (suc k) =
+    let ih = l2_seq_sym_q a b k in
+    ap (λ acc. acc +ℚ (a k -ℚ b k) *ℚ (a k -ℚ b k)) ih
+    ∙ ring (reify rat_atom) unfold alike in tt

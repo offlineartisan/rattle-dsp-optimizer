@@ -1,0 +1,47 @@
+-- Overwrite-oldest ring with one reserved slot. cap counts backing
+-- elements. The model represents unsigned elements as natural numbers.
+from Prim.Native.Nat use min, suc, zero, ℕ, ◌%◌, ◌+◌, ◌-◌
+from Rattle.dsp_core.specs.Schedule use fdl_advance, fdl_slot
+from native.Bool use eqb
+from native.List use get_or, set
+from std.Bool use Bool, cond
+from std.List use List, [], ◌∷◌
+
+-- Buffer is full iff number of stored items equals `cap - 1` (`mask`).
+abbrev pub rb_is_full : ℕ → ℕ → ℕ → Bool
+rb_is_full head tail cap = eqb (fdl_slot head tail cap) (cap - 1)
+
+-- Single-element tail update: advance `tail` modulo `cap` iff the buffer is full.
+abbrev pub rb_step_tail : ℕ → ℕ → ℕ → ℕ
+rb_step_tail head tail cap = cond (rb_is_full head tail cap) (fdl_advance tail cap) tail
+
+-- Element-wise enqueue of `data` into `buf` starting at `head` with capacity `cap`.
+abbrev pub rb_queue_buf : List ℕ → ℕ → List ℕ → ℕ → List ℕ
+rb_queue_buf buf _ [] _ = buf
+rb_queue_buf buf head (b ∷ rest) cap =
+    rb_queue_buf (set buf head b) (fdl_advance head cap) rest cap
+
+-- Resulting `head_index` after sequential enqueue of `data`.
+abbrev pub rb_queue_head : ℕ → List ℕ → ℕ → ℕ
+rb_queue_head head [] _ = head
+rb_queue_head head (_ ∷ rest) cap = rb_queue_head (fdl_advance head cap) rest cap
+
+-- Resulting `tail_index` after sequential enqueue of `data`.
+abbrev pub rb_queue_tail : ℕ → ℕ → List ℕ → ℕ → ℕ
+rb_queue_tail _ tail [] _ = tail
+rb_queue_tail head tail (_ ∷ rest) cap =
+    rb_queue_tail (fdl_advance head cap) (rb_step_tail head tail cap) rest cap
+
+-- Exact number of elements dequeued when requesting `len` elements.
+abbrev pub rb_deq_count : ℕ → ℕ → ℕ → ℕ → ℕ
+rb_deq_count head tail len cap = min len (fdl_slot head tail cap)
+
+-- Resulting `tail_index` after dequeuing up to `len` elements.
+abbrev pub rb_deq_tail : ℕ → ℕ → ℕ → ℕ → ℕ
+rb_deq_tail head tail len cap = (tail + rb_deq_count head tail len cap) % cap
+
+-- Exact sequence of `n` elements read starting at `tail`, advancing modulo `cap`.
+abbrev pub rb_read_seq : List ℕ → ℕ → ℕ → ℕ → List ℕ
+rb_read_seq _ _ zero _ = []
+rb_read_seq buf tail (suc n) cap =
+    get_or buf tail 0 ∷ rb_read_seq buf (fdl_advance tail cap) n cap

@@ -19,6 +19,7 @@ from Rattle.dsp_core.specs.Lemmas.ComplexLanes use
     cmac_fma64_lane, cmac_fma_lane, cmul64_simd_lane, cmul_dot_fma_lane, cmul_fma64_lane,
     cmul_fma_lane, cmul_fnmadd64_lane, cmul_fnmadd_lane, cmul_simd_lane, conj_cmul64_simd_lane,
     conj_cmul_fma64_lane, conj_cmul_fma_lane, conj_cmul_simd_lane
+from Rattle.dsp_core.specs.Lemmas.DotAlgebra use dot_seq64_step
 from Rattle.dsp_core.specs.Lemmas.DotLanes use
     dot3_fma_f32x8_lane, dot3_fma_f64x4_lane, fir_mac_fma_f32x8_lane, fir_mac_fma_f64x4_lane
 from Rattle.dsp_core.specs.Lemmas.R2cFftAlgebra use
@@ -29,7 +30,7 @@ from Rattle.dsp_core.specs.Lemmas.SimdLanes use
     get_or-map-lt, simd_add_cc, simd_add_rc, simd_f32_op, simd_fma, simd_mul, simd_mul_cc,
     simd_mul_cr, simd_mul_rc, simd_sqrt, simd_sub_cc, splat_lane_eq, u_bin_lane, u_splat_lane
 from Rattle.dsp_core.specs.Lemmas.SimdLanes64 use
-    elem_lane_f64, simd_add64_rc, simd_fma64, simd_mul64, simd_op64, simd_sqrt64
+    elem_lane_f64, elem_lane_f64_rec, simd_add64_rc, simd_fma64, simd_mul64, simd_op64, simd_sqrt64
 from RattleIeee.Arithmetic use add, div, mul, mul_add, sqrt, sub
 from RattleIeee.Convert use of_int
 from RattleIeee.Float use binary32, binary64, canonical_nan, canonicalize, neg
@@ -50,7 +51,7 @@ from std.Logic use inl, inr, ◌⊎◌
 from std.Option use some, some_inj
 from std.Path use ap, refl, sym, ◌∙◌, ◌≡◌
 
-pub ruleset default_tactic = (auto, lanes, canon)
+pub ruleset default_tactic = (auto, lanes, canon, elem_lane_f64_rec, dot_seq64_step)
 
 pub add32-returns {𝓁} : needs.add32-returns-goal {𝓁}
 add32-returns known =
